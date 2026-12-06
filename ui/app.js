@@ -1,0 +1,879 @@
+// Oberfläche: rendert ausschließlich aus Engine-Zustand und Paketdaten.
+import * as E from '../engine/index.js';
+import { db } from './db.js';
+import { listAllPacks, loadAnyPack, importZip } from './packs.js';
+import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, itemUseText } from './text.js';
+
+const app = document.getElementById('app');
+const ui = {
+  screen: 'start',
+  packs: [],
+  selectedPack: null,
+  packEntry: null,
+  pack: null,
+  state: null,
+  sel: new Set(),
+  mode: null,
+  message: null,
+  info: null,
+  expanded: null,
+  showLog: false,
+  showEvent: false,
+  handoff: false,
+  rolled: new Set(),
+  save: null,
+  setup: null,
+  update: null,
+  busy: false,
+};
+
+// ---------------------------------------------------------------- Hilfen
+
+const ix = () => E.indexPack(ui.pack);
+const player = (pid) => ui.state.players.find((p) => p.id === pid);
+const charName = (p) => ix().characters[p.characterId]?.name || p.characterId;
+const playerLabel = (p) => (p.name ? `${p.name} (${charName(p)})` : charName(p));
+const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
+
+function render() {
+  const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame }[ui.screen];
+  app.innerHTML = fn();
+  if (ui.rolled.size) setTimeout(() => ui.rolled.clear(), 700);
+}
+
+function applyTheme(css) {
+  let el = document.getElementById('pack-theme');
+  if (!el) {
+    el = document.createElement('style');
+    el.id = 'pack-theme';
+    document.head.appendChild(el);
+  }
+  el.textContent = css || '';
+}
+
+function messageHtml() {
+  let out = '';
+  if (ui.message) out += `<div class="toast error" role="alert" data-act="dismiss">${esc(ui.message)}</div>`;
+  if (ui.info) out += `<div class="toast info" role="status" data-act="dismiss">${esc(ui.info)}</div>`;
+  return out;
+}
+
+// ---------------------------------------------------------------- Start und Pakete
+
+function renderStart() {
+  const packs = ui.packs
+    .map(
+      (p) => `<button class="pack ${ui.selectedPack === p.id ? 'active' : ''}" data-act="selectPack" data-id="${esc(p.id)}">
+        <strong>${esc(p.name)}</strong> <small>${esc(p.version)} · ${t(p.source === 'builtin' ? 'menu.builtin' : 'menu.imported')}</small>
+        <span>${esc(p.description || '')}</span></button>`,
+    )
+    .join('');
+  const save = ui.save
+    ? `<button class="primary" data-act="continue">${t('menu.continue')}<small>${esc(t('menu.saveInfo', { pack: ui.save.packName || ui.save.packId, round: ui.save.state.round }))}</small></button>`
+    : '';
+  return `<div class="screen start">
+    <header class="title"><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></header>
+    ${messageHtml()}
+    ${save}
+    <h2>${t('menu.choosePack')}</h2>
+    <div class="pack-list">${packs}</div>
+    <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
+    <button data-act="showPacks">${t('menu.packs')}</button>
+    ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
+    <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
+  </div>`;
+}
+
+function renderPacks() {
+  const imported = ui.packs.filter((p) => p.source === 'imported');
+  const list = imported.length
+    ? imported
+        .map(
+          (p) => `<div class="pack-row"><span><strong>${esc(p.name)}</strong> <small>${esc(p.id)} ${esc(p.version)}</small></span>
+          <button class="danger small" data-act="deletePack" data-id="${esc(p.id)}">${t('menu.delete')}</button></div>`,
+        )
+        .join('')
+    : '';
+  return `<div class="screen packs">
+    <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${t('menu.packs')}</h2></header>
+    ${messageHtml()}
+    <label class="button primary file">${t('menu.import')}<input type="file" accept=".zip,application/zip" data-change="importFile" hidden></label>
+    <div class="pack-rows">${list}</div>
+  </div>`;
+}
+
+async function refreshPacks() {
+  ui.packs = await listAllPacks();
+  if (!ui.packs.some((p) => p.id === ui.selectedPack)) ui.selectedPack = ui.packs[0]?.id || null;
+  try {
+    ui.save = await db.getSave();
+    if (ui.save) ui.save.packName = ui.packs.find((p) => p.id === ui.save.packId)?.name;
+  } catch {
+    ui.save = null;
+  }
+}
+
+async function usePack(entry) {
+  const res = await loadAnyPack(entry);
+  if (!res.pack) throw new Error(res.errors.join('\n'));
+  ui.pack = res.pack;
+  ui.packEntry = entry;
+  setPack(res.pack);
+  applyTheme(res.pack.theme);
+  return res.pack;
+}
+
+// ---------------------------------------------------------------- Spielvorbereitung
+
+function renderSetup() {
+  const s = ui.setup;
+  const p = ui.pack;
+  const bosses = [`<option value="">${t('setup.random')}</option>`, ...p.bosses.map((b) => `<option value="${esc(b.id)}" ${s.boss === b.id ? 'selected' : ''}>${esc(b.name)} – ${esc(b.title)}</option>`)].join('');
+  const maxPlayers = Math.min(E.MAX_PLAYERS, p.characters.length);
+  const counts = Array.from({ length: maxPlayers }, (_, i) => `<button class="${s.count === i + 1 ? 'active' : ''}" data-act="setCount" data-n="${i + 1}">${i + 1}</button>`).join('');
+  const rows = Array.from({ length: s.count }, (_, i) => {
+    const opts = [`<option value="">${t('setup.random')}</option>`, ...p.characters.map((c) => `<option value="${esc(c.id)}" ${s.chars[i] === c.id ? 'selected' : ''}>${esc(c.name)} – ${esc(c.title)}</option>`)].join('');
+    const c = s.chars[i] && ix().characters[s.chars[i]];
+    const info = c
+      ? `<p class="char-info">${esc(term('res_health'))} ${c.health} · ${esc(term('res_sanity'))} ${c.sanity}<br><b>${esc(c.ability.name)}:</b> ${esc(c.ability.text)}</p>`
+      : '';
+    return `<fieldset><legend>${t('setup.player', { n: i + 1 })}</legend>
+      <select data-change="setChar" data-i="${i}">${opts}</select>
+      <input type="text" maxlength="20" placeholder="${t('setup.name')}" value="${esc(s.names[i] || '')}" data-change="setName" data-i="${i}">
+      ${info}</fieldset>`;
+  }).join('');
+  const boss = s.boss && ix().bosses[s.boss];
+  return `<div class="screen setup">
+    <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(p.meta.name)}</h2></header>
+    ${messageHtml()}
+    <label>${esc(term('boss'))}<select data-change="setBoss">${bosses}</select></label>
+    ${boss ? `<p class="flavor">${esc(boss.flavor)}</p><p>${esc(term('res_doom'))} ${boss.doom} · ${esc(term('res_key'))} ${boss.keys}</p>` : ''}
+    <div class="field"><span>${t('setup.players')}</span><div class="seg">${counts}</div></div>
+    ${rows}
+    <details class="help"><summary>${t('help.title')}</summary><p>${esc(t('help.text'))}</p></details>
+    <button class="primary" data-act="startGame">${t('menu.start')}</button>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- Spielbildschirm
+
+function hudHtml(s) {
+  // Positionen 1, 2, 3 und zuletzt 0 (Mitternacht); die aktuelle ist hervorgehoben.
+  const order = [...Array.from({ length: E.CLOCK_STEPS - 1 }, (_, i) => i + 1), 0];
+  const clock = order.map((i) => `<i class="${i === s.clock ? 'now' : ''} ${i === 0 ? 'mid' : ''}"></i>`).join('');
+  const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
+  return `<header class="hud">
+    <div class="clock" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${esc(term('clock'))}</small></div>
+    <div class="track doom" title="${esc(term('res_doom'))}"><small>${esc(term('res_doom'))} ${s.doom}/${s.boss.doomMax}</small><span class="bar"><span style="width:${doomPct}%"></span></span></div>
+    <div class="track keys" title="${esc(term('res_key'))}"><small>${esc(term('res_key'))}</small><b>${s.keys}/${s.boss.keysNeeded}</b></div>
+    <button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button>
+  </header>`;
+}
+
+function eventHtml(s) {
+  const b = ix().bosses[s.boss.id];
+  if (s.boss.awake) {
+    return `<div class="event boss"><b>${t('game.fight')}: ${esc(b.name)}</b><small>${esc(t('game.fightHint'))}</small>
+      <small>${esc(term('midnight'))}: ${esc(effectsText(b.attack))}</small></div>`;
+  }
+  if (!s.event) return '';
+  const ev = ix().events[s.event.id];
+  const parts = [];
+  if (ev.terror && ev.terror.length) parts.push(`${t('game.terrorOn')}: ${effectsText(ev.terror)}`);
+  if (ev.nextMidnight && ev.nextMidnight.length) parts.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
+  if (ev.lock) parts.push(`${t('game.locks')}: ${term(ev.lock)}`);
+  for (const r of Object.keys(ev.rules || {})) parts.push(t(`rule.${r}`));
+  return `<button class="event" data-act="toggleEvent"><b>${esc(term('event'))}: ${esc(ev.name)}</b>
+    ${parts.length ? `<small>${esc(parts.join(' · '))}</small>` : ''}
+    ${ui.showEvent ? `<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
+}
+
+function playersHtml(s) {
+  return `<section class="players">${s.players
+    .map((p, i) => {
+      const active = i === s.turn.index;
+      const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
+      return `<div class="pl ${active ? 'active' : ''} ${p.eliminated ? 'out' : ''}">
+        <b>${esc(playerLabel(p))}</b>
+        <span class="stats"><span title="${esc(term('res_health'))}" class="st h">${esc(term('res_health'))} ${Math.max(0, p.health)}/${p.maxHealth}</span>
+        <span title="${esc(term('res_sanity'))}" class="st s">${esc(term('res_sanity'))} ${Math.max(0, p.sanity)}/${p.maxSanity}</span>
+        <span class="st c">${esc(term('res_clue'))} ${p.clues}</span>
+        <span class="st v">${esc(term('trophies'))} ${E.trophyTotal(p)}</span></span>
+        <small class="loc">${esc(loc)}</small></div>`;
+    })
+    .join('')}</section>`;
+}
+
+function monstersHtml(slot) {
+  return slot.monsters
+    .map((m) => {
+      const mon = ix().monsters[m.id];
+      return `<div class="monster ${m.defeated ? 'defeated' : ''}"><b>${esc(mon.name)}</b> ${condsHtml(mon.task)} <small>${mon.trophy} ${esc(term('trophies'))}</small>
+        ${mon.lock ? `<small>${t('game.locks')}: ${esc(term(mon.lock))}</small>` : ''}</div>`;
+    })
+    .join('');
+}
+
+function cardHtml(slot, { interactive = true, attempt = null } = {}) {
+  const s = ui.state;
+  const card = ix().adventures[slot.id];
+  const tasks = E.tasksOf(s, ui.pack, slot);
+  const open = attempt ? E.openTasks(s, ui.pack).map((x) => x.key) : [];
+  const taskRows = tasks
+    .map((tk) => {
+      const solved = attempt && attempt.solved.includes(tk.key);
+      const mon = tk.monster ? slot.monsters.find((m) => m.uid === tk.monster) : null;
+      const canSolve = attempt && attempt.rolled && open.includes(tk.key);
+      const possible = canSolve && solvableNow(tk);
+      return `<li class="task ${solved ? 'solved' : ''} ${mon ? 'has-monster' : ''}">
+        <span class="conds">${condsHtml(tk.conds)}</span>
+        ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}</small>` : ''}
+        ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
+      </li>`;
+    })
+    .join('');
+  const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
+  const expanded = ui.expanded === slot.uid || attempt;
+  const freeSlots = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
+  return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
+    <header><h3>${esc(card.name)}</h3><span class="trophy">${card.trophy}</span></header>
+    ${card.ordered ? `<small class="ordered">⇣ ${t('game.ordered')}</small>` : ''}
+    <ol class="tasks">${taskRows}</ol>
+    ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
+    <dl class="fx">
+      <dt>${t('game.reward')}</dt><dd>${esc(effectsText(card.reward))}</dd>
+      <dt>${t('game.penalty')}</dt><dd>${esc(effectsText(card.penalty))}</dd>
+      ${card.terror && card.terror.length ? `<dt>${esc(term('terror'))}</dt><dd>${esc(effectsText(card.terror))}</dd>` : ''}
+      ${card.midnight && card.midnight.length ? `<dt>${esc(term('midnight'))}</dt><dd>${esc(effectsText(card.midnight))}</dd>` : ''}
+      ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
+    </dl>
+    ${slot.monsters.length && !attempt ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
+    ${freeSlots && expanded ? `<small class="slots">${t('game.monsterSlot')} ×${freeSlots}</small>` : ''}
+    ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
+    ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}">${activePl().location === slot.uid ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
+  </article>`;
+}
+
+const activePl = () => E.activePlayer(ui.state);
+
+function moveHtml(s) {
+  const p = activePl();
+  const baseCard = `<article class="card base" data-act="expand" data-uid="base">
+    <header><h3>${esc(term('base'))}</h3></header>
+    <small>${esc(term('base_heal'))} · ${esc(term('base_search'))} · ${esc(term('base_shop'))}</small>
+    ${ui.expanded === 'base' ? `<button class="primary" data-act="moveTo" data-uid="base">${p.location === 'base' ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
+  </article>`;
+  return `<h2>${t('game.move')}</h2><div class="locations">${baseCard}${s.board
+    .filter(Boolean)
+    .map((slot) => cardHtml(slot))
+    .join('')}</div>`;
+}
+
+function baseHtml(s) {
+  const p = activePl();
+  const r = E.activeRules(s, ix());
+  const trophies = E.trophyTotal(p);
+  const ab = ix().characters[p.characterId].ability;
+  const discount = ab.type === 'shopDiscount' ? ab.amount || 1 : 0;
+  const price = (k) => Math.max(1, E.SHOP_PRICES[k] - discount);
+  const shopItems = [
+    ['clue', t('game.buyClue')],
+    ['item_common', term('item_common')],
+    ['item_rare', term('item_rare')],
+    ['spell', term('spell')],
+    ['ally', term('ally')],
+    ['key', t('game.buyKey')],
+  ]
+    .map(([k, label]) => `<button data-act="shop" data-item="${k}" ${r.shopClosed || trophies < price(k) ? 'disabled' : ''}>${esc(label)} <small>${price(k)}</small></button>`)
+    .join('');
+  return `<h2>${esc(term('base'))}</h2>
+  <section class="base-actions">
+    <h3>${esc(term('base_heal'))}</h3>
+    <div class="grid2">
+      <button data-act="heal" data-option="free" data-res="res_health" ${r.noFreeHeal ? 'disabled' : ''}>${esc(t('game.healFree', { res: term('res_health') }))}</button>
+      <button data-act="heal" data-option="free" data-res="res_sanity" ${r.noFreeHeal ? 'disabled' : ''}>${esc(t('game.healFree', { res: term('res_sanity') }))}</button>
+      <button data-act="heal" data-option="full" data-res="res_health" ${trophies < E.HEAL_FULL_ONE ? 'disabled' : ''}>${esc(t('game.healFull', { res: term('res_health'), n: E.HEAL_FULL_ONE }))}</button>
+      <button data-act="heal" data-option="full" data-res="res_sanity" ${trophies < E.HEAL_FULL_ONE ? 'disabled' : ''}>${esc(t('game.healFull', { res: term('res_sanity'), n: E.HEAL_FULL_ONE }))}</button>
+      <button data-act="heal" data-option="both" ${trophies < E.HEAL_FULL_BOTH ? 'disabled' : ''}>${esc(t('game.healBoth', { n: E.HEAL_FULL_BOTH }))}</button>
+    </div>
+    <h3>${esc(term('base_search'))}</h3>
+    <p><small>${esc(t('game.searchTable'))}</small></p>
+    <button data-act="search">${esc(t('game.search', { die: term(s.diceSet.find((d) => d.role === 'standard').die) }))}</button>
+    <h3>${esc(term('base_shop'))} <small>(${trophies} ${esc(term('trophies'))})</small></h3>
+    <div class="grid3">${shopItems}</div>
+    <button class="ghost" data-act="rest">${t('game.nothingToDo')}</button>
+  </section>`;
+}
+
+function dieBtn(d, src, extra = '') {
+  const selected = ui.sel.has(`${src}:${d.inst}`);
+  const rolling = ui.rolled.has(d.inst) ? 'rolling' : '';
+  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src}" style="--die:${dieColor(d.die)}" data-act="die" data-src="${src}" data-inst="${d.inst}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${faceHtml(d.face)}${extra}</button>`;
+}
+
+function attemptHtml(s) {
+  const at = s.turn.attempt;
+  const p = activePl();
+  let head;
+  if (at.target === 'boss') {
+    const b = ix().bosses[s.boss.id];
+    const canSolve = at.rolled;
+    head = `<article class="card current boss"><header><h3>${esc(b.name)}</h3><small>${esc(b.title)}</small></header>
+      <ol class="tasks"><li class="task"><span class="conds">${condsHtml(b.fight)}</span>
+      ${canSolve ? `<button class="small ${solvableNow({ key: 'boss', conds: b.fight }) ? 'primary' : ''}" data-act="solve" data-task="boss" ${solvableNow({ key: 'boss', conds: b.fight }) ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}</li></ol>
+      <p class="flavor">${esc(b.flavor)}</p></article>`;
+  } else {
+    head = cardHtml(E.findSlot(s, at.target).slot, { interactive: false, attempt: at });
+  }
+  const pool = at.dice.filter((d) => d.st === 'pool');
+  const kept = at.kept;
+  const held = s.holds.flatMap((h) => h.dice.map((d) => ({ ...d, spell: h.spellId })));
+  const locked = s.diceSet.filter((d) => (s.locks[d.inst] || []).length);
+  const tray = `<div class="tray">${pool.map((d) => dieBtn(d, 'pool')).join('')}</div>
+    ${kept.length ? `<div class="tray-row"><small>${t('game.kept')}</small>${kept.map((k) => dieBtn(k, 'kept', `<em>${esc(playerLabel(player(k.pid)))}</em>`)).join('')}</div>` : ''}
+    ${held.length ? `<div class="tray-row"><small>${t('game.held')}</small>${held.map((d) => dieBtn(d, 'held', `<em>${esc(ix().items[d.spell].name)}</em>`)).join('')}</div>` : ''}
+    ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
+  let controls;
+  if (ui.mode && ui.mode.kind === 'discard') {
+    controls = `<p class="hint">${t('game.pickDiscard')}</p><button class="ghost" data-act="cancelMode">${t('game.cancel')}</button>`;
+  } else if (ui.mode && ui.mode.kind === 'extra') {
+    const r = E.activeRules(s, ix());
+    const ab = ix().characters[p.characterId].ability;
+    const focusLimit = ab.type === 'focusExtra' ? 2 : 1;
+    const opts = [];
+    if (!r.noFocus && s.turn.focusCount < focusLimit) opts.push(`<button data-act="pickFocus">${esc(t('game.focusPick'))}</button>`);
+    if (!r.noAssist)
+      for (const h of s.players)
+        if (h.id !== p.id && !h.eliminated && h.location === p.location && !s.turn.assisters.includes(h.id))
+          opts.push(`<button data-act="pickAssist" data-pid="${h.id}">${esc(t('game.assistPick', { name: playerLabel(h) }))}</button>`);
+    controls = `<p class="hint">${t('game.afterDiscard')}</p>${opts.join('')}<button class="primary" data-act="failNow">${t('game.noExtra')}</button>`;
+  } else if (ui.mode && (ui.mode.kind === 'focus' || ui.mode.kind === 'assist')) {
+    controls = `<p class="hint">${t('game.pickDie')}</p><button class="ghost" data-act="cancelMode">${t('game.cancel')}</button>`;
+  } else if (!at.rolled) {
+    controls = `<button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>
+      <button class="ghost" data-act="giveUp">${t('game.giveUp')}</button>`;
+  } else {
+    const r = E.activeRules(s, ix());
+    controls = `<p class="hint">${t('game.selectHint')}</p>
+      <div class="row"><button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))}</button>
+      <button class="warn" data-act="failRoll">${t('game.failRoll')}</button></div>
+      <button class="ghost" data-act="giveUp">${t('game.giveUp')}</button>`;
+  }
+  return `${head}${tray}<div class="controls">${controls}</div>`;
+}
+
+function itemsHtml(s) {
+  const p = activePl();
+  const c = ix().characters[p.characterId];
+  const ab = c.ability;
+  const active = ['rerollDice', 'freeReroll', 'changeFace', 'healStart', 'extraDie'].includes(ab.type);
+  const used = (ab.per === 'day' && p.perDay.ability) || (ab.per === 'roll' && s.turn.attempt && s.turn.attempt.perRoll.ability);
+  const abil = `<div class="item ability"><b>${esc(ab.name)}</b><small>${esc(ab.text)}</small>
+    ${active ? `<button class="small" data-act="ability" ${used ? 'disabled' : ''}>${used ? t('game.usedToday') : t('game.use')}</button>` : `<small>${t('game.passive')}</small>`}</div>`;
+  const items = p.items
+    .map((it) => {
+      const def = ix().items[it.id];
+      const usedToday = def.perDay && p.perDay[it.uid];
+      return `<div class="item ${def.deck}"><b>${esc(def.name)}</b> <small class="deck">${esc(term(def.deck))}</small>
+        <small>${esc(itemUseText(def))}</small>
+        ${def.use ? `<button class="small" data-act="useItem" data-uid="${it.uid}" ${usedToday ? 'disabled' : ''}>${usedToday ? t('game.usedToday') : t('game.use')}</button>` : ''}</div>`;
+    })
+    .join('');
+  let picker = '';
+  if (ui.mode && ui.mode.kind === 'target') {
+    picker = `<div class="picker"><p>${t('game.chooseTarget')}</p>${s.players
+      .filter((q) => !q.eliminated)
+      .map((q) => `<button data-act="pickTarget" data-pid="${q.id}">${esc(playerLabel(q))}</button>`)
+      .join('')}<button class="ghost" data-act="cancelMode">${t('game.cancel')}</button></div>`;
+  }
+  if (ui.mode && ui.mode.kind === 'monster') {
+    const mons = s.board.filter(Boolean).flatMap((sl) => sl.monsters.filter((m) => !m.defeated).map((m) => ({ m, sl })));
+    picker = `<div class="picker"><p>${esc(t('game.chooseMonster'))}</p>${mons
+      .map(({ m, sl }) => `<button data-act="pickMonster" data-uid="${m.uid}">${esc(ix().monsters[m.id].name)} <small>${esc(ix().adventures[sl.id].name)}</small></button>`)
+      .join('')}<button class="ghost" data-act="cancelMode">${t('game.cancel')}</button></div>`;
+  }
+  return `<section class="items"><h3>${esc(playerLabel(p))} · ${t('game.items')}</h3>${picker}${abil}${items}</section>`;
+}
+
+function logHtml(s) {
+  const entries = s.log.slice(ui.showLog ? -60 : -5).reverse();
+  return `<section class="log"><button class="ghost small" data-act="toggleLog">${t('game.log')} ${ui.showLog ? '▴' : '▾'}</button>
+    <ul>${entries.map((e) => `<li>${esc(logText(e))}</li>`).join('')}</ul></section>`;
+}
+
+function logText(e) {
+  const s = ui.state;
+  const name = (pid) => {
+    const p = s.players.find((x) => x.id === pid);
+    return p ? playerLabel(p) : '';
+  };
+  const params = {
+    ...e,
+    pid: name(e.pid),
+    helper: name(e.helper),
+    boss: e.boss ? ix().bosses[e.boss]?.name : '',
+    event: e.event ? ix().events[e.event]?.name : '',
+    event_t: term('event'),
+    adventure: e.adventure ? ix().adventures[e.adventure]?.name : '',
+    to: e.to === 'base' ? term('base') : e.to ? ix().adventures[e.to]?.name : '',
+    monster: e.monster ? ix().monsters[e.monster]?.name : '',
+    item: e.item ? ix().items[e.item]?.name || term(e.item) : '',
+    die: e.die ? term(e.die) : '',
+    res: e.res ? (e.res === 'choice' ? t('eff.choice') : term(e.res)) : '',
+    faces: e.faces ? e.faces.map(faceText).join(', ') : '',
+    face: e.face ? faceText(e.face) : '',
+    sym: e.sym ? term(e.sym) : '',
+  };
+  return t(`log.${e.key}`, params);
+}
+
+function overlayHtml(s) {
+  if (s.result) {
+    const b = ix().bosses[s.boss.id];
+    const won = s.result === 'won';
+    const how = s.log.slice().reverse().find((l) => l.key === 'won');
+    const text = won ? t(how && how.how === 'fight' ? 'game.wonFight' : 'game.wonKeys', { boss: b.name }) : t('game.lostText');
+    return `<div class="overlay ${won ? 'won' : 'lost'}"><div class="dialog"><h2>${t(won ? 'game.won' : 'game.lost')}</h2>
+      <p>${esc(text)}</p><p><small>${t('game.round', { n: s.round })}</small></p>
+      <button class="primary" data-act="endGame">${t('game.quit')}</button></div></div>`;
+  }
+  if (ui.handoff) {
+    const p = activePl();
+    return `<div class="overlay"><div class="dialog"><p>${t('game.passDevice')}</p><h2>${esc(playerLabel(p))}</h2>
+      <button class="primary big" data-act="ready">${t('game.ready')}</button></div></div>`;
+  }
+  return '';
+}
+
+function renderGame() {
+  const s = ui.state;
+  const p = activePl();
+  let main;
+  if (s.turn.phase === 'move') main = moveHtml(s);
+  else if (s.turn.attempt) main = attemptHtml(s);
+  else if (p.location === 'base') main = baseHtml(s);
+  else main = '';
+  return `<div class="screen game">
+    ${hudHtml(s)}
+    ${eventHtml(s)}
+    ${playersHtml(s)}
+    ${messageHtml()}
+    <main class="phase"><p class="turn">${t('game.turn')}: <b>${esc(playerLabel(p))}</b> · ${t('game.round', { n: s.round })}</p>${main}</main>
+    ${s.result ? '' : itemsHtml(s)}
+    ${logHtml(s)}
+    ${overlayHtml(s)}
+  </div>`;
+}
+
+// ---------------------------------------------------------------- Aktionen
+
+async function persist() {
+  try {
+    if (ui.state.result) await db.deleteSave();
+    else await db.putSave({ packId: ui.packEntry.id, packSource: ui.packEntry.source, packVersion: ui.pack.meta.version, state: ui.state, savedAt: new Date().toISOString() });
+  } catch (e) {
+    ui.message = e.message;
+  }
+}
+
+function errorText(err) {
+  const key = `err.${err.code}`;
+  const txt = t(key);
+  return txt === key ? t('err.default') : txt;
+}
+
+function act(action) {
+  const prev = ui.state;
+  try {
+    const next = E.apply(prev, ui.pack, action);
+    ui.state = next;
+    ui.sel.clear();
+    ui.mode = null;
+    ui.message = null;
+    ui.expanded = null;
+    if (['roll', 'reroll'].includes(action.type) || (action.type === 'useAbility' && action.dice) || (action.type === 'useItem' && action.dice)) {
+      const insts = action.type === 'roll' ? next.turn.attempt?.dice.filter((d) => d.st === 'pool').map((d) => d.inst) || [] : action.dice || [];
+      ui.rolled = new Set(insts);
+    }
+    if (!next.result && next.players.length > 1 && next.turn.number !== prev.turn.number) ui.handoff = true;
+    persist();
+  } catch (err) {
+    if (!(err instanceof E.RuleError)) {
+      console.error(err);
+      ui.message = err.message;
+    } else ui.message = errorText(err);
+  }
+  render();
+}
+
+function selectedInsts(src) {
+  return [...ui.sel].filter((k) => k.startsWith(src + ':')).map((k) => k.slice(src.length + 1));
+}
+
+/** Ist die Aufgabe mit den aktuell verfügbaren Würfeln (Wurf, gesichert, Zauber) lösbar? */
+function solvableNow(task) {
+  const s = ui.state;
+  const at = s.turn.attempt;
+  const p = E.activePlayer(s);
+  for (const c of E.costConds(task.conds)) {
+    if (c.cost === 'res_health' && p.health - c.n <= 0) return false;
+    if (c.cost === 'res_sanity' && p.sanity - c.n <= 0) return false;
+  }
+  const faces = [...at.dice.filter((d) => d.st === 'pool' && d.face).map((d) => d.face), ...at.kept.map((k) => k.face), ...s.holds.flatMap((h) => h.dice).map((d) => d.face)];
+  return E.satisfies(task.conds, faces);
+}
+
+function autoSelection(taskKey) {
+  const s = ui.state;
+  const task = E.openTasks(s, ui.pack).find((x) => x.key === taskKey);
+  const at = s.turn.attempt;
+  const all = [
+    ...at.dice.filter((d) => d.st === 'pool' && d.face).map((d) => ({ src: 'pool', inst: d.inst, face: d.face })),
+    ...at.kept.map((k) => ({ src: 'kept', inst: k.inst, face: k.face })),
+    ...s.holds.flatMap((h) => h.dice).map((d) => ({ src: 'held', inst: d.inst, face: d.face })),
+  ];
+  const idx = task ? E.minimalSubset(task.conds, all.map((x) => x.face)) : null;
+  if (!idx) return null;
+  const pick = idx.map((i) => all[i]);
+  return {
+    dice: pick.filter((x) => x.src === 'pool').map((x) => x.inst),
+    kept: pick.filter((x) => x.src === 'kept').map((x) => x.inst),
+    held: pick.filter((x) => x.src === 'held').map((x) => x.inst),
+  };
+}
+
+function useItem(uid, extra = {}) {
+  const p = activePl();
+  const it = p.items.find((i) => i.uid === uid);
+  const def = ix().items[it.id];
+  const u = def.use;
+  const pool = selectedInsts('pool');
+  if (u.type === 'changeFace') {
+    if (pool.length !== 1) return (ui.message = t('game.dieFor')), render();
+    return act({ type: 'useItem', uid, die: pool[0] });
+  }
+  if (u.type === 'freeReroll' || u.type === 'hold') {
+    if (!pool.length) return (ui.message = t('game.diceFor')), render();
+    return act({ type: 'useItem', uid, dice: pool });
+  }
+  if (u.type === 'defeatMonster' && !extra.monster) {
+    ui.mode = { kind: 'monster', uid };
+    return render();
+  }
+  if ((u.type === 'heal' || u.type === 'healFull') && u.target === 'any' && ui.state.players.length > 1 && !extra.target) {
+    ui.mode = { kind: 'target', uid };
+    return render();
+  }
+  act({ type: 'useItem', uid, ...extra });
+}
+
+function useAbility(extra = {}) {
+  const p = activePl();
+  const ab = ix().characters[p.characterId].ability;
+  const pool = selectedInsts('pool');
+  if (ab.type === 'rerollDice' || ab.type === 'freeReroll') {
+    if (!pool.length) return (ui.message = t('game.diceFor')), render();
+    return act({ type: 'useAbility', dice: pool });
+  }
+  if (ab.type === 'changeFace') {
+    if (pool.length !== 1) return (ui.message = t('game.dieFor')), render();
+    return act({ type: 'useAbility', die: pool[0] });
+  }
+  if (ab.type === 'healStart' && ui.state.players.length > 1 && !extra.target) {
+    ui.mode = { kind: 'target', ability: true };
+    return render();
+  }
+  act({ type: 'useAbility', ...extra });
+}
+
+const handlers = {
+  dismiss() {
+    ui.message = null;
+    ui.info = null;
+    render();
+  },
+  selectPack(d) {
+    ui.selectedPack = d.id;
+    render();
+  },
+  async newGame() {
+    const entry = ui.packs.find((p) => p.id === ui.selectedPack);
+    try {
+      await usePack(entry);
+      ui.setup = { boss: '', count: 1, chars: [], names: [] };
+      ui.screen = 'setup';
+    } catch (e) {
+      ui.message = e.message;
+    }
+    render();
+  },
+  async continue() {
+    const save = ui.save;
+    const entry = ui.packs.find((p) => p.id === save.packId);
+    if (!entry) return (ui.message = t('menu.packMissing')), render();
+    if (save.state.format !== E.SAVE_FORMAT) return (ui.message = t('menu.saveIncompatible')), render();
+    try {
+      await usePack(entry);
+    } catch (e) {
+      ui.message = e.message;
+      return render();
+    }
+    if (save.packVersion !== ui.pack.meta.version) ui.info = t('menu.packChanged', { old: save.packVersion, new: ui.pack.meta.version });
+    ui.state = save.state;
+    ui.screen = 'game';
+    ui.handoff = ui.state.players.length > 1;
+    render();
+  },
+  async showPacks() {
+    ui.screen = 'packs';
+    render();
+  },
+  async toStart() {
+    ui.screen = 'start';
+    ui.message = null;
+    await refreshPacks();
+    setPack(null);
+    applyTheme('');
+    render();
+  },
+  async deletePack(d) {
+    const p = ui.packs.find((x) => x.id === d.id);
+    if (!confirm(t('menu.confirmDelete', { name: p.name }))) return;
+    try {
+      await db.deletePack(d.id);
+      await refreshPacks();
+    } catch (e) {
+      ui.message = e.message;
+    }
+    render();
+  },
+  setCount(d) {
+    ui.setup.count = Number(d.n);
+    render();
+  },
+  startGame() {
+    const s = ui.setup;
+    const chars = Array.from({ length: s.count }, (_, i) => s.chars[i] || null);
+    const chosen = chars.filter(Boolean);
+    if (new Set(chosen).size !== chosen.length) return (ui.message = t('setup.duplicate')), render();
+    try {
+      ui.state = E.createGame(ui.pack, { bossId: s.boss || null, characters: chars, names: s.names.slice(0, s.count) });
+    } catch (e) {
+      ui.message = e.message;
+      return render();
+    }
+    ui.screen = 'game';
+    ui.handoff = ui.state.players.length > 1;
+    persist();
+    render();
+  },
+  ready() {
+    ui.handoff = false;
+    render();
+  },
+  quit() {
+    handlers.toStart();
+  },
+  async endGame() {
+    await handlers.toStart();
+  },
+  toggleLog() {
+    ui.showLog = !ui.showLog;
+    render();
+  },
+  toggleEvent() {
+    ui.showEvent = !ui.showEvent;
+    render();
+  },
+  expand(d) {
+    ui.expanded = ui.expanded === d.uid ? null : d.uid;
+    render();
+  },
+  moveTo(d) {
+    act({ type: 'move', to: d.uid });
+  },
+  heal(d) {
+    act({ type: 'base', action: 'heal', option: d.option, res: d.res });
+  },
+  search() {
+    act({ type: 'base', action: 'search' });
+  },
+  shop(d) {
+    act({ type: 'base', action: 'shop', item: d.item });
+  },
+  rest() {
+    act({ type: 'base', action: 'rest' });
+  },
+  roll() {
+    act({ type: 'roll' });
+  },
+  reroll() {
+    const dice = selectedInsts('pool');
+    if (!dice.length) return (ui.message = t('game.diceFor')), render();
+    act({ type: 'reroll', dice });
+  },
+  die(d) {
+    const s = ui.state;
+    const at = s.turn.attempt;
+    const key = `${d.src}:${d.inst}`;
+    if (ui.mode && ui.mode.kind === 'discard') {
+      if (d.src !== 'pool') return;
+      ui.mode = { kind: 'extra', discard: d.inst };
+      if (at.target === 'boss') return act({ type: 'fail', discard: d.inst });
+      return render();
+    }
+    if (ui.mode && ui.mode.kind === 'focus') {
+      if (d.src !== 'pool' || d.inst === ui.mode.discard) return;
+      return act({ type: 'fail', discard: ui.mode.discard, focus: d.inst });
+    }
+    if (ui.mode && ui.mode.kind === 'assist') {
+      if (d.src !== 'pool' || d.inst === ui.mode.discard) return;
+      return act({ type: 'fail', discard: ui.mode.discard, assist: { pid: ui.mode.pid, die: d.inst } });
+    }
+    if (d.src === 'held' && !at.rolled) return act({ type: 'releaseHold', die: d.inst });
+    if (!at.rolled) return;
+    if (ui.sel.has(key)) ui.sel.delete(key);
+    else ui.sel.add(key);
+    render();
+  },
+  solve(d) {
+    let sel = { dice: selectedInsts('pool'), kept: selectedInsts('kept'), held: selectedInsts('held') };
+    if (!sel.dice.length && !sel.kept.length && !sel.held.length) {
+      sel = autoSelection(d.task);
+      if (!sel) return (ui.message = t('err.notSatisfied')), render();
+    }
+    act({ type: 'solve', task: d.task, ...sel });
+  },
+  failRoll() {
+    const pool = selectedInsts('pool');
+    if (pool.length === 1) {
+      ui.mode = { kind: 'extra', discard: pool[0] };
+      if (ui.state.turn.attempt.target === 'boss') return act({ type: 'fail', discard: pool[0] });
+    } else ui.mode = { kind: 'discard' };
+    ui.sel.clear();
+    render();
+  },
+  pickFocus() {
+    ui.mode = { kind: 'focus', discard: ui.mode.discard };
+    render();
+  },
+  pickAssist(d) {
+    ui.mode = { kind: 'assist', discard: ui.mode.discard, pid: d.pid };
+    render();
+  },
+  failNow() {
+    act({ type: 'fail', discard: ui.mode.discard });
+  },
+  cancelMode() {
+    ui.mode = null;
+    render();
+  },
+  giveUp() {
+    act({ type: 'giveUp' });
+  },
+  useItem(d) {
+    useItem(d.uid);
+  },
+  ability() {
+    useAbility();
+  },
+  pickTarget(d) {
+    const m = ui.mode;
+    ui.mode = null;
+    if (m.ability) useAbility({ target: d.pid });
+    else useItem(m.uid, { target: d.pid });
+  },
+  pickMonster(d) {
+    const m = ui.mode;
+    ui.mode = null;
+    useItem(m.uid, { monster: d.uid });
+  },
+  applyUpdate() {
+    if (ui.update && ui.update.waiting) ui.update.waiting.postMessage('skipWaiting');
+    else location.reload();
+  },
+};
+
+app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const h = handlers[el.dataset.act];
+  if (!h) return;
+  // Klick auf einen Knopf innerhalb einer aufklappbaren Karte soll die Karte nicht umschalten.
+  if (el.dataset.act === 'expand' && e.target.closest('button') && e.target.closest('button') !== el) return;
+  e.stopPropagation();
+  Promise.resolve()
+    .then(() => h(el.dataset, el))
+    .catch((err) => {
+      console.error(err);
+      ui.message = err.message;
+      render();
+    });
+});
+
+app.addEventListener('change', async (e) => {
+  const el = e.target.closest('[data-change]');
+  if (!el) return;
+  const kind = el.dataset.change;
+  if (kind === 'setBoss') ui.setup.boss = el.value;
+  if (kind === 'setChar') ui.setup.chars[Number(el.dataset.i)] = el.value || null;
+  if (kind === 'setName') ui.setup.names[Number(el.dataset.i)] = el.value.trim();
+  if (kind === 'importFile' && el.files[0]) {
+    ui.message = null;
+    ui.info = null;
+    const res = await importZip(el.files[0]);
+    if (res.pack) {
+      ui.info = t('menu.imported.ok', { name: res.pack.meta.name, counts: Object.entries(res.counts).filter(([k]) => !k.startsWith('item_') && k !== 'spell' && k !== 'ally').map(([k, v]) => `${k} ${v}`).join(', ') });
+      await refreshPacks();
+    } else {
+      ui.message = `${t('menu.import.fail')} ${res.errors.slice(0, 8).join(' | ')}`;
+    }
+    el.value = '';
+  }
+  if (kind !== 'setName') render();
+});
+
+// ---------------------------------------------------------------- Service Worker und Start
+
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .register('sw.js')
+    .then((reg) => {
+      const notify = () => {
+        ui.update = reg;
+        if (ui.screen === 'start') render();
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) notify();
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        w &&
+          w.addEventListener('statechange', () => {
+            if (w.state === 'installed' && navigator.serviceWorker.controller) notify();
+          });
+      });
+    })
+    .catch((e) => console.warn('Service Worker nicht registriert:', e));
+  // Nur nach einem Update neu laden, nicht bei der allerersten Installation.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded || !hadController) return;
+    reloaded = true;
+    location.reload();
+  });
+}
+
+async function main() {
+  try {
+    await loadStrings('de');
+    await refreshPacks();
+  } catch (e) {
+    app.innerHTML = `<p class="toast error">${esc(e.message)}</p>`;
+    return;
+  }
+  render();
+  registerSW();
+}
+
+main();
