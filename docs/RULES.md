@@ -1,0 +1,333 @@
+# Elderlikes – Spielregeln (abstrakt)
+
+Status: freigegeben am 2026-12-06 (Regelstand 1.0).
+
+Diese Datei beschreibt die Spielmechanik der Engine setting-neutral. Alle Namen in `code`-Schreibweise sind abstrakte IDs. Wie sie im Spiel heißen, legt das jeweilige Paket in `terms.json` fest. Die Mechanik ist inspiriert vom Spielprinzip kooperativer Würfelspiele. Texte, Karten und Grafiken stammen ausschließlich aus diesem Projekt.
+
+Markierung „(ergänzt)“: Die Regel ist in der Grundlage nicht eindeutig geregelt und wurde nach einer veröffentlichten FAQ des Originalverlags festgelegt. Markierung „(Projektentscheidung)“: Auch dort nicht geregelt, Festlegung durch dieses Projekt.
+
+## 1. Überblick
+
+- Kooperativ: Alle Spieler gewinnen oder verlieren gemeinsam.
+- Jeder Spieler führt eine **Figur** (`character`). Die Figuren erledigen **Abenteuer** (`adventure`), um **Siegel** (`res_key`) zu sammeln.
+- Ein **Erzfeind** (`boss`) erwacht, wenn seine **Verhängnisleiste** (`res_doom`) voll ist.
+- Eine **Uhr** treibt die Zeit voran. Zu jeder **Mitternacht** tritt ein neues **Ereignis** (`event`) in Kraft.
+- Vorrang: Widerspricht der Text einer Karte oder eines Monsters diesen Regeln, gilt die Karte.
+
+## 2. Ressourcen pro Figur
+
+| ID | Bedeutung |
+|---|---|
+| `res_health` | Körperliche Belastbarkeit. Startwert = Maximum laut Figur. |
+| `res_sanity` | Seelische Belastbarkeit. Startwert = Maximum laut Figur. |
+| `res_clue` | Hinweise. Jeder Hinweis erlaubt einen Neuwurf (siehe 6.4). |
+| `res_victory` | Trophäen. Sie entstehen aus erledigten Abenteuern und besiegten Monstern und dienen als Währung. |
+
+- Heilung kann das Maximum nie überschreiten.
+- Effekte können auch das Maximum selbst senken.
+- Fällt `res_health` oder `res_sanity` auf 0, ist die Figur **verloren** (siehe 10).
+
+Gemeinsame Ressourcen: `res_key` (gesammelte Siegel) und `res_doom` (Marker auf der Verhängnisleiste).
+
+## 3. Würfel
+
+Drei Würfeltypen mit je 6 Seiten. Symbole:
+
+| ID | Bedeutung |
+|---|---|
+| `sym_a` | Zählsymbol mit Wert 1 bis 4. Mehrere Würfel werden addiert. |
+| `sym_b` | Typ B (neutrales Bildsymbol) |
+| `sym_c` | Typ C (neutrales Bildsymbol) |
+| `sym_d` | Typ D. Löst bei einem Fehlwurf Terroreffekte aus (siehe 6.3). |
+| `sym_e` | Joker. Zählt nach Wahl als `sym_a` mit Wert 4 oder als `sym_b`, `sym_c` oder `sym_d`. |
+
+| Würfel | Anzahl | Seiten |
+|---|---|---|
+| `die_base` | 6 | a1, a2, a3, b, c, d |
+| `die_bonus_1` | 1 | a1, a2, a3, a4, b, c |
+| `die_bonus_2` | 1 | a2, a3, a4, b, c, e |
+
+- Die Zusatzwürfel kommen nur über Effekte ins Spiel, typischerweise durch Abgabe eines Gegenstands.
+- Von jedem Zusatzwürfel gibt es nur ein Exemplar.
+- Ist ein Zusatzwürfel in diesem Zug bereits verloren gegangen (abgelegt), kann er im selben Zug nicht erneut beschafft werden.
+
+## 4. Aufbau
+
+1. Uhr auf Mitternacht stellen (Position 0 von 4).
+2. Erzfeind wählen oder zufällig bestimmen. Er legt fest:
+   - Länge der Verhängnisleiste und welche Felder Monster auslösen
+   - benötigte Siegel
+   - Kampfaufgabe
+   - Sonderregel für die ganze Partie
+   - Angriff
+3. Monsterpool bilden. Monster, die an einen bestimmten Erzfeind gebunden sind, kommen nur mit diesem hinein.
+4. Abenteuerstapel mischen und **6** Abenteuer offen auslegen. Stapel für Portal-Abenteuer (`adventure_portal`) mischen.
+5. Gegenstandsstapel getrennt mischen: einfache Gegenstände, besondere Gegenstände, Zauber, Verbündete.
+6. Jeder Spieler erhält eine Figur (zufällig oder gewählt):
+   - volle `res_health` und `res_sanity`
+   - Startausrüstung laut Figur
+   - Standort: Basis
+7. Startspieler zufällig bestimmen.
+8. Erstes Ereignis ziehen und sofort abhandeln. Dabei finden keine Mitternachtseffekte statt.
+
+Beim Auslegen von Karten (Aufbau, Nachziehen, Ereignis) gilt: Trägt eine Karte ein Sperrsymbol, wird der passende Würfel sofort gesperrt (siehe 7).
+
+## 5. Zugablauf
+
+Die Spieler sind reihum am Zug. Ein Zug hat drei Phasen:
+
+1. **Bewegung:** Die Figur zieht auf ein beliebiges offenes Abenteuer, ein Portal-Abenteuer oder die Basis. Sie darf auch stehen bleiben. Es gibt keine Entfernungen.
+2. **Aktion:**
+   - Auf einem Abenteuer: Abenteuerversuch (siehe 6).
+   - Auf der Basis: eine Basisaktion (siehe 8).
+3. **Uhr:** Die Uhr rückt um eine Position vor (entspricht 3 Stunden). Hat sie in diesem Zug Mitternacht erreicht oder überschritten, folgt nach dem Zug die Mitternachtsabwicklung (siehe 9).
+
+## 6. Abenteuerversuch
+
+### 6.1 Aufbau eines Abenteuers
+
+Ein Abenteuer besteht aus:
+
+- Trophäenwert
+- einer oder mehreren **Aufgaben**
+- optional einem **Reihenfolge-Flag**: Die Aufgaben müssen dann in Listenreihenfolge gelöst werden, sonst in beliebiger Reihenfolge
+- Belohnungen, Strafen und optionalem Terroreffekt
+- optionalen Sperrsymbolen und Monsterplätzen
+- optionalen Mitternachtseffekten
+
+Eine Aufgabe ist eine Liste von **Bedingungen**:
+
+- `sym_a` mit Mindestsumme N. Erfüllt durch beliebig viele Würfel, deren Werte zusammen mindestens N ergeben. Überschuss verfällt.
+- Je ein Würfel mit `sym_b`, `sym_c` oder `sym_d`.
+- Ein Würfel, der eines von zwei genannten Symbolen zeigt („oder“-Bedingung).
+- **Kosten**, die beim Lösen sofort fällig werden:
+  - X `res_sanity`
+  - X `res_health`
+  - Uhr um eine Position vorstellen
+
+Würden die Kosten `res_health` oder `res_sanity` auf 0 oder darunter senken, darf die Aufgabe nicht gelöst werden.
+
+### 6.2 Würfeln und Lösen
+
+1. Der Pool startet mit allen nicht gesperrten `die_base`, plus Zusatzwürfeln aus Effekten.
+2. Alle Würfel im Pool werfen.
+3. Höchstens **eine** Aufgabe pro Wurf lösen. Dafür werden Würfel aus dem Wurf und gesicherte Würfel (siehe 6.5) der Aufgabe zugeordnet. Zugeordnete Würfel scheiden für den Rest des Versuchs aus. Kosten der Aufgabe sofort zahlen.
+4. Sind noch Aufgaben offen, mit den übrigen Würfeln erneut werfen.
+5. Sind alle Aufgaben gelöst, ist das Abenteuer **erledigt** (siehe 6.6).
+
+### 6.3 Fehlwurf
+
+- Ein Wurf, mit dem der Spieler keine Aufgabe löst, ist ein **Fehlwurf**. Das gilt auch, wenn er freiwillig nicht löst, etwa weil die Lösung zu viele Würfel kosten würde.
+- **Terror:** Zeigt bei einem Fehlwurf mindestens ein Würfel `sym_d`, greifen sofort alle Terroreffekte des Abenteuers und des aktuellen Ereignisses. Das geschieht vor dem Ablegen.
+- Danach legt der Spieler einen Würfel seiner Wahl ab.
+- Anschließend darf er genau eine der Optionen **Fokussieren** oder **Helfen lassen** nutzen (siehe 6.5).
+- Muss der letzte Würfel abgelegt werden, ist das Abenteuer **gescheitert**.
+- Ein Spieler darf jederzeit freiwillig scheitern.
+
+### 6.4 Hinweise
+
+- Nach einem Wurf, bevor er ausgewertet wird, darf der aktive Spieler 1 `res_clue` ausgeben und beliebig viele Würfel dieses Wurfs neu werfen.
+- Das ist beliebig oft wiederholbar, solange Hinweise vorhanden sind.
+- Ein Neuwurf ist kein neuer Wurf im Sinne von „einmal pro Wurf“-Fähigkeiten.
+
+### 6.5 Würfel sichern
+
+| Art | Wann | Regeln |
+|---|---|---|
+| **Fokussieren** | nach einem Fehlwurf, nach dem Ablegen | Einen Würfel mit seinem Ergebnis auf der eigenen Figur ablegen. Höchstens einmal pro Zug. Nicht im selben Wurf, in dem eine Aufgabe gelöst wird. |
+| **Helfen lassen** | nach einem Fehlwurf, nach dem Ablegen | Eine andere Figur auf demselben Abenteuer stimmt zu, und ein Würfel wird mit seinem Ergebnis bei ihr abgelegt. Höchstens einmal pro Wurf. Jede Figur kann höchstens einmal pro Zug helfen. Scheitert der aktive Spieler an der unterstützten Aufgabe, verliert die Helferin nach Wahl 1 `res_health` oder 1 `res_sanity`. |
+| **Zauber** | nach einem Wurf | Gesicherte Würfel bleiben über Züge hinweg liegen und dürfen von jedem Spieler in dessen Zug genutzt werden. |
+
+Nach einem Fehlwurf ist nur Fokussieren **oder** Helfen lassen erlaubt. In späteren Würfen desselben Zugs ist die jeweils andere Option möglich.
+
+Für alle gesicherten Würfel gilt:
+
+- Sie zählen bei späteren Würfen zum Lösen einer Aufgabe mit.
+- Sie werden selbst nicht neu geworfen.
+- Gesicherte Würfel aus Fokussieren und Helfen verfallen am Ende der Aktionsphase.
+
+Zusätzlich für Zauber:
+
+- Ein Zauber kann seine Würfel auch freigeben, damit sie wieder mitgeworfen werden. Es dürfen einzelne Würfel oder alle zugleich freigegeben werden.
+- Ein leerer Zauber wird abgeworfen und kann nicht nachgeladen werden.
+- Wird ein gesicherter Würfel gesperrt, verlässt er den Zauber.
+
+### 6.6 Ende des Versuchs
+
+**Erledigt:**
+
+1. Der Spieler erhält die Belohnungen.
+2. Das Abenteuer geht als Trophäe in seinen Besitz.
+3. Alle Figuren auf diesem Abenteuer kehren zur Basis zurück.
+4. Ein normales Abenteuer wird sofort aus dem Stapel ersetzt. Ein Portal-Abenteuer wird nicht ersetzt.
+
+**Gescheitert:**
+
+1. Der Spieler erleidet die Strafen.
+2. Die gelösten Aufgaben werden zurückgesetzt.
+3. Die Figur bleibt auf dem Abenteuer stehen.
+
+**In beiden Fällen:**
+
+- Monster, deren Aufgabe gelöst wurde, gehen am Ende der Aktionsphase als Trophäe an den Spieler, und zwar vor den Strafen.
+- Zusatzwürfel, die nicht gesperrt oder gesichert sind, kehren in den Vorrat zurück.
+
+### 6.7 Belohnungen und Strafen
+
+Belohnungen und Strafen sind Listen von Effekten. Effekttypen der Engine:
+
+| Effekt | Wirkung |
+|---|---|
+| `gain` / `lose` | Ressource ändern, mit `res` und `amount` |
+| `drawItem` | Karte ziehen, mit `deck`: `item_common`, `item_rare`, `spell` oder `ally` |
+| `gainKey` | Siegel gewinnen |
+| `openPortal` | Portal-Abenteuer ziehen und zusätzlich auslegen. Es gibt keine Obergrenze. |
+| `spawnMonster` | Monster erscheint (siehe 11) |
+| `addDoom` | Verhängnis hinzufügen (siehe 12) |
+| `addDie` | Zusatzwürfel erhalten |
+| `lockDie` | Würfel sperren |
+| `failAdventure` | Abenteuer scheitert sofort |
+| `discardDice` | Würfel bestimmter Symbole ablegen |
+| `advanceClock` | Uhr vorstellen |
+
+Weitere Effekttypen werden im Schritt „Datenmodell“ festgelegt.
+
+Eine Belohnung, die ein Monster erscheinen lässt, darf es auch auf das gerade neu ausgelegte Abenteuer setzen.
+
+## 7. Gesperrte Würfel
+
+- Ein Sperrsymbol an Abenteuer, Ereignis oder Monster bindet sofort einen Würfel des genannten Typs. Das gilt auch dann, wenn der Würfel gerade gesichert ist.
+- Gesperrte Würfel sind nicht verfügbar.
+- Die Sperre endet, wenn ihre Quelle abgehandelt ist:
+  - Abenteuer: wenn es erledigt ist
+  - Ereignis: beim nächsten Ereigniswechsel
+  - Monster: wenn es besiegt ist
+- Ist ein Würfel mehrfach gesperrt, werden die Sperren in der Reihenfolge ihres Entstehens abgearbeitet. Frei ist er erst, wenn alle Sperren gelöst sind.
+- Fähigkeiten, die Zusatzwürfel geben, umgehen keine Sperre. Ausnahme: Eine Karte erlaubt es ausdrücklich (Flag `ignoresLock`).
+
+## 8. Basis (Aktionsort)
+
+Pro Zug genau eine dieser Aktionen:
+
+1. **Heilen:**
+   - kostenlos 1 `res_health` oder 1 `res_sanity`
+   - für 2 Trophäen eine der beiden Ressourcen voll auffüllen
+   - für 4 Trophäen beide voll auffüllen
+2. **Suchen:** 1 `die_base` werfen. Das Ergebnis lässt sich durch nichts verändern. Ergebnisse:
+
+   | Wurf | Folge |
+   |---|---|
+   | `sym_a` (beliebiger Wert) | 1 `res_health` oder 1 `res_sanity` verlieren |
+   | `sym_b` | 1 Hinweis |
+   | `sym_c` | 1 einfacher Gegenstand |
+   | `sym_d` | 1 Zauber |
+3. **Kaufen:** genau ein Artikel. Preise in Trophäen:
+
+   | Preis | Artikel |
+   |---|---|
+   | 1 | Hinweis |
+   | 2 | einfacher Gegenstand |
+   | 3 | besonderer Gegenstand |
+   | 4 | Zauber |
+   | 5 | Verbündeter |
+   | 10 | Siegel |
+
+**Bezahlen mit Trophäen:**
+
+- Trophäen werden in ganzen Stücken mit ihrem Wert eingesetzt und beliebig kombiniert.
+- Überzahltes geht verloren, Wechselgeld gibt es nicht.
+- Ausgegebene Abenteuer kommen unter ihren Stapel, ausgegebene Monster zurück in den Pool.
+
+## 9. Uhr und Mitternacht
+
+- Die Uhr hat 4 Positionen. Jede Uhrphase und jede Aufgabe mit Zeitkosten rückt sie um eine Position vor.
+- Die Mitternachtsabwicklung findet **nach** dem Zug statt, in dem die Uhr Mitternacht erreicht oder überschritten hat, und zwar höchstens einmal pro Zug (ergänzt).
+- Ablauf der Mitternacht:
+  1. Alle „zu Mitternacht“-Effekte offener Karten abhandeln, auch wenn niemand auf dem Abenteuer steht. Dazu gehören auch einmalige „nächste Mitternacht“-Effekte des aktuellen Ereignisses.
+  2. Altes Ereignis unter den Stapel legen. Seine Sperren enden. Neues Ereignis ziehen und den Sofort-Effekt ausführen. Ein Ereignis kann als `persistent` markiert sein und bleibt dann über den Wechsel hinaus aktiv.
+  3. „Einmal pro Tag“-Fähigkeiten werden wieder verfügbar.
+- Tritt ein „zu Mitternacht“-Effekt genau beim Mitternachtsschlag ins Spiel, greift er sofort (ergänzt).
+
+## 10. Figur verloren
+
+Fällt `res_health` oder `res_sanity` auf 0:
+
+1. +1 Verhängnis.
+2. Die Habe der Figur geht zurück in die Stapel bzw. den Pool: Gegenstände, Verbündete, Abenteuer-Trophäen, Monster-Trophäen und Hinweise.
+3. Der Spieler wählt eine neue Figur aus den unbenutzten. Sie startet mit vollen Werten und Startausrüstung und spielt ab der nächsten Runde.
+4. Gibt es keine unbenutzte Figur mehr, scheidet der Spieler aus.
+5. Geschieht der Verlust im eigenen Zug, geht der Spieler direkt in die Uhrphase.
+6. Löst der Verlust das Erwachen aus, scheidet der Spieler aus, ohne Ersatz.
+
+## 11. Monster
+
+- **Erscheinen:** Ein zufälliges Monster aus dem Pool kommt auf einen freien **Monsterplatz** eines offenen Abenteuers. Bei mehreren freien Plätzen wählt der Spieler. Ein Monster bringt eine eigene Aufgabe, einen Trophäenwert und gegebenenfalls ein Sperrsymbol sowie einen Effekt beim Besiegen mit.
+- **Monsterplätze** gibt es in drei Arten:
+  - `extra`: Die Monsteraufgabe kommt als zusätzliche Aufgabe hinzu.
+  - `replace`: Die Monsteraufgabe ersetzt die gedruckte Aufgabe vollständig.
+  - `partial`: Die Monsteraufgabe ersetzt nur einen markierten Teil der Bedingungen. Gelöst ist sie erst, wenn Monster- und Restbedingungen im selben Wurf erfüllt sind.
+- **Kein freier Platz:** Das Monster kommt als zusätzliche letzte Aufgabe an ein beliebiges Abenteuer. Dabei wird gleichmäßig verteilt: Kein Abenteuer erhält ein zweites angehängtes Monster, bevor alle eines haben. Bei Abenteuern mit Reihenfolge-Flag wird es zur letzten Aufgabe.
+- **Besiegen:** Die Monsteraufgabe wird gelöst. Auch wenn das Abenteuer danach scheitert, gilt das Monster als besiegt. Es geht als Trophäe an den Spieler, seine Sperren lösen sich, und sein Effekt beim Besiegen tritt ein.
+- **Effekte mit Besiegen:** Effekte wie `defeatMonster` besiegen ein beliebiges Monster ohne seine Aufgabe. Bei `partial` bleiben die übrigen Bedingungen bestehen.
+- **Leerer Pool:** Ist der Pool leer, erscheint kein Monster (Projektentscheidung).
+
+## 12. Verhängnis und Erwachen
+
+- Jedes Verhängnis belegt das nächste freie Feld der Leiste. Auf Monsterfeldern erscheint zusätzlich ein Monster.
+- **Leiste voll:**
+  - Haben die Spieler im selben Moment die nötigen Siegel erreicht, gewinnen sie.
+  - Sonst erwacht der Erzfeind.
+  - Lag der Auslöser in Belohnungen oder Strafen, werden diese erst vollständig abgehandelt.
+- **Vorzeitiges Erwachen:** Erwacht der Erzfeind durch einen Effekt vorzeitig, wird die Leiste aufgefüllt.
+
+**Beim Erwachen:**
+
+1. Das aktuelle Ereignis endet und gibt seine Sperren frei.
+2. Würfel, die durch Abenteuer oder Monster gesperrt sind, gehen für den Rest der Partie verloren.
+3. Alle Abenteuer und Monster verlassen das Spiel.
+4. Alle Figuren stehen beim Erzfeind und bleiben dort.
+5. Wer gerade am Zug ist, geht direkt in die Uhrphase.
+
+## 13. Endkampf
+
+Ablauf jedes Zugs:
+
+1. **Angriff:** Der Spieler würfelt auf die Kampfaufgabe des Erzfeinds. Jede Lösung entfernt 1 Verhängnis. Die verwendeten Würfel sind verbraucht, mit dem Rest wird weitergewürfelt. Bei einem Fehlwurf wird 1 Würfel abgelegt, bis keiner mehr übrig ist.
+   - Nicht erlaubt: Fokussieren und Helfen.
+   - Erlaubt: Hinweise, Gegenstände, Zauber, Verbündete und Fähigkeiten.
+2. **Uhr:** Die Uhr rückt wie gewohnt vor. Statt eines Ereignisses folgt zu Mitternacht der **Angriff des Erzfeinds**. Mitternachtseffekte gibt es nicht mehr.
+
+Weitere Regeln im Endkampf:
+
+- Durch Angriffe hinzukommendes Verhängnis lässt keine Monster mehr erscheinen.
+- Eine Figur, die im Endkampf verloren geht, fügt 1 Verhängnis hinzu und wird nicht ersetzt. Ihr Spieler führt danach nur noch die Uhrphase aus.
+- Fallen Erwachen und Mitternacht zusammen, greift der Erzfeind sofort an.
+
+## 14. Sieg und Niederlage
+
+- **Sieg:**
+  - Die gesammelten Siegel erreichen den geforderten Wert des Erzfeinds, oder
+  - im Endkampf wird das letzte Verhängnis entfernt.
+- **Niederlage:** Alle Figuren sind verloren und es gibt keinen Ersatz mehr.
+
+## 15. Fähigkeiten, Gegenstände, Verbündete
+
+- Jede Figur hat eine Sonderfähigkeit. Mögliche Taktungen:
+  - einmal pro Wurf (ein Neuwurf zählt nicht als neuer Wurf)
+  - einmal pro Tag (frei ab Mitternacht)
+  - dauerhaft
+- „Einmal pro Wurf“-Fähigkeiten wirken nur im eigenen Zug. Ausgelöste Fähigkeiten können auch in fremden Zügen wirken, wenn die Karte es sagt (ergänzt).
+- Eigene Gegenstände, Hinweise, Zauber und Verbündete werden nur im eigenen Zug eingesetzt, sofern die Karte nichts anderes sagt.
+- Gegenstände werden nach Gebrauch unter ihren Stapel gelegt.
+- Verbündete bleiben beim Besitzer, bis ihr Effekt endet.
+- Heil-Gegenstände dürfen auch Kosten in `res_health` oder `res_sanity` bezahlen (ergänzt).
+
+## 16. Spielerzahl
+
+- Die Grundlage erlaubt 1 bis 8 Spieler. Einzelspieler-Regeln nennt sie nicht.
+- Dieses Projekt unterstützt 1 bis 4 Figuren, von einer Person oder reihum am selben Gerät gesteuert (Projektentscheidung).
+
+## 17. Leere Stapel (Projektentscheidung)
+
+- Ist ein Gegenstands- oder Abenteuerstapel leer, wird nichts gezogen.
+- Ein Abenteuerplatz, der nicht nachgefüllt werden kann, bleibt leer.
