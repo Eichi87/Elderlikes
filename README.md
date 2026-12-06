@@ -10,7 +10,13 @@ Elderlikes ist inspiriert vom Spielprinzip kooperativer Würfelspiele wie „Eld
 - **Setting-Pakete:** Welten sind austauschbare Datenpakete (JSON + CSS) und brauchen keinen Code.
 - **Paket-Import:** Weitere Pakete lassen sich als ZIP-Datei in der App importieren.
 
-Die Spielregeln stehen in [docs/RULES.md](docs/RULES.md).
+## Dokumentation
+
+- [Spielregeln](docs/RULES.md)
+- [Architektur](docs/ARCHITECTURE.md)
+- [Paketformat](docs/PACKS.md)
+- [Deployment, Installation und Paket-Import](docs/DEPLOYMENT.md)
+- [Versionierung](docs/VERSIONING.md)
 
 ## Aufbau
 
@@ -26,17 +32,19 @@ Die Spielregeln stehen in [docs/RULES.md](docs/RULES.md).
 
 ## Entwicklung
 
-Es gibt keinen Build-Schritt. Zum Ausführen der Tests wird Node.js ab Version 20 benötigt:
+Es gibt keinen Build-Schritt und keine Abhängigkeiten. Für Tests und Werkzeuge wird Node.js ab Version 20 benötigt:
 
 ```sh
-npm test
+npm test            # Tests
+npm run serve       # lokaler Server auf http://localhost:8080/
+npm run simulate    # Balancing-Simulation
 ```
 
 Die Versionierung ist in [docs/VERSIONING.md](docs/VERSIONING.md) beschrieben, die Änderungen stehen in [CHANGELOG.md](CHANGELOG.md).
 
 ## Stand
 
-Frühe Entwicklung (0.x).
+Erste spielbare Version (0.1.0).
 
 ## Lizenz
 
