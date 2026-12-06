@@ -1,0 +1,23 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versionen prüfen
+        run: node tools/check-version.mjs
+      - name: Pakete validieren
+        run: node tools/validate-pack.mjs packs/arkham packs/sample-fantasy
+      - name: Tests
+        run: npm test
