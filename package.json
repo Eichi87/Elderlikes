@@ -1,0 +1,19 @@
+{
+  "name": "elderlikes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kooperatives Würfelspiel als PWA mit setting-neutraler Engine und austauschbaren Paketen",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "validate": "node tools/validate-pack.mjs packs/arkham packs/sample-fantasy",
+    "build-pack": "node tools/build-pack.mjs",
+    "simulate": "node tools/simulate.mjs",
+    "check-version": "node tools/check-version.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}
