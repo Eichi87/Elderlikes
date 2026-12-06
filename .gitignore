@@ -1,0 +1,16 @@
+# Regelquellen und Fremdmaterial niemals einchecken
+*.pdf
+*.PDF
+
+# Build-Ausgaben und Pakete
+dist/
+*.zip
+
+# Abhängigkeiten und Umgebung
+node_modules/
+.env
+.env.*
+
+# System
+.DS_Store
+Thumbs.db
