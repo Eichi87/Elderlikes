@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.1.1] – 2026-12-06
+
+Erstes Testfeedback umgesetzt.
+
+### Hinzugefügt
+- Rückmeldung bei wichtigen Ereignissen: Fenster „Was geschieht“ (neues Ereignis, Monster erscheint, Mitternacht, Figur verloren oder ausgeschieden, Erwachen, Portal, Schrecken) mit Stimmungstext und Folgen; kleinere Folgen (Belohnung, Verlust) als Leiste über dem Spielfeld. Verhängnis, Siegel und Uhr blinken bei Änderung; Vibration bei schweren Ereignissen (falls vom Gerät unterstützt).
+- Endbildschirm für Sieg und Niederlage mit Auswertung (Runden, Siegel, Verhängnis, Abenteuer, Monster, verlorene Figuren, letzte Ereignisse) und „Nochmal spielen“ / „Neue Einstellungen“.
+- Engine zählt Kennzahlen der Partie in `state.stats` (optional, alte Spielstände bleiben gültig).
+
+### Geändert
+- Automatische Würfelauswahl beim Lösen verwendet zuerst gesicherte Würfel (Fehlwurf-Sicherung, Zauber), dann frisch geworfene. Die Spiel-KI nutzt dieselbe Reihenfolge.
+
 ## [0.1.0] – 2026-12-06
 
 Erste spielbare Version.

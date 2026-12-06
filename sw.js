@@ -1,6 +1,6 @@
 // Service Worker: vollständiger Offline-Betrieb mit versioniertem Cache.
 // CACHE_VERSION muss zur App-Version passen (tools/check-version.mjs prüft das).
-const CACHE_VERSION = 'elderlikes-0.1.0';
+const CACHE_VERSION = 'elderlikes-0.1.1';
 
 const APP_FILES = [
   './',
