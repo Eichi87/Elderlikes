@@ -1044,8 +1044,10 @@ const HANDLERS = {
     const p = activePlayer(s);
     const r = rules(s, ix);
     const pool = poolDice(at);
+    let terrorHit = false;
     // Terror (§6.3) vor dem Ablegen
     if (at.target !== 'boss' && pool.some((d) => d.face && d.face.sym === SYM.TERROR)) {
+      terrorHit = true;
       const card = ix.adventures[findSlot(s, at.target).slot.id];
       const terror = [...(card.terror || [])];
       for (const id of [...(s.event ? [s.event.id] : []), ...s.persistent]) terror.push(...(ix.events[id].terror || []));
@@ -1058,7 +1060,14 @@ const HANDLERS = {
       attemptFailed(s, ix);
       return;
     }
-    let disc = pool2.find((d) => d.inst === a.discard) || pool2[0];
+    // Hat der Terror Würfel entfernt, wird eine ungültig gewordene Wahl ersetzt bzw. ignoriert.
+    const keepWanted = a.focus || (a.assist && a.assist.die);
+    let disc = pool2.find((d) => d.inst === a.discard) || pool2.find((d) => d.inst !== keepWanted) || pool2[0];
+    if (terrorHit) {
+      const left = pool2.filter((d) => d !== disc);
+      if (a.focus && !left.some((d) => d.inst === a.focus)) a = { ...a, focus: undefined };
+      if (a.assist && !left.some((d) => d.inst === a.assist.die)) a = { ...a, assist: undefined };
+    }
     disc.st = 'gone';
     if (ix.dice[disc.die].role === 'bonus') s.turn.usedBonus.push(disc.inst);
     log(s, 'dieDiscarded', { die: disc.die });

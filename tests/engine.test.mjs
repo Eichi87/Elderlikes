@@ -199,9 +199,9 @@ test('Volle Verhängnisleiste weckt den Erzfeind; Endkampf entfernt Verhängnis'
   assert.equal(s.board.length, 0);
   assert.equal(s.turn.attempt.target, 'boss');
   s = apply(s, pack, { type: 'roll' });
-  setFaces(s, ['sym_c', A(3), A(1), A(1), A(1), A(1)]);
+  setFaces(s, ['sym_c', 'sym_c', A(3), A(1), A(1), A(1)]);
   const d = s.turn.attempt.dice.map((x) => x.inst);
-  s = apply(s, pack, { type: 'solve', task: 'boss', dice: [d[0], d[1]] });
+  s = apply(s, pack, { type: 'solve', task: 'boss', dice: [d[0], d[1], d[2]] });
   assert.equal(s.doom, s.boss.doomMax - 1);
 });
 
