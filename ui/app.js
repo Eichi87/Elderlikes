@@ -1,7 +1,9 @@
 // Oberfläche: rendert ausschließlich aus Engine-Zustand und Paketdaten.
 import * as E from '../engine/index.js';
 import { db } from './db.js';
-import { listAllPacks, loadAnyPack, importZip } from './packs.js';
+import { listAllPacks, loadAnyPack, importZip, readPackAsset } from './packs.js';
+import * as sound from './sound.js';
+import { diffState, newlySolved, cuesFor, burstFor, shakeFor, animateRolls } from './fx.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, itemUseText } from './text.js';
 
 const app = document.getElementById('app');
@@ -21,8 +23,13 @@ const ui = {
   showEvent: false,
   handoff: false,
   news: null,
+  // Kurzlebige Rückmeldungen: gelten genau für die nächste Darstellung.
   flash: new Set(),
   rolled: new Set(),
+  deltas: null,
+  solvedNow: new Set(),
+  burst: null,
+  shake: false,
   save: null,
   setup: null,
   update: null,
@@ -40,8 +47,31 @@ const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 function render() {
   const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame }[ui.screen];
   app.innerHTML = fn();
-  if (ui.rolled.size) setTimeout(() => ui.rolled.clear(), 700);
-  if (ui.flash.size) setTimeout(() => ui.flash.clear(), 1200);
+  const rolled = ui.rolled.size > 0;
+  ui.rolled = new Set();
+  ui.flash = new Set();
+  ui.deltas = null;
+  ui.solvedNow = new Set();
+  ui.burst = null;
+  ui.shake = false;
+  if (rolled) animateRolls(app, randomFaceHtml);
+}
+
+/** Zufällige Seite eines Würfels (nur für die Wurfanimation). */
+function randomFaceHtml(dieId) {
+  const faces = ui.pack?.dice.dice[dieId]?.faces || [];
+  return faceHtml(faces[Math.floor(Math.random() * faces.length)]);
+}
+
+/** Schwebende Änderungsanzeige, z. B. „+1“ oder „−2“. */
+function deltaHtml(d) {
+  if (!d) return '';
+  return `<span class="delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`;
+}
+
+function soundToggleHtml(cls = 'icon') {
+  const on = sound.isEnabled();
+  return `<button class="${cls} sound-toggle" data-act="toggleSound" aria-pressed="${on}" aria-label="${t(on ? 'sound.turnOff' : 'sound.turnOn')}" title="${t(on ? 'sound.turnOff' : 'sound.turnOn')}">${on ? '🔊' : '🔇'}${cls === 'icon' ? '' : ` ${t(on ? 'sound.on' : 'sound.off')}`}</button>`;
 }
 
 function applyTheme(css) {
@@ -82,6 +112,7 @@ function renderStart() {
     <div class="pack-list">${packs}</div>
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
     <button data-act="showPacks">${t('menu.packs')}</button>
+    ${soundToggleHtml('ghost')}
     ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
@@ -123,6 +154,7 @@ async function usePack(entry) {
   ui.packEntry = entry;
   setPack(res.pack);
   applyTheme(res.pack.theme);
+  sound.configure(res.pack.sounds, (path) => readPackAsset(entry, path)).catch((e) => console.warn(e));
   return res.pack;
 }
 
@@ -165,11 +197,15 @@ function hudHtml(s) {
   const order = [...Array.from({ length: E.CLOCK_STEPS - 1 }, (_, i) => i + 1), 0];
   const clock = order.map((i) => `<i class="${i === s.clock ? 'now' : ''} ${i === 0 ? 'mid' : ''}"></i>`).join('');
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
+  const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
+  const d = ui.deltas || {};
   return `<header class="hud">
     <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${esc(term('clock'))}</small></div>
-    <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''}" title="${esc(term('res_doom'))}"><small>${esc(term('res_doom'))} ${s.doom}/${s.boss.doomMax}</small><span class="bar"><span style="width:${doomPct}%"></span></span></div>
-    <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><small>${esc(term('res_key'))}</small><b>${s.keys}/${s.boss.keysNeeded}</b></div>
-    <button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button>
+    <div class="tracks">
+      <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
+      <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
+    </div>
+    <div class="hud-btns">${soundToggleHtml()}<button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button></div>
   </header>`;
 }
 
@@ -196,12 +232,17 @@ function playersHtml(s) {
     .map((p, i) => {
       const active = i === s.turn.index;
       const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
+      const d = (ui.deltas && ui.deltas.players[p.id]) || {};
+      const meter = (res, cls, val, max) => {
+        const v = Math.max(0, val);
+        const low = v <= Math.max(1, Math.floor(max / 3));
+        return `<span class="st meter ${cls} ${low ? 'low' : ''}" title="${esc(term(res))}"><span class="st-label">${esc(term(res))}</span>${deltaHtml(d[res])}<b>${v}<small>/${max}</small></b><span class="mbar"><span style="width:${Math.round((v / max) * 100)}%"></span></span></span>`;
+      };
       return `<div class="pl ${active ? 'active' : ''} ${p.eliminated ? 'out' : ''}">
-        <b>${esc(playerLabel(p))}</b>
-        <span class="stats"><span title="${esc(term('res_health'))}" class="st h">${esc(term('res_health'))} ${Math.max(0, p.health)}/${p.maxHealth}</span>
-        <span title="${esc(term('res_sanity'))}" class="st s">${esc(term('res_sanity'))} ${Math.max(0, p.sanity)}/${p.maxSanity}</span>
-        <span class="st c">${esc(term('res_clue'))} ${p.clues}</span>
-        <span class="st v">${esc(term('trophies'))} ${E.trophyTotal(p)}</span></span>
+        <b class="pl-name">${esc(playerLabel(p))}</b>
+        <span class="stats">${meter('res_health', 'h', p.health, p.maxHealth)}${meter('res_sanity', 's', p.sanity, p.maxSanity)}
+        <span class="st c" title="${esc(term('res_clue'))}"><span class="st-label">${esc(term('res_clue'))}</span>${deltaHtml(d.res_clue)}<b>${p.clues}</b></span>
+        <span class="st v" title="${esc(term('trophies'))}"><span class="st-label">${esc(term('trophies'))}</span>${deltaHtml(d.res_victory)}<b>${E.trophyTotal(p)}</b></span></span>
         <small class="loc">${esc(loc)}</small></div>`;
     })
     .join('')}</section>`;
@@ -228,7 +269,8 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
       const mon = tk.monster ? slot.monsters.find((m) => m.uid === tk.monster) : null;
       const canSolve = attempt && attempt.rolled && open.includes(tk.key);
       const possible = canSolve && solvableNow(tk);
-      return `<li class="task ${solved ? 'solved' : ''} ${mon ? 'has-monster' : ''}">
+      const state = solved ? 'solved' : canSolve ? (possible ? 'can' : 'cant') : attempt && attempt.rolled ? 'waiting' : '';
+      return `<li class="task ${state} ${ui.solvedNow.has(tk.key) ? 'just-solved' : ''} ${mon ? 'has-monster' : ''}">
         <span class="conds">${condsHtml(tk.conds)}</span>
         ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}</small>` : ''}
         ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
@@ -239,14 +281,14 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
   const expanded = ui.expanded === slot.uid || attempt;
   const freeSlots = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
-    <header><h3>${esc(card.name)}</h3><span class="trophy">${card.trophy}</span></header>
-    ${card.ordered ? `<small class="ordered">⇣ ${t('game.ordered')}</small>` : ''}
+    <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
+    ${slot.portal || card.ordered ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${card.ordered ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     <ol class="tasks">${taskRows}</ol>
     ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
     <dl class="fx">
-      <dt>${t('game.reward')}</dt><dd>${esc(effectsText(card.reward))}</dd>
-      <dt>${t('game.penalty')}</dt><dd>${esc(effectsText(card.penalty))}</dd>
-      ${card.terror && card.terror.length ? `<dt>${esc(term('terror'))}</dt><dd>${esc(effectsText(card.terror))}</dd>` : ''}
+      <dt class="good">${t('game.reward')}</dt><dd>${esc(effectsText(card.reward))}</dd>
+      <dt class="bad">${t('game.penalty')}</dt><dd>${esc(effectsText(card.penalty))}</dd>
+      ${card.terror && card.terror.length ? `<dt class="bad">${esc(term('terror'))}</dt><dd>${esc(effectsText(card.terror))}</dd>` : ''}
       ${card.midnight && card.midnight.length ? `<dt>${esc(term('midnight'))}</dt><dd>${esc(effectsText(card.midnight))}</dd>` : ''}
       ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
     </dl>
@@ -308,10 +350,10 @@ function baseHtml(s) {
   </section>`;
 }
 
-function dieBtn(d, src, extra = '') {
+function dieBtn(d, src, extra = '', i = 0) {
   const selected = ui.sel.has(`${src}:${d.inst}`);
   const rolling = ui.rolled.has(d.inst) ? 'rolling' : '';
-  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src}" style="--die:${dieColor(d.die)}" data-act="die" data-src="${src}" data-inst="${d.inst}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${faceHtml(d.face)}${extra}</button>`;
+  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${faceHtml(d.face)}${extra}</button>`;
 }
 
 function attemptHtml(s) {
@@ -322,7 +364,7 @@ function attemptHtml(s) {
     const b = ix().bosses[s.boss.id];
     const canSolve = at.rolled;
     head = `<article class="card current boss"><header><h3>${esc(b.name)}</h3><small>${esc(b.title)}</small></header>
-      <ol class="tasks"><li class="task"><span class="conds">${condsHtml(b.fight)}</span>
+      <ol class="tasks"><li class="task ${canSolve ? (solvableNow({ key: 'boss', conds: b.fight }) ? 'can' : 'cant') : ''}"><span class="conds">${condsHtml(b.fight)}</span>
       ${canSolve ? `<button class="small ${solvableNow({ key: 'boss', conds: b.fight }) ? 'primary' : ''}" data-act="solve" data-task="boss" ${solvableNow({ key: 'boss', conds: b.fight }) ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}</li></ol>
       <p class="flavor">${esc(b.flavor)}</p></article>`;
   } else {
@@ -332,7 +374,7 @@ function attemptHtml(s) {
   const kept = at.kept;
   const held = s.holds.flatMap((h) => h.dice.map((d) => ({ ...d, spell: h.spellId })));
   const locked = s.diceSet.filter((d) => (s.locks[d.inst] || []).length);
-  const tray = `<div class="tray">${pool.map((d) => dieBtn(d, 'pool')).join('')}</div>
+  const tray = `<div class="tray">${pool.map((d, i) => dieBtn(d, 'pool', '', i)).join('')}</div>
     ${kept.length ? `<div class="tray-row"><small>${t('game.kept')}</small>${kept.map((k) => dieBtn(k, 'kept', `<em>${esc(playerLabel(player(k.pid)))}</em>`)).join('')}</div>` : ''}
     ${held.length ? `<div class="tray-row"><small>${t('game.held')}</small>${held.map((d) => dieBtn(d, 'held', `<em>${esc(ix().items[d.spell].name)}</em>`)).join('')}</div>` : ''}
     ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
@@ -552,7 +594,11 @@ function renderGame() {
   else if (s.turn.attempt) main = attemptHtml(s);
   else if (p.location === 'base') main = baseHtml(s);
   else main = '';
-  return `<div class="screen game">
+  const burst = ui.burst
+    ? `<div class="burst ${ui.burst}" aria-hidden="true"><span class="burst-mark">${ui.burst === 'good' ? '✓' : '✗'}</span><b>${t(ui.burst === 'good' ? 'fx.success' : 'fx.failure')}</b></div>`
+    : '';
+  return `<div class="screen game ${ui.shake ? 'shake' : ''}">
+    ${burst}
     ${hudHtml(s)}
     ${eventHtml(s)}
     ${playersHtml(s)}
@@ -602,6 +648,14 @@ function act(action) {
     if (!next.result && next.players.length > 1 && next.turn.number !== prev.turn.number) ui.handoff = true;
     ui.news = collectNews(prev, next);
     ui.flash = new Set([next.doom !== prev.doom && 'doom', next.keys !== prev.keys && 'keys', next.clock !== prev.clock && 'clock'].filter(Boolean));
+    ui.deltas = diffState(prev, next);
+    ui.solvedNow = newlySolved(prev, next);
+    ui.burst = burstFor(prev, next);
+    ui.shake = shakeFor(prev, next);
+    const cues = cuesFor(prev, next);
+    if (ui.rolled.size) cues.unshift('roll');
+    if (ui.handoff && !next.result) cues.push('turn');
+    sound.playSequence(cues.slice(0, 4), 0.3);
     if (ui.news && ui.news.entries.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
     if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
     persist();
@@ -704,6 +758,11 @@ function useAbility(extra = {}) {
 }
 
 const handlers = {
+  toggleSound() {
+    sound.setEnabled(!sound.isEnabled());
+    if (sound.isEnabled()) sound.play('select');
+    render();
+  },
   dismiss() {
     ui.message = null;
     ui.info = null;
@@ -752,6 +811,7 @@ const handlers = {
     await refreshPacks();
     setPack(null);
     applyTheme('');
+    sound.reset();
     render();
   },
   async deletePack(d) {
@@ -868,8 +928,13 @@ const handlers = {
     }
     if (d.src === 'held' && !at.rolled) return act({ type: 'releaseHold', die: d.inst });
     if (!at.rolled) return;
-    if (ui.sel.has(key)) ui.sel.delete(key);
-    else ui.sel.add(key);
+    if (ui.sel.has(key)) {
+      ui.sel.delete(key);
+      sound.play('tap');
+    } else {
+      ui.sel.add(key);
+      sound.play('select');
+    }
     render();
   },
   solve(d) {
@@ -938,6 +1003,7 @@ app.addEventListener('click', (e) => {
   // Klick auf einen Knopf innerhalb einer aufklappbaren Karte soll die Karte nicht umschalten.
   if (el.dataset.act === 'expand' && e.target.closest('button') && e.target.closest('button') !== el) return;
   e.stopPropagation();
+  sound.unlock();
   Promise.resolve()
     .then(() => h(el.dataset, el))
     .catch((err) => {

@@ -13,8 +13,10 @@ export const PACK_FILES = Object.freeze({
   'events.json': 'events.schema.json',
   'items.json': 'items.schema.json',
 });
-export const SCHEMA_FILES = Object.freeze(['common.schema.json', ...new Set(Object.values(PACK_FILES))]);
-export const OPTIONAL_FILES = Object.freeze(['theme.css']);
+// Optionale JSON-Dateien mit eigenem Schema.
+export const OPTIONAL_JSON = Object.freeze({ 'sounds.json': 'sounds.schema.json' });
+export const SCHEMA_FILES = Object.freeze(['common.schema.json', ...new Set([...Object.values(PACK_FILES), ...Object.values(OPTIONAL_JSON)])]);
+export const OPTIONAL_FILES = Object.freeze(['theme.css', ...Object.keys(OPTIONAL_JSON)]);
 
 const typeOf = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : Number.isInteger(v) ? 'integer' : typeof v);
 
@@ -83,6 +85,18 @@ export function validateSchema(value, schemaFile, schemas, label = schemaFile) {
 
 // ---------------------------------------------------------------- Querverweise
 
+function checkSounds(def, errors) {
+  for (const [cue, spec] of Object.entries(def.cues || {})) {
+    const kinds = ['file', 'synth', 'off'].filter((k) => k in spec);
+    if (kinds.length !== 1) errors.push(`sounds.json.cues.${cue}: genau eines von file, synth, off angeben`);
+  }
+}
+
+/** Alle Audiodateien, auf die sounds.json verweist. */
+export function soundFiles(def) {
+  return [...new Set(Object.values((def && def.cues) || {}).filter((c) => c && c.file).map((c) => c.file))];
+}
+
 function eachEffect(list, fn, where) {
   (list || []).forEach((e, i) => fn(e, `${where}[${i}]`));
 }
@@ -130,7 +144,11 @@ export function validatePackData(data, schemas, { packFormat } = {}) {
     }
     errors.push(...validateSchema(data[file], schemaFile, schemas, file));
   }
+  for (const [file, schemaFile] of Object.entries(OPTIONAL_JSON)) {
+    if (data[file] !== undefined) errors.push(...validateSchema(data[file], schemaFile, schemas, file));
+  }
   if (errors.length) return { errors, counts: {} };
+  if (data['sounds.json']) checkSounds(data['sounds.json'], errors);
 
   const meta = data['pack.json'];
   if (packFormat !== undefined && meta.packFormat !== packFormat) {
@@ -242,6 +260,7 @@ export function validatePackData(data, schemas, { packFormat } = {}) {
 
 /** Wandelt geprüfte Paketdaten in das Objekt um, das die Engine erwartet. */
 export function toPack(data, theme = '') {
+  // sounds.json ist optional; ohne Datei gelten die eingebauten Klänge.
   return {
     meta: data['pack.json'],
     terms: data['terms.json'],
@@ -252,6 +271,7 @@ export function toPack(data, theme = '') {
     bosses: data['bosses.json'],
     events: data['events.json'],
     items: data['items.json'],
+    sounds: data['sounds.json'] || null,
     theme,
   };
 }
@@ -269,6 +289,15 @@ export async function loadPack(readText, schemas, opts = {}) {
       errors.push(`${file}: Datei fehlt`);
       continue;
     }
+    try {
+      data[file] = JSON.parse(text);
+    } catch (e) {
+      errors.push(`${file}: kein gültiges JSON (${e.message})`);
+    }
+  }
+  for (const file of Object.keys(OPTIONAL_JSON)) {
+    const text = await readText(file);
+    if (text === null || text === undefined) continue;
     try {
       data[file] = JSON.parse(text);
     } catch (e) {

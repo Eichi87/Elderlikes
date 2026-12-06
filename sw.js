@@ -1,6 +1,6 @@
 // Service Worker: vollständiger Offline-Betrieb mit versioniertem Cache.
 // CACHE_VERSION muss zur App-Version passen (tools/check-version.mjs prüft das).
-const CACHE_VERSION = 'elderlikes-0.1.1';
+const CACHE_VERSION = 'elderlikes-0.2.0';
 
 const APP_FILES = [
   './',
@@ -16,6 +16,8 @@ const APP_FILES = [
   'ui/packs.js',
   'ui/text.js',
   'ui/zip.js',
+  'ui/sound.js',
+  'ui/fx.js',
   'ui/i18n/de.json',
   'engine/index.js',
   'engine/version.js',
@@ -34,6 +36,7 @@ const APP_FILES = [
   'schemas/bosses.schema.json',
   'schemas/events.schema.json',
   'schemas/items.schema.json',
+  'schemas/sounds.schema.json',
   'packs/index.json',
 ];
 
@@ -41,8 +44,28 @@ const PACK_FILES = ['pack.json', 'terms.json', 'dice.json', 'characters.json', '
 const BUILTIN_PACKS = ['arkham', 'sample-fantasy'];
 const PRECACHE = [...APP_FILES, ...BUILTIN_PACKS.flatMap((id) => PACK_FILES.map((f) => `packs/${id}/${f}`))];
 
+// Optionale Paketdateien: sounds.json und die darin genannten Audiodateien.
+async function precacheOptional(cache) {
+  for (const id of BUILTIN_PACKS) {
+    const url = `packs/${id}/sounds.json`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      await cache.put(url, res.clone());
+      const def = await res.json();
+      const files = [...new Set(Object.values(def.cues || {}).filter((c) => c && c.file).map((c) => `packs/${id}/${c.file}`))];
+      await cache.addAll(files);
+    } catch (e) {
+      console.warn('Optionale Paketdatei nicht gecacht:', url, e);
+    }
+  }
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE)));
+  event.waitUntil(caches.open(CACHE_VERSION).then(async (cache) => {
+    await cache.addAll(PRECACHE);
+    await precacheOptional(cache);
+  }));
 });
 
 self.addEventListener('activate', (event) => {

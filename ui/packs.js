@@ -1,5 +1,5 @@
 // Laden eingebauter und importierter Pakete im Browser.
-import { loadPack, SCHEMA_FILES, PACK_FILES, OPTIONAL_FILES } from '../schemas/validator.js';
+import { loadPack, SCHEMA_FILES, PACK_FILES, OPTIONAL_FILES, soundFiles } from '../schemas/validator.js';
 import { PACK_FORMAT } from '../engine/version.js';
 import { readZip, stripCommonRoot } from './zip.js';
 import { db } from './db.js';
@@ -27,8 +27,13 @@ export async function listBuiltin() {
 }
 
 async function fetchText(url) {
-  const r = await fetch(url);
-  return r.ok ? r.text() : null;
+  // Optionale Dateien (z. B. sounds.json) fehlen oft; offline schlägt fetch dann fehl.
+  try {
+    const r = await fetch(url);
+    return r.ok ? r.text() : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function loadBuiltinPack(id) {
@@ -60,6 +65,23 @@ export async function loadAnyPack(entry) {
   return entry.source === 'imported' ? loadImportedPack(entry.id) : loadBuiltinPack(entry.id);
 }
 
+/** Liest eine Binärdatei eines Pakets (z. B. sounds/…) als ArrayBuffer oder null. */
+export async function readPackAsset(entry, path) {
+  if (entry.source === 'imported') {
+    const rec = await db.getPack(entry.id);
+    return rec?.assets?.[path] ?? null;
+  }
+  try {
+    const r = await fetch(`packs/${entry.id}/${path}`);
+    return r.ok ? r.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Höchstgröße einer einzelnen Audiodatei beim Import. */
+export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
+
 /** Importiert eine ZIP-Datei: entpacken, prüfen, speichern. Rückgabe { pack, errors, counts }. */
 export async function importZip(file) {
   let files;
@@ -73,6 +95,16 @@ export async function importZip(file) {
   for (const name of [...Object.keys(PACK_FILES), ...OPTIONAL_FILES]) if (files.has(name)) text[name] = decoder.decode(files.get(name));
   const res = await loadPack(async (f) => text[f] ?? null, await loadSchemas(), { packFormat: PACK_FORMAT });
   if (res.errors.length) return res;
+  // Audiodateien, auf die sounds.json verweist, werden mit gespeichert.
+  const assets = {};
+  const assetErrors = [];
+  for (const f of soundFiles(res.pack.sounds)) {
+    const data = files.get(f);
+    if (!data) assetErrors.push(`sounds.json: Datei ${f} fehlt im ZIP`);
+    else if (data.byteLength > MAX_ASSET_BYTES) assetErrors.push(`${f}: größer als ${MAX_ASSET_BYTES / 1024 / 1024} MB`);
+    else assets[f] = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+  }
+  if (assetErrors.length) return { pack: null, errors: assetErrors, counts: {} };
   const builtin = await listBuiltin();
   if (builtin.some((b) => b.id === res.pack.meta.id)) {
     return { pack: null, errors: [`Die ID „${res.pack.meta.id}“ gehört zu einem eingebauten Paket.`], counts: {} };
@@ -84,6 +116,7 @@ export async function importZip(file) {
     description: res.pack.meta.description,
     importedAt: new Date().toISOString(),
     files: text,
+    assets,
   });
   return res;
 }
