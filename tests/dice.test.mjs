@@ -38,3 +38,14 @@ test('minimalSubset wählt die kleinste passende Auswahl', () => {
   assert.deepEqual(idx.sort(), [1, 2]);
   assert.equal(minimalSubset([{ sym: 'sym_d' }], faces), null);
 });
+
+test('minimalSubset verwendet bevorzugte (gesicherte) Würfel zuerst', () => {
+  const faces = [{ sym: 'sym_b' }, A(2), { sym: 'sym_b' }, A(2)];
+  // Ohne Vorgabe: erster passender Würfel; mit Vorgabe: der gesicherte Würfel an Position 2.
+  assert.deepEqual(minimalSubset([{ sym: 'sym_b' }], faces), [0]);
+  assert.deepEqual(minimalSubset([{ sym: 'sym_b' }], faces, [false, false, true, false]), [2]);
+  // Gesicherter Würfel deckt nur einen Teil ab: er wird trotzdem verwendet, ergänzt um frische Würfel.
+  assert.deepEqual(minimalSubset([{ sym: 'sym_a', n: 4 }], faces, [false, false, false, true]), [1, 3]);
+  // Unnötige gesicherte Würfel werden nicht zusätzlich verbraucht.
+  assert.deepEqual(minimalSubset([{ sym: 'sym_b' }], faces, [true, false, true, false]), [0]);
+});

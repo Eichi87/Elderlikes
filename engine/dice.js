@@ -68,43 +68,35 @@ export function satisfies(conds, faces) {
   return bt(0);
 }
 
-function popcount(x) {
-  let c = 0;
-  while (x) {
-    c += x & 1;
-    x >>>= 1;
-  }
-  return c;
-}
-
 /**
  * Sucht die kleinste Auswahl aus `faces`, die die Bedingungen erfüllt.
  * Bei Gleichstand gewinnt die Auswahl mit dem geringsten Überschuss.
+ * Mit `prefer` werden markierte Würfel (gesicherte) vor frisch geworfenen verwendet.
  * Rückgabe: Indizes in `faces` oder null.
  */
-export function minimalSubset(conds, faces) {
+export function minimalSubset(conds, faces, prefer = []) {
+  // prefer[k] = true: Würfel k soll bevorzugt verwendet werden (z. B. gesicherte Würfel).
+  // Sortierung: möglichst wenige nicht bevorzugte Würfel, dann möglichst wenige Würfel, dann wenig Verschwendung.
   const n = faces.length;
   if (n > 14) faces = faces.slice(0, 14);
   const need = countNeeded(conds);
   let best = null;
-  let bestSize = Infinity;
-  let bestWaste = Infinity;
-  const masks = [];
-  for (let m = 1; m < 1 << faces.length; m++) masks.push(m);
-  masks.sort((a, b) => popcount(a) - popcount(b));
-  for (const m of masks) {
-    const size = popcount(m);
-    if (size > bestSize) break;
+  let bestKey = null;
+  for (let m = 1; m < 1 << faces.length; m++) {
     const idx = [];
     for (let k = 0; k < faces.length; k++) if (m & (1 << k)) idx.push(k);
     const sub = idx.map((k) => faces[k]);
+    const other = idx.filter((k) => !prefer[k]).length;
+    const size = idx.length;
+    if (bestKey && (other > bestKey[0] || (other === bestKey[0] && size > bestKey[1]))) continue;
     if (!satisfies(conds, sub)) continue;
     const waste = sub.reduce((s, f) => s + countValue(f), 0) - need + sub.filter((f) => f.sym === SYM.WILD).length;
-    if (size < bestSize || waste < bestWaste) {
+    const key = [other, size, waste];
+    if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && (key[1] < bestKey[1] || (key[1] === bestKey[1] && key[2] < bestKey[2])))) {
       best = idx;
-      bestSize = size;
-      bestWaste = waste;
+      bestKey = key;
     }
   }
+  return best;
   return best;
 }

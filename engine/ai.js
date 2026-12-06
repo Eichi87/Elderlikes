@@ -139,7 +139,7 @@ function chooseAttempt(s, pack, p) {
   for (const t of tasks) {
     const costs = costConds(t.conds);
     if (costs.some((c) => (c.cost === 'res_health' && p.health - c.n <= 0) || (c.cost === 'res_sanity' && p.sanity - c.n <= 0))) continue;
-    const idx = minimalSubset(t.conds, all.map((x) => x.face));
+    const idx = minimalSubset(t.conds, all.map((x) => x.face), all.map((x) => x.src !== 'dice'));
     if (!idx) continue;
     const poolUsed = idx.filter((k) => all[k].src === 'dice').length;
     if (!bestSolve || poolUsed < bestSolve.poolUsed) bestSolve = { t, idx, poolUsed };
