@@ -20,6 +20,8 @@ const ui = {
   showLog: false,
   showEvent: false,
   handoff: false,
+  news: null,
+  flash: new Set(),
   rolled: new Set(),
   save: null,
   setup: null,
@@ -39,6 +41,7 @@ function render() {
   const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame }[ui.screen];
   app.innerHTML = fn();
   if (ui.rolled.size) setTimeout(() => ui.rolled.clear(), 700);
+  if (ui.flash.size) setTimeout(() => ui.flash.clear(), 1200);
 }
 
 function applyTheme(css) {
@@ -163,9 +166,9 @@ function hudHtml(s) {
   const clock = order.map((i) => `<i class="${i === s.clock ? 'now' : ''} ${i === 0 ? 'mid' : ''}"></i>`).join('');
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
   return `<header class="hud">
-    <div class="clock" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${esc(term('clock'))}</small></div>
-    <div class="track doom" title="${esc(term('res_doom'))}"><small>${esc(term('res_doom'))} ${s.doom}/${s.boss.doomMax}</small><span class="bar"><span style="width:${doomPct}%"></span></span></div>
-    <div class="track keys" title="${esc(term('res_key'))}"><small>${esc(term('res_key'))}</small><b>${s.keys}/${s.boss.keysNeeded}</b></div>
+    <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${esc(term('clock'))}</small></div>
+    <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''}" title="${esc(term('res_doom'))}"><small>${esc(term('res_doom'))} ${s.doom}/${s.boss.doomMax}</small><span class="bar"><span style="width:${doomPct}%"></span></span></div>
+    <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><small>${esc(term('res_key'))}</small><b>${s.keys}/${s.boss.keysNeeded}</b></div>
     <button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button>
   </header>`;
 }
@@ -427,15 +430,71 @@ function logText(e) {
   return t(`log.${e.key}`, params);
 }
 
+// ---------------------------------------------------------------- Rückmeldungen
+
+// Verlaufseinträge ohne eigene Meldung (sind am Tisch ohnehin sichtbar).
+const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'searched', 'bought', 'trophiesSpent', 'abilityUsed', 'itemUsed', 'diceHeld', 'holdReleased', 'dieAdded', 'clockAdvanced', 'setup', 'focused']);
+// Einträge, die als eigenes Fenster bestätigt werden müssen.
+const NEWS_BIG = new Set(['event', 'monsterSpawned', 'midnight', 'bossAttack', 'devoured', 'newCharacter', 'eliminated', 'awakened', 'portalOpened', 'terror', 'monsterPoolEmpty']);
+// Schwere: bestimmt Farbe und Symbol.
+const NEWS_KIND = {
+  devoured: 'bad', eliminated: 'bad', awakened: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
+  adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', dieLocked: 'bad', portalOpened: 'bad',
+  adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
+  itemGained: 'good', doomRemoved: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
+};
+const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
+
+function collectNews(prev, next) {
+  const entries = next.log.filter((e) => e.n > prev.logCount && !NEWS_SKIP.has(e.key));
+  if (!entries.length) return null;
+  return { big: entries.some((e) => NEWS_BIG.has(e.key)), entries };
+}
+
+/** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
+function newsText(e) {
+  if (e.key === 'devoured' && e.character) return t('log.devoured', { pid: ix().characters[e.character]?.name || '' });
+  return logText(e);
+}
+
+/** Zusatzzeile mit Details, z. B. Stimmungstext eines Ereignisses. */
+function newsDetail(e) {
+  if (e.key === 'event') {
+    const ev = ix().events[e.event];
+    const fx = [];
+    if (ev.immediate && ev.immediate.length) fx.push(effectsText(ev.immediate));
+    if (ev.terror && ev.terror.length) fx.push(`${t('game.terrorOn')}: ${effectsText(ev.terror)}`);
+    if (ev.nextMidnight && ev.nextMidnight.length) fx.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
+    if (ev.lock) fx.push(`${t('game.locks')}: ${term(ev.lock)}`);
+    for (const r of Object.keys(ev.rules || {})) fx.push(t(`rule.${r}`));
+    return [ev.flavor, fx.join(' · ')].filter(Boolean);
+  }
+  if (e.key === 'monsterSpawned') return [ix().monsters[e.monster]?.flavor].filter(Boolean);
+  if (e.key === 'awakened') return [t('game.fightHint')];
+  return [];
+}
+
+function newsListHtml(entries) {
+  return `<ul class="news">${entries
+    .map((e) => {
+      const kind = NEWS_KIND[e.key] || 'neutral';
+      const big = NEWS_BIG.has(e.key);
+      const detail = big ? newsDetail(e) : [];
+      return `<li class="${kind} ${big ? 'big' : ''}"><span class="ico" aria-hidden="true">${NEWS_ICON[kind]}</span><span>${esc(newsText(e))}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></li>`;
+    })
+    .join('')}</ul>`;
+}
+
+/** Kurze Zusammenfassung ohne eigenes Fenster (z. B. Belohnung nach einem Abenteuer). */
+function newsStripHtml() {
+  if (!ui.news || ui.news.big) return '';
+  return `<div class="newsstrip" role="status" data-act="newsOk">${newsListHtml(ui.news.entries)}</div>`;
+}
+
 function overlayHtml(s) {
-  if (s.result) {
-    const b = ix().bosses[s.boss.id];
-    const won = s.result === 'won';
-    const how = s.log.slice().reverse().find((l) => l.key === 'won');
-    const text = won ? t(how && how.how === 'fight' ? 'game.wonFight' : 'game.wonKeys', { boss: b.name }) : t('game.lostText');
-    return `<div class="overlay ${won ? 'won' : 'lost'}"><div class="dialog"><h2>${t(won ? 'game.won' : 'game.lost')}</h2>
-      <p>${esc(text)}</p><p><small>${t('game.round', { n: s.round })}</small></p>
-      <button class="primary" data-act="endGame">${t('game.quit')}</button></div></div>`;
+  if (ui.news && ui.news.big && !s.result) {
+    return `<div class="overlay news-overlay"><div class="dialog"><h2>${t('game.whatHappened')}</h2>${newsListHtml(ui.news.entries)}
+      <button class="primary big" data-act="newsOk">${t('game.continue')}</button></div></div>`;
   }
   if (ui.handoff) {
     const p = activePl();
@@ -445,8 +504,48 @@ function overlayHtml(s) {
   return '';
 }
 
+// ---------------------------------------------------------------- Partieende
+
+function endHtml(s) {
+  const b = ix().bosses[s.boss.id];
+  const won = s.result === 'won';
+  const how = s.log.slice().reverse().find((l) => l.key === 'won');
+  const text = won ? t(how && how.how === 'fight' ? 'game.wonFight' : 'game.wonKeys', { boss: b.name }) : t('game.lostText', { boss: b.name });
+  const st = s.stats || {};
+  const stat = (label, value) => `<div><small>${esc(label)}</small><b>${value}</b></div>`;
+  const players = s.players
+    .map((p) => {
+      const status = p.eliminated ? t('end.out') : t('end.alive', { health: p.health, sanity: p.sanity });
+      return `<li class="${p.eliminated ? 'out' : ''}"><b>${esc(playerLabel(p))}</b><small>${esc(status)}</small></li>`;
+    })
+    .join('');
+  const last = s.log.filter((e) => !NEWS_SKIP.has(e.key) && e.key !== 'won' && e.key !== 'lost').slice(-6);
+  return `<div class="screen end ${won ? 'won' : 'lost'}">
+    <div class="end-head"><div class="end-mark" aria-hidden="true">${won ? '✦' : '☠'}</div>
+      <h1>${t(won ? 'game.won' : 'game.lost')}</h1><p>${esc(text)}</p></div>
+    <section class="end-stats">
+      ${stat(t('end.boss'), esc(b.name))}
+      ${stat(t('end.rounds'), s.round)}
+      ${stat(term('res_key'), `${s.keys}/${s.boss.keysNeeded}`)}
+      ${stat(term('res_doom'), `${s.doom}/${s.boss.doomMax}`)}
+      ${stat(t('end.adventuresWon'), st.adventureWon ?? '–')}
+      ${stat(t('end.adventuresFailed'), st.adventureFailed ?? '–')}
+      ${stat(t('end.monsters'), st.monsterDefeated ?? '–')}
+      ${stat(t('end.lostCharacters'), st.devoured ?? '–')}
+    </section>
+    <section><h3>${t('game.players')}</h3><ul class="end-players">${players}</ul></section>
+    <section><h3>${t('end.lastEvents')}</h3>${newsListHtml(last)}</section>
+    <div class="end-actions">
+      <button class="primary big" data-act="again">${t('end.again')}</button>
+      <button data-act="newSetup">${t('end.newSetup')}</button>
+      <button class="ghost" data-act="endGame">${t('game.quit')}</button>
+    </div>
+  </div>`;
+}
+
 function renderGame() {
   const s = ui.state;
+  if (s.result) return endHtml(s);
   const p = activePl();
   let main;
   if (s.turn.phase === 'move') main = moveHtml(s);
@@ -458,14 +557,19 @@ function renderGame() {
     ${eventHtml(s)}
     ${playersHtml(s)}
     ${messageHtml()}
+    ${newsStripHtml()}
     <main class="phase"><p class="turn">${t('game.turn')}: <b>${esc(playerLabel(p))}</b> · ${t('game.round', { n: s.round })}</p>${main}</main>
-    ${s.result ? '' : itemsHtml(s)}
+    ${itemsHtml(s)}
     ${logHtml(s)}
     ${overlayHtml(s)}
   </div>`;
 }
 
 // ---------------------------------------------------------------- Aktionen
+
+function setupFromState(st) {
+  return { boss: st.boss.id, count: st.players.length, chars: [], names: st.players.map((p) => p.name || '') };
+}
 
 async function persist() {
   try {
@@ -496,6 +600,10 @@ function act(action) {
       ui.rolled = new Set(insts);
     }
     if (!next.result && next.players.length > 1 && next.turn.number !== prev.turn.number) ui.handoff = true;
+    ui.news = collectNews(prev, next);
+    ui.flash = new Set([next.doom !== prev.doom && 'doom', next.keys !== prev.keys && 'keys', next.clock !== prev.clock && 'clock'].filter(Boolean));
+    if (ui.news && ui.news.entries.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
+    if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
     persist();
   } catch (err) {
     if (!(err instanceof E.RuleError)) {
@@ -504,6 +612,14 @@ function act(action) {
     } else ui.message = errorText(err);
   }
   render();
+}
+
+function vibrate(pattern = [120]) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch {
+    /* nicht unterstützt */
+  }
 }
 
 function selectedInsts(src) {
@@ -532,7 +648,8 @@ function autoSelection(taskKey) {
     ...at.kept.map((k) => ({ src: 'kept', inst: k.inst, face: k.face })),
     ...s.holds.flatMap((h) => h.dice).map((d) => ({ src: 'held', inst: d.inst, face: d.face })),
   ];
-  const idx = task ? E.minimalSubset(task.conds, all.map((x) => x.face)) : null;
+  // Gesicherte Würfel (Fehlwurf, Zauber) werden bevorzugt verwendet.
+  const idx = task ? E.minimalSubset(task.conds, all.map((x) => x.face), all.map((x) => x.src !== 'pool')) : null;
   if (!idx) return null;
   const pick = idx.map((i) => all[i]);
   return {
@@ -621,6 +738,7 @@ const handlers = {
     if (save.packVersion !== ui.pack.meta.version) ui.info = t('menu.packChanged', { old: save.packVersion, new: ui.pack.meta.version });
     ui.state = save.state;
     ui.screen = 'game';
+    ui.news = null;
     ui.handoff = ui.state.players.length > 1;
     render();
   },
@@ -663,8 +781,26 @@ const handlers = {
       return render();
     }
     ui.screen = 'game';
+    ui.news = null;
     ui.handoff = ui.state.players.length > 1;
     persist();
+    render();
+  },
+  newsOk() {
+    ui.news = null;
+    render();
+  },
+  again() {
+    // Gleiche Einstellungen wie zuletzt; nach einem fortgesetzten Spielstand aus dem Spielstand übernommen.
+    if (!ui.setup) ui.setup = setupFromState(ui.state);
+    ui.news = null;
+    handlers.startGame();
+  },
+  newSetup() {
+    ui.setup = ui.setup || setupFromState(ui.state);
+    ui.state = null;
+    ui.news = null;
+    ui.screen = 'setup';
     render();
   },
   ready() {

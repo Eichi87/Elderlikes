@@ -289,3 +289,15 @@ test('Simulation: 100 Partien laufen ohne Regelfehler zu Ende', () => {
     assert.ok(s.result, `Partie ${seed} endet`);
   }
 });
+
+test('Statistik für den Endbildschirm zählt mit, unabhängig von der Verlaufslänge', () => {
+  let s = createGame(pack, { seed: 3, characters: [null, null] });
+  for (let i = 0; i < 6000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
+  assert.ok(s.result, 'Partie endet');
+  const count = (key) => s.log.filter((e) => e.key === key).length;
+  const st = s.stats;
+  assert.ok(st.adventureWon + (st.adventureFailed || 0) > 0);
+  // Solange der Verlauf nicht gekürzt wurde, stimmen Zähler und Verlauf überein.
+  if (s.logCount === s.log.length) for (const k of ['adventureWon', 'adventureFailed', 'devoured']) assert.equal(st[k] || 0, count(k));
+  else for (const k of ['adventureWon', 'adventureFailed']) assert.ok((st[k] || 0) >= count(k));
+});

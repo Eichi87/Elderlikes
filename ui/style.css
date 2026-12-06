@@ -146,3 +146,39 @@ footer { text-align: center; color: var(--text-dim); font-size: .85rem; margin-t
 .overlay.won .dialog { border-color: var(--good); }
 .overlay.lost .dialog { border-color: var(--danger); }
 .loading { text-align: center; padding: 40vh 0; color: var(--text-dim); }
+
+/* Rückmeldungen (0.1.1) */
+.news { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.news li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: var(--radius); background: var(--bg-elev); border-left: 3px solid var(--card-edge); }
+.news li .ico { flex: none; width: 1.2em; text-align: center; }
+.news li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.news li small { opacity: .8; }
+.news li.bad { border-left-color: var(--danger); }
+.news li.bad .ico { color: var(--danger); }
+.news li.good { border-left-color: var(--good); }
+.news li.good .ico { color: var(--good); }
+.news li.big { font-weight: 600; }
+.news li.big small { font-weight: 400; }
+.news-overlay .dialog { max-height: 85vh; overflow-y: auto; }
+.newsstrip { cursor: pointer; }
+.newsstrip .news li { padding: 4px 8px; }
+.flash { animation: flash 1.1s ease-out; }
+@keyframes flash { 0% { background: color-mix(in srgb, var(--accent) 45%, transparent); } 100% { background: transparent; } }
+
+/* Partieende */
+.screen.end { display: flex; flex-direction: column; gap: 16px; padding: 16px 0 32px; }
+.end-head { text-align: center; padding: 20px 12px; border-radius: var(--radius); border: 2px solid var(--card-edge); background: var(--card); }
+.end.won .end-head { border-color: var(--good); }
+.end.lost .end-head { border-color: var(--danger); }
+.end-mark { font-size: 3rem; line-height: 1; }
+.end.won .end-mark { color: var(--good); }
+.end.lost .end-mark { color: var(--danger); }
+.end-head h1 { margin: 8px 0 4px; font-size: 2rem; }
+.end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.end-stats > div { background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; }
+.end-stats b { font-size: 1.15rem; }
+.end-players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.end-players li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; background: var(--card); border-radius: var(--radius); }
+.end-players li.out { opacity: .6; }
+.end-actions { display: flex; flex-direction: column; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--accent); } }

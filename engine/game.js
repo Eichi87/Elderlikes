@@ -57,8 +57,15 @@ export function indexPack(pack) {
 
 // ---------------------------------------------------------------- Hilfen
 
+// Für die Auswertung am Partieende mitgezählte Ereignisse (unabhängig von der Verlaufslänge).
+const STAT_KEYS = ['adventureWon', 'adventureFailed', 'monsterDefeated', 'monsterSpawned', 'devoured', 'midnight', 'event'];
+
 function log(s, key, params = {}) {
   s.log.push({ n: ++s.logCount, key, ...params });
+  if (STAT_KEYS.includes(key)) {
+    s.stats = s.stats || {};
+    s.stats[key] = (s.stats[key] || 0) + 1;
+  }
   if (s.log.length > 200) s.log.splice(0, s.log.length - 200);
 }
 const newUid = (s) => 'u' + s.nextUid++;
