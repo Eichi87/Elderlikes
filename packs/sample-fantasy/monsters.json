@@ -1,0 +1,5 @@
+[
+  { "id": "nebelwolf", "name": "Nebelwolf", "flavor": "Man hört ihn erst, wenn er schon zwischen den Zinnen steht.", "trophy": 1, "task": [{ "sym": "sym_c" }] },
+  { "id": "aschekrieger", "name": "Aschekrieger", "flavor": "Eine Rüstung ohne Träger, die trotzdem marschiert.", "trophy": 2, "task": [{ "sym": "sym_c" }, { "sym": "sym_a", "n": 2 }], "lock": "die_bonus_1" },
+  { "id": "irrlicht", "name": "Irrlicht", "flavor": "Es leuchtet freundlich und führt verlässlich in den Abgrund.", "trophy": 1, "task": [{ "sym": "sym_b" }], "onDefeat": [{ "type": "gain", "res": "res_clue", "amount": 1 }] }
+]

@@ -1,0 +1,8 @@
+[
+  { "id": "fackel", "deck": "item_common", "name": "Pechfackel", "flavor": "Brennt lange und riecht noch länger.", "use": { "type": "addDie", "die": "die_bonus_1" } },
+  { "id": "heiltrank", "deck": "item_common", "name": "Bitterer Heiltrank", "flavor": "Schmeckt nach Rinde und Reue.", "use": { "type": "heal", "res": "res_health", "amount": 2, "target": "any" } },
+  { "id": "runenklinge", "deck": "item_rare", "name": "Runenklinge", "flavor": "Die Zeichen auf der Schneide glühen, wenn Ungeheuer nahen.", "use": { "type": "addDie", "die": "die_bonus_2" } },
+  { "id": "sternenkarte", "deck": "item_rare", "name": "Sternenkarte", "flavor": "Zeigt Wege, die es bei Tag nicht gibt.", "use": { "type": "gainClues", "amount": 2 } },
+  { "id": "rune-des-haltens", "deck": "spell", "name": "Rune des Haltens", "flavor": "Ein Zeichen, das einen Augenblick festhält.", "use": { "type": "hold", "slots": 1 } },
+  { "id": "alte-brunhild", "deck": "ally", "name": "Die alte Brunhild", "flavor": "Hat drei Belagerungen überlebt und erzählt von jeder.", "perDay": true, "use": { "type": "heal", "res": "res_sanity", "amount": 1, "target": "any" } }
+]

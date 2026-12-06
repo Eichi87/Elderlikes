@@ -1,0 +1,14 @@
+/* Die Feste am Nebelpass – nur CSS-Variablen */
+:root {
+  --bg: #1d2321;
+  --bg-elev: #28302c;
+  --card: #33403a;
+  --card-edge: #6b8f71;
+  --text: #ecefe7;
+  --text-dim: #b4beb2;
+  --accent: #c9a23f;
+  --danger: #c0563d;
+  --good: #79b26b;
+  --font-head: Georgia, "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

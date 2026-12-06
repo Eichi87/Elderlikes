@@ -1,0 +1,8 @@
+[
+  { "id": "ruhige-nacht", "name": "Eine ruhige Nacht", "flavor": "Nur der Wind singt in den Schießscharten.", "immediate": [{ "type": "gain", "res": "res_health", "amount": 1, "target": "all" }] },
+  { "id": "kraehenschwarm", "name": "Krähenschwarm", "flavor": "Hunderte Augen beobachten jeden Schritt im Hof.", "immediate": [{ "type": "spawnMonster" }] },
+  { "id": "nebel-steigt", "name": "Der Nebel steigt", "flavor": "Die Fackeln werden kleiner, ohne zu flackern.", "immediate": [{ "type": "addDoom", "n": 1 }], "terror": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] },
+  { "id": "verschlossene-kammer", "name": "Verschlossene Kammer", "flavor": "Der Quartiermeister ist nicht aufzufinden.", "rules": { "shopClosed": true } },
+  { "id": "kalte-schmiede", "name": "Kalte Schmiede", "flavor": "Das Feuer in der Esse ist über Nacht erloschen.", "lock": "die_bonus_1", "nextMidnight": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }] },
+  { "id": "ferner-horn", "name": "Ein fernes Horn", "flavor": "Verbündete kommen – oder etwas, das ihre Stimme trägt.", "immediate": [{ "type": "gain", "res": "res_clue", "amount": 1 }] }
+]

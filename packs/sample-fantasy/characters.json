@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ilsa",
+    "name": "Ilsa Rabenfeder",
+    "title": "Kundschafterin",
+    "flavor": "Sie kennt jeden Ziegenpfad am Pass und vertraut keinem davon.",
+    "health": 5,
+    "sanity": 6,
+    "start": [{ "res": "res_clue", "amount": 1 }, { "deck": "item_common", "n": 1 }],
+    "ability": { "type": "freeReroll", "per": "roll", "n": 1, "name": "Scharfer Blick", "text": "Einmal pro Wurf darf sie einen Würfel kostenlos neu werfen." }
+  },
+  {
+    "id": "odran",
+    "name": "Bruder Odran",
+    "title": "Wanderheiler",
+    "flavor": "Seine Kräuter riechen nach Sommer, auch mitten im Winter.",
+    "health": 6,
+    "sanity": 5,
+    "start": [{ "deck": "spell", "n": 1 }],
+    "ability": { "type": "healStart", "per": "day", "res": "res_health", "amount": 1, "name": "Handauflegen", "text": "Einmal pro Tag, zu Beginn seines Zugs, erhält ein beliebiger Held 1 Lebenskraft zurück." }
+  }
+]

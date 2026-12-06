@@ -1,0 +1,14 @@
+[
+  {
+    "id": "morvhal",
+    "name": "Morvhal",
+    "title": "Der Nebelkönig",
+    "flavor": "Wo sein Atem den Pass berührt, vergessen Steine, dass sie Mauern waren.",
+    "doom": 9,
+    "keys": 6,
+    "monsterSpaces": [3, 6],
+    "fight": [{ "sym": "sym_c" }, { "sym": "sym_a", "n": 3 }],
+    "setup": [],
+    "attack": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }, { "type": "addDoom", "n": 1, "noMonster": true }]
+  }
+]

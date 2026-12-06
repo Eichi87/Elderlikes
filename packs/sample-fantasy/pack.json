@@ -1,0 +1,11 @@
+{
+  "id": "sample-fantasy",
+  "name": "Die Feste am Nebelpass",
+  "description": "Kleines Testpaket in einer generischen Fantasywelt. Es zeigt, dass sich das Setting ohne Änderung der Engine austauschen lässt.",
+  "version": "1.0.0",
+  "packFormat": 1,
+  "minEngine": "0.1.0",
+  "language": "de",
+  "author": "Elderlikes-Projekt",
+  "license": "CC BY 4.0"
+}
