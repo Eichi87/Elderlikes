@@ -12,7 +12,7 @@ Markierung „(ergänzt)“: Die Regel ist in der Grundlage nicht eindeutig gere
 - Jeder Spieler führt eine **Figur** (`character`). Die Figuren erledigen **Abenteuer** (`adventure`), um **Siegel** (`res_key`) zu sammeln.
 - Ein **Erzfeind** (`boss`) erwacht, wenn seine **Verhängnisleiste** (`res_doom`) voll ist.
 - Eine **Uhr** treibt die Zeit voran. Zu jeder **Mitternacht** tritt ein neues **Ereignis** (`event`) in Kraft.
-- Vorrang: Widerspricht der Text einer Karte oder eines Monsters diesen Regeln, gilt die Karte.
+- Vorrang: Stehen diese Regeln und eine Karte (oder ein Monster) im Widerspruch, hat die Karte Vorrang.
 
 ## 2. Ressourcen pro Figur
 
