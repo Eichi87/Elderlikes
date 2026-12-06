@@ -1,0 +1,1274 @@
+// Spiellogik als reine Zustandsmaschine. Keine DOM-Abhängigkeit, kein setting-spezifischer Code.
+// Regelgrundlage: docs/RULES.md. Abschnittsverweise (§) beziehen sich auf diese Datei.
+//
+// Nutzung:
+//   let state = createGame(pack, { seed, bossId, characters: [id|null, ...] });
+//   state = apply(state, pack, { type: 'move', to: 'base' });
+// `apply` verändert den übergebenen Zustand nicht, sondern liefert einen neuen.
+
+import { ENGINE_VERSION, SAVE_FORMAT } from './version.js';
+import { randInt, pick, shuffle } from './rng.js';
+import { SYM, satisfies, costConds } from './dice.js';
+
+export const ITEM_DECKS = Object.freeze(['item_common', 'item_rare', 'spell', 'ally']);
+export const BOARD_SIZE = 6;
+export const CLOCK_STEPS = 4;
+export const MAX_PLAYERS = 4;
+export const SHOP_PRICES = Object.freeze({
+  clue: 1,
+  item_common: 2,
+  item_rare: 3,
+  spell: 4,
+  ally: 5,
+  key: 10,
+});
+export const HEAL_FULL_ONE = 2;
+export const HEAL_FULL_BOTH = 4;
+
+export class RuleError extends Error {
+  constructor(code, detail) {
+    super(detail ? `${code}: ${detail}` : code);
+    this.code = code;
+  }
+}
+const fail = (code, detail) => {
+  throw new RuleError(code, detail);
+};
+
+// ---------------------------------------------------------------- Paketindex
+
+const indexCache = new WeakMap();
+export function indexPack(pack) {
+  let ix = indexCache.get(pack);
+  if (ix) return ix;
+  const by = (arr) => Object.fromEntries((arr || []).map((x) => [x.id, x]));
+  ix = {
+    characters: by(pack.characters),
+    adventures: by(pack.adventures),
+    monsters: by(pack.monsters),
+    bosses: by(pack.bosses),
+    events: by(pack.events),
+    items: by(pack.items),
+    dice: pack.dice.dice,
+  };
+  indexCache.set(pack, ix);
+  return ix;
+}
+
+// ---------------------------------------------------------------- Hilfen
+
+function log(s, key, params = {}) {
+  s.log.push({ n: ++s.logCount, key, ...params });
+  if (s.log.length > 200) s.log.splice(0, s.log.length - 200);
+}
+const newUid = (s) => 'u' + s.nextUid++;
+export const activePlayer = (s) => s.players[s.turn.index];
+export const playerById = (s, pid) => s.players.find((p) => p.id === pid);
+const living = (s) => s.players.filter((p) => !p.eliminated);
+
+export function findSlot(s, uid) {
+  const index = s.board.findIndex((x) => x && x.uid === uid);
+  return index < 0 ? null : { slot: s.board[index], index };
+}
+
+export function trophyTotal(p) {
+  return p.trophies.reduce((sum, t) => sum + t.value, 0);
+}
+
+function rollFace(s, ix, dieId) {
+  const faces = ix.dice[dieId].faces;
+  const f = faces[randInt(s, faces.length)];
+  return { sym: f.sym, value: f.value || (f.sym === SYM.COUNT ? 1 : undefined) };
+}
+
+function rules(s, ix) {
+  const out = {};
+  const ids = [...s.persistent];
+  if (s.event) ids.push(s.event.id);
+  for (const id of ids) Object.assign(out, ix.events[id]?.rules || {});
+  return out;
+}
+
+function abilityOf(ix, p) {
+  return ix.characters[p.characterId]?.ability || {};
+}
+
+// ---------------------------------------------------------------- Würfelsperren (§7)
+
+function isHeld(s, inst) {
+  return s.holds.some((h) => h.dice.some((d) => d.inst === inst));
+}
+
+export function isDieAvailable(s, inst) {
+  return !(s.locks[inst] && s.locks[inst].length) && !s.removedDice.includes(inst) && !isHeld(s, inst);
+}
+
+function returnSpellIfEmpty(s, hold) {
+  if (hold.dice.length) return;
+  s.holds = s.holds.filter((h) => h !== hold);
+  s.decks.spell.push(hold.spellId);
+}
+
+function pullDie(s, inst) {
+  for (const h of [...s.holds]) {
+    if (h.dice.some((d) => d.inst === inst)) {
+      h.dice = h.dice.filter((d) => d.inst !== inst);
+      returnSpellIfEmpty(s, h);
+    }
+  }
+  const at = s.turn && s.turn.attempt;
+  if (at) {
+    for (const d of at.dice) if (d.inst === inst && d.st === 'pool') d.st = 'locked';
+    at.kept = at.kept.filter((k) => k.inst !== inst);
+  }
+}
+
+function lockDie(s, dieId, src) {
+  const insts = s.diceSet.filter((d) => d.die === dieId && !s.removedDice.includes(d.inst));
+  if (!insts.length) return;
+  const target = insts.find((d) => !(s.locks[d.inst] && s.locks[d.inst].length)) || insts[0];
+  (s.locks[target.inst] ||= []).push(src);
+  pullDie(s, target.inst);
+  log(s, 'dieLocked', { die: dieId });
+}
+
+function releaseLocks(s, src) {
+  for (const inst of Object.keys(s.locks)) {
+    const before = s.locks[inst].length;
+    s.locks[inst] = s.locks[inst].filter((x) => x !== src);
+    if (!s.locks[inst].length) {
+      delete s.locks[inst];
+      if (before) log(s, 'dieUnlocked', { die: inst.split('#')[0] });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Aufbau (§4)
+
+function newPlayer(ix, cid, id, name) {
+  const c = ix.characters[cid];
+  return {
+    id,
+    name: name || null,
+    characterId: cid,
+    health: c.health,
+    sanity: c.sanity,
+    maxHealth: c.health,
+    maxSanity: c.sanity,
+    clues: 0,
+    items: [],
+    trophies: [],
+    location: 'base',
+    eliminated: false,
+    perDay: {},
+  };
+}
+
+function giveStart(s, ix, p) {
+  for (const e of ix.characters[p.characterId].start || []) {
+    if (e.deck) drawItems(s, ix, p, e.deck, e.n || 1);
+    else if (e.res === 'res_clue') p.clues += e.amount || 1;
+  }
+}
+
+function newTurn(index) {
+  return {
+    index,
+    phase: 'move',
+    crossed: false,
+    attempt: null,
+    usedBonus: [],
+    focusCount: 0,
+    assisters: [],
+    defeated: [],
+    baseDone: false,
+    mustEnd: false,
+    number: 0,
+  };
+}
+
+export function createGame(pack, opts = {}) {
+  const ix = indexPack(pack);
+  const seed = (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
+  const s = {
+    format: SAVE_FORMAT,
+    engine: ENGINE_VERSION,
+    packId: pack.meta.id,
+    packVersion: pack.meta.version,
+    seed,
+    rng: seed,
+    nextUid: 1,
+    logCount: 0,
+    log: [],
+    result: null,
+    doom: 0,
+    keys: 0,
+    clock: 0,
+    round: 1,
+    locks: {},
+    removedDice: [],
+    holds: [],
+    persistent: [],
+    event: null,
+    board: [],
+    decks: {},
+    monsterPool: [],
+    players: [],
+    diceSet: [],
+    turn: null,
+  };
+  const boss = (opts.bossId && ix.bosses[opts.bossId]) || pick(s, pack.bosses);
+  s.boss = {
+    id: boss.id,
+    doomMax: boss.doom,
+    keysNeeded: boss.keys,
+    monsterSpaces: boss.monsterSpaces || [],
+    awake: false,
+  };
+  s.decks.adventure = shuffle(s, pack.adventures.filter((a) => !a.portal).map((a) => a.id));
+  s.decks.portal = shuffle(s, pack.adventures.filter((a) => a.portal).map((a) => a.id));
+  s.decks.event = shuffle(s, pack.events.map((e) => e.id));
+  for (const d of ITEM_DECKS) s.decks[d] = shuffle(s, pack.items.filter((i) => i.deck === d).map((i) => i.id));
+  s.monsterPool = pack.monsters.filter((m) => !m.boss || m.boss === boss.id).map((m) => m.id);
+  for (const [id, d] of Object.entries(pack.dice.dice)) {
+    for (let k = 0; k < d.count; k++) s.diceSet.push({ inst: `${id}#${k}`, die: id, role: d.role });
+  }
+
+  const wanted = (opts.characters && opts.characters.length ? opts.characters : [null]).slice(0, MAX_PLAYERS);
+  const chosen = wanted.filter((c) => c && ix.characters[c]);
+  const free = shuffle(s, pack.characters.map((c) => c.id).filter((id) => !chosen.includes(id)));
+  const chars = wanted.map((c) => (c && ix.characters[c] ? c : free.shift()));
+  if (chars.some((c) => !c)) fail('notEnoughCharacters');
+  s.unusedCharacters = free;
+  chars.forEach((cid, i) => s.players.push(newPlayer(ix, cid, `p${i + 1}`, opts.names && opts.names[i])));
+  s.turn = newTurn(randInt(s, s.players.length));
+  for (const p of s.players) giveStart(s, ix, p);
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    s.board.push(null);
+    fillSlot(s, ix, i);
+  }
+  log(s, 'setup', { boss: boss.id });
+  applyEffects(s, ix, boss.setup || [], { pid: activePlayer(s).id });
+  drawEvent(s, ix);
+  settle(s, ix);
+  startTurn(s, ix);
+  return s;
+}
+
+function fillSlot(s, ix, i) {
+  const id = s.decks.adventure.shift();
+  if (!id) {
+    s.board[i] = null;
+    return;
+  }
+  const slot = { uid: newUid(s), id, portal: false, monsters: [] };
+  s.board[i] = slot;
+  const card = ix.adventures[id];
+  if (card.lock) lockDie(s, card.lock, slot.uid);
+}
+
+function openPortal(s, ix) {
+  const id = s.decks.portal.shift();
+  if (!id) {
+    log(s, 'deckEmpty', { deck: 'portal' });
+    return;
+  }
+  const slot = { uid: newUid(s), id, portal: true, monsters: [] };
+  s.board.push(slot);
+  log(s, 'portalOpened', { adventure: id });
+  const card = ix.adventures[id];
+  if (card.lock) lockDie(s, card.lock, slot.uid);
+}
+
+function drawEvent(s, ix) {
+  const id = s.decks.event.shift();
+  if (!id) return;
+  const ev = ix.events[id];
+  s.event = { uid: newUid(s), id };
+  log(s, 'event', { event: id });
+  applyEffects(s, ix, ev.immediate || [], { pid: activePlayer(s).id });
+  if (ev.lock) lockDie(s, ev.lock, s.event.uid);
+  if (ev.persistent && !s.persistent.includes(id)) s.persistent.push(id);
+}
+
+// ---------------------------------------------------------------- Aufgaben einer Karte (§6.1, §11)
+
+/**
+ * Liefert die aktuell gültigen Aufgaben eines Abenteuers inklusive Monster.
+ * Jede Aufgabe: { key, conds, monster (uid|null) }.
+ */
+export function tasksOf(s, pack, slot) {
+  const ix = indexPack(pack);
+  const card = ix.adventures[slot.id];
+  const tasks = card.tasks.map((t, i) => ({ key: 't' + i, conds: t.conds, monster: null }));
+  const extra = [];
+  for (const m of slot.monsters) {
+    const mon = ix.monsters[m.id];
+    const def = m.slot === null ? null : card.monsterSlots[m.slot];
+    if (!def || def.type === 'extra') {
+      if (!m.defeated) extra.push({ key: 'm' + m.uid, conds: mon.task, monster: m.uid });
+    } else if (def.type === 'replace') {
+      tasks[def.task] = m.defeated ? null : { key: 't' + def.task, conds: mon.task, monster: m.uid };
+    } else if (def.type === 'partial') {
+      const rest = card.tasks[def.task].conds.filter((_, ci) => !def.covers.includes(ci));
+      tasks[def.task] = {
+        key: 't' + def.task,
+        conds: m.defeated ? rest : [...rest, ...mon.task],
+        monster: m.defeated ? null : m.uid,
+      };
+    }
+  }
+  // Angehängte Monster ohne Platz zuletzt, Monster auf "extra"-Plätzen davor.
+  extra.sort((a, b) => {
+    const ma = slot.monsters.find((m) => 'm' + m.uid === a.key);
+    const mb = slot.monsters.find((m) => 'm' + m.uid === b.key);
+    return (ma.slot === null) - (mb.slot === null);
+  });
+  return [...tasks.filter(Boolean).filter((t) => t.conds.length), ...extra];
+}
+
+/** Aufgaben, die im laufenden Versuch noch offen bzw. jetzt lösbar sind. */
+export function openTasks(s, pack) {
+  const at = s.turn.attempt;
+  if (!at) return [];
+  if (at.target === 'boss') {
+    const boss = indexPack(pack).bosses[s.boss.id];
+    return [{ key: 'boss', conds: boss.fight, monster: null }];
+  }
+  const found = findSlot(s, at.target);
+  if (!found) return [];
+  const card = indexPack(pack).adventures[found.slot.id];
+  const remaining = tasksOf(s, pack, found.slot).filter((t) => !at.solved.includes(t.key));
+  return card.ordered ? remaining.slice(0, 1) : remaining;
+}
+
+export function remainingTasks(s, pack) {
+  const at = s.turn.attempt;
+  if (!at || at.target === 'boss') return openTasks(s, pack);
+  const found = findSlot(s, at.target);
+  if (!found) return [];
+  return tasksOf(s, pack, found.slot).filter((t) => !at.solved.includes(t.key));
+}
+
+// ---------------------------------------------------------------- Effekte (§6.7)
+
+function heal(p, res, amount) {
+  if (res === 'res_health') p.health = Math.min(p.maxHealth, p.health + amount);
+  if (res === 'res_sanity') p.sanity = Math.min(p.maxSanity, p.sanity + amount);
+}
+
+/** Automatische Wahl zwischen Ausdauer und Seele: die Ressource mit mehr Rest. */
+function choiceRes(p) {
+  return p.health >= p.sanity ? 'res_health' : 'res_sanity';
+}
+
+function loseRes(s, p, res, amount) {
+  if (res === 'choice') res = choiceRes(p);
+  if (res === 'res_health') p.health -= amount;
+  else if (res === 'res_sanity') p.sanity -= amount;
+  else if (res === 'res_clue') p.clues = Math.max(0, p.clues - amount);
+  else if (res === 'res_victory') return payTrophies(s, p, amount, true);
+  log(s, 'lose', { pid: p.id, res, amount });
+}
+
+function gainClues(s, ix, p, amount) {
+  const bonus = abilityOf(ix, p).type === 'clueBonus' ? abilityOf(ix, p).amount || 1 : 0;
+  p.clues += amount + bonus;
+  log(s, 'gain', { pid: p.id, res: 'res_clue', amount: amount + bonus });
+}
+
+function drawItems(s, ix, p, deck, n) {
+  for (let k = 0; k < n; k++) {
+    const id = s.decks[deck].shift();
+    if (!id) {
+      log(s, 'deckEmpty', { deck });
+      return;
+    }
+    const inst = { uid: newUid(s), id };
+    p.items.push(inst);
+    const def = ix.items[id];
+    if (def.passive && def.passive.type === 'maxBonus') {
+      const key = def.passive.res === 'res_health' ? 'Health' : 'Sanity';
+      p['max' + key] += def.passive.amount;
+      p[key.toLowerCase()] += def.passive.amount;
+    }
+    log(s, 'itemGained', { pid: p.id, item: id });
+  }
+}
+
+function returnItem(s, ix, p, uid) {
+  const inst = p.items.find((i) => i.uid === uid);
+  if (!inst) return;
+  p.items = p.items.filter((i) => i.uid !== uid);
+  const def = ix.items[inst.id];
+  s.decks[def.deck].push(inst.id);
+  if (def.passive && def.passive.type === 'maxBonus') {
+    const key = def.passive.res === 'res_health' ? 'Health' : 'Sanity';
+    p['max' + key] -= def.passive.amount;
+    p[key.toLowerCase()] = Math.min(p[key.toLowerCase()], p['max' + key]);
+  }
+}
+
+/**
+ * Bezahlt `amount` Trophäen mit möglichst wenig Überzahlung (§8).
+ * partial=true: bei zu wenig Trophäen alle abgeben (Verlust-Effekt).
+ */
+function payTrophies(s, p, amount, partial = false) {
+  if (amount <= 0) return true;
+  const total = trophyTotal(p);
+  let chosen;
+  if (total < amount) {
+    if (!partial) return false;
+    chosen = p.trophies.map((_, i) => i);
+  } else if (p.trophies.length <= 16) {
+    let best = null;
+    let bestSum = Infinity;
+    let bestCount = Infinity;
+    for (let m = 1; m < 1 << p.trophies.length; m++) {
+      let sum = 0;
+      let count = 0;
+      for (let k = 0; k < p.trophies.length; k++) {
+        if (m & (1 << k)) {
+          sum += p.trophies[k].value;
+          count++;
+        }
+      }
+      if (sum >= amount && (sum < bestSum || (sum === bestSum && count < bestCount))) {
+        best = m;
+        bestSum = sum;
+        bestCount = count;
+      }
+    }
+    chosen = p.trophies.map((_, i) => i).filter((k) => best & (1 << k));
+  } else {
+    const order = p.trophies.map((t, i) => [t.value, i]).sort((a, b) => b[0] - a[0]);
+    chosen = [];
+    let sum = 0;
+    for (const [v, i] of order) {
+      if (sum >= amount) break;
+      chosen.push(i);
+      sum += v;
+    }
+  }
+  const spent = chosen.map((i) => p.trophies[i]);
+  p.trophies = p.trophies.filter((_, i) => !chosen.includes(i));
+  for (const t of spent) returnTrophy(s, t);
+  log(s, 'trophiesSpent', { pid: p.id, amount: spent.reduce((a, t) => a + t.value, 0) });
+  return true;
+}
+
+function returnTrophy(s, t) {
+  if (t.kind === 'adventure') s.decks[t.portal ? 'portal' : 'adventure'].push(t.id);
+  else s.monsterPool.push(t.id);
+}
+
+function addDoom(s, ix, n, noMonster = false) {
+  for (let k = 0; k < n; k++) {
+    if (s.doom >= s.boss.doomMax) break;
+    s.doom++;
+    log(s, 'doom', { doom: s.doom });
+    if (!s.boss.awake && !noMonster && s.boss.monsterSpaces.includes(s.doom)) spawnMonster(s, ix);
+  }
+}
+
+function spawnMonster(s, ix) {
+  if (s.boss.awake) return;
+  if (!s.monsterPool.length) {
+    log(s, 'monsterPoolEmpty');
+    return;
+  }
+  const slots = s.board.filter(Boolean);
+  if (!slots.length) return;
+  const mid = s.monsterPool.splice(randInt(s, s.monsterPool.length), 1)[0];
+  const at = s.turn && s.turn.attempt;
+  const free = [];
+  for (const slot of slots) {
+    const card = ix.adventures[slot.id];
+    (card.monsterSlots || []).forEach((def, i) => {
+      if (slot.monsters.some((m) => m.slot === i)) return;
+      // Bereits gelöste Aufgabe im laufenden Versuch nicht überdecken.
+      if (at && at.target === slot.uid && def.task !== undefined && at.solved.includes('t' + def.task)) return;
+      free.push([slot, i]);
+    });
+  }
+  let target;
+  let slotIndex = null;
+  if (free.length) {
+    [target, slotIndex] = pick(s, free);
+  } else {
+    const attached = (sl) => sl.monsters.filter((m) => m.slot === null).length;
+    const min = Math.min(...slots.map(attached));
+    target = pick(s, slots.filter((sl) => attached(sl) === min));
+  }
+  const m = { uid: newUid(s), id: mid, slot: slotIndex, defeated: false };
+  target.monsters.push(m);
+  log(s, 'monsterSpawned', { monster: mid, adventure: target.id });
+  const mon = ix.monsters[mid];
+  if (mon.lock) lockDie(s, mon.lock, m.uid);
+}
+
+function advanceClock(s, n = 1) {
+  for (let k = 0; k < n; k++) {
+    s.clock = (s.clock + 1) % CLOCK_STEPS;
+    if (s.clock === 0) s.turn.crossed = true;
+  }
+}
+
+function addBonusDie(s, dieId) {
+  const at = s.turn.attempt;
+  if (!at) fail('noAttempt');
+  const inst = s.diceSet.find(
+    (d) =>
+      d.die === dieId &&
+      isDieAvailable(s, d.inst) &&
+      !s.turn.usedBonus.includes(d.inst) &&
+      !at.dice.some((x) => x.inst === d.inst && x.st !== 'used'),
+  );
+  if (!inst) fail('dieUnavailable', dieId);
+  at.dice.push({ inst: inst.inst, die: dieId, face: null, st: 'pool' });
+  log(s, 'dieAdded', { die: dieId });
+}
+
+export function applyEffects(s, ix, effects, ctx) {
+  for (const e of effects || []) {
+    if (s.result) return;
+    const targets =
+      e.target === 'all' ? living(s) : [playerById(s, ctx.pid)].filter((p) => p && !p.eliminated);
+    switch (e.type) {
+      case 'gain':
+        if (e.res === 'res_key') gainKeys(s, e.amount);
+        else if (e.res === 'res_doom') addDoom(s, ix, e.amount, e.noMonster);
+        else
+          for (const p of targets) {
+            if (e.res === 'res_clue') gainClues(s, ix, p, e.amount);
+            else {
+              heal(p, e.res, e.amount);
+              log(s, 'gain', { pid: p.id, res: e.res, amount: e.amount });
+            }
+          }
+        break;
+      case 'lose':
+        if (e.res === 'res_doom') s.doom = Math.max(0, s.doom - e.amount);
+        else for (const p of targets) loseRes(s, p, e.res, e.amount);
+        break;
+      case 'loseMax':
+        for (const p of targets) {
+          const res = e.res === 'choice' ? (p.maxHealth >= p.maxSanity ? 'res_health' : 'res_sanity') : e.res;
+          if (res === 'res_health') {
+            p.maxHealth -= e.amount;
+            p.health = Math.min(p.health, p.maxHealth);
+          } else {
+            p.maxSanity -= e.amount;
+            p.sanity = Math.min(p.sanity, p.maxSanity);
+          }
+          log(s, 'loseMax', { pid: p.id, res, amount: e.amount });
+        }
+        break;
+      case 'healFull':
+        for (const p of targets) {
+          if (e.res !== 'res_sanity') p.health = p.maxHealth;
+          if (e.res !== 'res_health') p.sanity = p.maxSanity;
+          log(s, 'healFull', { pid: p.id, res: e.res });
+        }
+        break;
+      case 'drawItem':
+        for (const p of targets) drawItems(s, ix, p, e.deck, e.n || 1);
+        break;
+      case 'gainKey':
+        gainKeys(s, e.n || 1);
+        break;
+      case 'openPortal':
+        for (let k = 0; k < (e.n || 1); k++) openPortal(s, ix);
+        break;
+      case 'spawnMonster':
+        for (let k = 0; k < (e.n || 1); k++) spawnMonster(s, ix);
+        break;
+      case 'addDoom':
+        addDoom(s, ix, e.n || 1, e.noMonster);
+        break;
+      case 'removeDoom':
+        s.doom = Math.max(0, s.doom - (e.n || 1));
+        log(s, 'doomRemoved', { doom: s.doom });
+        break;
+      case 'addDie':
+        if (s.turn.attempt) {
+          try {
+            addBonusDie(s, e.die);
+          } catch (err) {
+            if (!(err instanceof RuleError)) throw err;
+          }
+        }
+        break;
+      case 'failAdventure':
+        if (s.turn.attempt && s.turn.attempt.target !== 'boss') s.turn.attempt.forceFail = true;
+        break;
+      case 'discardDice': {
+        const at = s.turn.attempt;
+        if (at)
+          for (const d of at.dice)
+            if (d.st === 'pool' && d.face && d.face.sym === e.sym) {
+              d.st = 'gone';
+              if (ix.dice[d.die].role === 'bonus') s.turn.usedBonus.push(d.inst);
+            }
+        log(s, 'diceDiscarded', { sym: e.sym });
+        break;
+      }
+      case 'advanceClock':
+        advanceClock(s, e.n || 1);
+        log(s, 'clockAdvanced', { clock: s.clock });
+        break;
+      case 'loseItem':
+        for (const p of targets)
+          for (let k = 0; k < (e.n || 1) && p.items.length; k++) {
+            const inst = p.items[randInt(s, p.items.length)];
+            returnItem(s, ix, p, inst.uid);
+            log(s, 'itemLost', { pid: p.id, item: inst.id });
+          }
+        break;
+      default:
+        fail('unknownEffect', e.type);
+    }
+  }
+}
+
+function gainKeys(s, n) {
+  s.keys += n;
+  log(s, 'keyGained', { keys: s.keys });
+}
+
+// ---------------------------------------------------------------- Ablauf und Abschluss (§9, §10, §12)
+
+function settle(s, ix) {
+  for (let guard = 0; guard < 20 && !s.result; guard++) {
+    if (!s.boss.awake && s.keys >= s.boss.keysNeeded) {
+      s.result = 'won';
+      log(s, 'won', { how: 'keys' });
+      return;
+    }
+    let changed = false;
+    for (const p of s.players) {
+      if (!p.eliminated && (p.health <= 0 || p.sanity <= 0)) {
+        devour(s, ix, p);
+        changed = true;
+      }
+    }
+    if (!s.boss.awake && s.doom >= s.boss.doomMax) {
+      if (s.keys >= s.boss.keysNeeded) continue;
+      awaken(s, ix);
+      changed = true;
+    }
+    if (s.boss.awake && s.doom <= 0) {
+      s.result = 'won';
+      log(s, 'won', { how: 'fight' });
+      return;
+    }
+    if (living(s).length === 0) {
+      s.result = 'lost';
+      log(s, 'lost');
+      return;
+    }
+    if (!changed) return;
+  }
+}
+
+function devour(s, ix, p) {
+  log(s, 'devoured', { pid: p.id, character: p.characterId });
+  for (const inst of [...p.items]) returnItem(s, ix, p, inst.uid);
+  for (const t of p.trophies) returnTrophy(s, t);
+  p.trophies = [];
+  p.clues = 0;
+  const isActive = s.turn && activePlayer(s).id === p.id;
+  if (s.boss.awake) {
+    p.eliminated = true;
+    s.doom = Math.min(s.boss.doomMax, s.doom + 1);
+  } else {
+    addDoom(s, ix, 1);
+    const causesAwakening = s.doom >= s.boss.doomMax && s.keys < s.boss.keysNeeded;
+    if (causesAwakening || !s.unusedCharacters.length) {
+      p.eliminated = true;
+    } else {
+      const fresh = newPlayer(ix, s.unusedCharacters.shift(), p.id, p.name);
+      Object.assign(p, fresh);
+      giveStart(s, ix, p);
+      log(s, 'newCharacter', { pid: p.id, character: p.characterId });
+    }
+  }
+  if (p.eliminated) {
+    p.health = Math.max(0, p.health);
+    p.sanity = Math.max(0, p.sanity);
+    log(s, 'eliminated', { pid: p.id });
+  }
+  if (isActive) {
+    s.turn.mustEnd = true;
+    if (s.turn.attempt) s.turn.attempt.done = 'aborted';
+  }
+}
+
+function awaken(s, ix) {
+  s.boss.awake = true;
+  s.doom = s.boss.doomMax;
+  log(s, 'awakened', { boss: s.boss.id });
+  if (s.event) {
+    releaseLocks(s, s.event.uid);
+    s.decks.event.push(s.event.id);
+    s.event = null;
+  }
+  s.persistent = [];
+  for (const [inst, srcs] of Object.entries(s.locks)) if (srcs.length) s.removedDice.push(inst);
+  s.locks = {};
+  for (const h of s.holds) h.dice = h.dice.filter((d) => !s.removedDice.includes(d.inst));
+  s.holds = s.holds.filter((h) => h.dice.length);
+  s.board = [];
+  for (const p of s.players) p.location = 'boss';
+  if (s.turn && s.turn.attempt) {
+    s.turn.attempt.done = 'aborted';
+    s.turn.mustEnd = true;
+  } else if (s.turn && s.turn.phase !== 'move') {
+    s.turn.mustEnd = true;
+  }
+}
+
+function collectDefeated(s, ix) {
+  const p = activePlayer(s);
+  for (const muid of s.turn.defeated) {
+    for (const slot of s.board.filter(Boolean)) {
+      const m = slot.monsters.find((x) => x.uid === muid);
+      if (!m) continue;
+      slot.monsters = slot.monsters.filter((x) => x.uid !== muid);
+      releaseLocks(s, muid);
+      const mon = ix.monsters[m.id];
+      p.trophies.push({ kind: 'monster', id: m.id, value: mon.trophy });
+      log(s, 'monsterDefeated', { pid: p.id, monster: m.id });
+      applyEffects(s, ix, mon.onDefeat || [], { pid: p.id });
+    }
+  }
+  s.turn.defeated = [];
+}
+
+function attemptSucceeded(s, ix) {
+  const at = s.turn.attempt;
+  const p = activePlayer(s);
+  const { slot, index } = findSlot(s, at.target);
+  const card = ix.adventures[slot.id];
+  for (const m of slot.monsters) if (!s.turn.defeated.includes(m.uid)) s.turn.defeated.push(m.uid);
+  collectDefeated(s, ix);
+  releaseLocks(s, slot.uid);
+  p.trophies.push({ kind: 'adventure', id: slot.id, value: card.trophy, portal: !!slot.portal });
+  for (const q of s.players) if (q.location === slot.uid) q.location = 'base';
+  if (slot.portal) s.board.splice(index, 1);
+  else fillSlot(s, ix, index);
+  log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
+  at.done = 'success';
+  applyEffects(s, ix, card.reward, { pid: p.id });
+}
+
+function attemptFailed(s, ix) {
+  const at = s.turn.attempt;
+  const p = activePlayer(s);
+  at.done = 'failed';
+  if (at.target === 'boss') return;
+  const found = findSlot(s, at.target);
+  collectDefeated(s, ix);
+  if (!found) return;
+  const card = ix.adventures[found.slot.id];
+  log(s, 'adventureFailed', { pid: p.id, adventure: found.slot.id });
+  for (const hid of at.assisters) {
+    const h = playerById(s, hid);
+    if (h && !h.eliminated) loseRes(s, h, 'choice', 1);
+  }
+  applyEffects(s, ix, card.penalty, { pid: p.id });
+}
+
+function midnight(s, ix) {
+  const pid = activePlayer(s).id;
+  log(s, 'midnight');
+  if (s.boss.awake) {
+    log(s, 'bossAttack', { boss: s.boss.id });
+    applyEffects(s, ix, ix.bosses[s.boss.id].attack, { pid });
+  } else {
+    for (const slot of s.board.filter(Boolean)) applyEffects(s, ix, ix.adventures[slot.id].midnight || [], { pid });
+    if (s.event) applyEffects(s, ix, ix.events[s.event.id].nextMidnight || [], { pid });
+    settle(s, ix);
+    if (!s.boss.awake && !s.result) {
+      if (s.event) {
+        releaseLocks(s, s.event.uid);
+        s.decks.event.push(s.event.id);
+        s.event = null;
+      }
+      drawEvent(s, ix);
+    }
+  }
+  for (const p of s.players) p.perDay = {};
+}
+
+function startTurn(s, ix) {
+  if (s.result) {
+    s.turn.phase = 'over';
+    return;
+  }
+  const p = activePlayer(s);
+  if (s.boss.awake) {
+    s.turn.phase = 'action';
+    p.location = 'boss';
+    createAttempt(s, 'boss');
+  } else {
+    s.turn.phase = 'move';
+  }
+}
+
+function endTurn(s, ix) {
+  let clockPhase = true;
+  for (let guard = 0; guard < 64; guard++) {
+    if (!s.boss.awake) collectDefeated(s, ix);
+    s.turn.attempt = null;
+    if (clockPhase) {
+      advanceClock(s, 1);
+      if (s.turn.crossed) midnight(s, ix);
+      settle(s, ix);
+      if (s.result) {
+        s.turn.phase = 'over';
+        return;
+      }
+    }
+    const next = (s.turn.index + 1) % s.players.length;
+    if (next === 0) s.round++;
+    const number = s.turn.number + 1;
+    s.turn = newTurn(next);
+    s.turn.number = number;
+    if (!activePlayer(s).eliminated) {
+      startTurn(s, ix);
+      return;
+    }
+    // Ausgeschiedene Spieler führen im Endkampf nur ihre Uhrphase aus (§10, §13),
+    // vor dem Erwachen werden sie übersprungen.
+    clockPhase = s.boss.awake;
+  }
+}
+
+function createAttempt(s, target) {
+  const dice = s.diceSet
+    .filter((d) => d.role === 'standard' && isDieAvailable(s, d.inst))
+    .map((d) => ({ inst: d.inst, die: d.die, face: null, st: 'pool' }));
+  s.turn.attempt = {
+    target,
+    dice,
+    kept: [],
+    solved: [],
+    rolled: false,
+    roll: 0,
+    perRoll: {},
+    assistedRoll: false,
+    assisters: [],
+    forceFail: false,
+    done: null,
+  };
+}
+
+function post(s, ix) {
+  settle(s, ix);
+  if (s.result) {
+    s.turn.phase = 'over';
+    return;
+  }
+  const at = s.turn.attempt;
+  if (at && at.forceFail && !at.done) {
+    attemptFailed(s, ix);
+    settle(s, ix);
+    if (s.result) {
+      s.turn.phase = 'over';
+      return;
+    }
+  }
+  if (s.turn.mustEnd || (at && at.done) || s.turn.baseDone) endTurn(s, ix);
+}
+
+// ---------------------------------------------------------------- Aktionen
+
+const poolDice = (at) => at.dice.filter((d) => d.st === 'pool');
+
+function requireAttempt(s, rolled) {
+  const at = s.turn.attempt;
+  if (s.turn.phase !== 'action' || !at || at.done) fail('noAttempt');
+  if (rolled === true && !at.rolled) fail('notRolled');
+  if (rolled === false && at.rolled) fail('alreadyRolled');
+  return at;
+}
+
+function rerollDice(s, ix, at, insts) {
+  for (const inst of insts) {
+    const d = at.dice.find((x) => x.inst === inst && x.st === 'pool' && x.face);
+    if (!d) fail('badDie', inst);
+    d.face = rollFace(s, ix, d.die);
+  }
+  log(s, 'rerolled', { faces: at.dice.filter((d) => d.st === 'pool').map((d) => d.face) });
+}
+
+const HANDLERS = {
+  move(s, ix, a) {
+    if (s.turn.phase !== 'move') fail('wrongPhase');
+    const p = activePlayer(s);
+    if (a.to !== 'base' && !findSlot(s, a.to)) fail('badTarget', a.to);
+    p.location = a.to;
+    s.turn.phase = 'action';
+    if (a.to !== 'base') createAttempt(s, a.to);
+    log(s, 'moved', { pid: p.id, to: a.to === 'base' ? 'base' : findSlot(s, a.to).slot.id });
+  },
+
+  base(s, ix, a) {
+    const p = activePlayer(s);
+    if (s.turn.phase !== 'action' || p.location !== 'base' || s.turn.baseDone) fail('wrongPhase');
+    const r = rules(s, ix);
+    if (a.action === 'heal') {
+      if (a.option === 'free') {
+        if (r.noFreeHeal) fail('ruleBlocked', 'noFreeHeal');
+        if (!['res_health', 'res_sanity'].includes(a.res)) fail('badRes');
+        heal(p, a.res, 1);
+        log(s, 'gain', { pid: p.id, res: a.res, amount: 1 });
+      } else if (a.option === 'full') {
+        if (!['res_health', 'res_sanity'].includes(a.res)) fail('badRes');
+        if (!payTrophies(s, p, HEAL_FULL_ONE)) fail('notEnoughTrophies');
+        applyEffects(s, ix, [{ type: 'healFull', res: a.res }], { pid: p.id });
+      } else if (a.option === 'both') {
+        if (!payTrophies(s, p, HEAL_FULL_BOTH)) fail('notEnoughTrophies');
+        applyEffects(s, ix, [{ type: 'healFull', res: 'both' }], { pid: p.id });
+      } else fail('badOption');
+    } else if (a.action === 'search') {
+      const std = s.diceSet.find((d) => d.role === 'standard');
+      const face = rollFace(s, ix, std.die);
+      log(s, 'searched', { pid: p.id, face });
+      const result = {
+        [SYM.COUNT]: [{ type: 'lose', res: 'choice', amount: 1 }],
+        [SYM.B]: [{ type: 'gain', res: 'res_clue', amount: 1 }],
+        [SYM.C]: [{ type: 'drawItem', deck: 'item_common' }],
+        [SYM.TERROR]: [{ type: 'drawItem', deck: 'spell' }],
+        [SYM.WILD]: [{ type: 'drawItem', deck: 'spell' }],
+      }[face.sym];
+      applyEffects(s, ix, result, { pid: p.id });
+    } else if (a.action === 'shop') {
+      if (r.shopClosed) fail('ruleBlocked', 'shopClosed');
+      const base = SHOP_PRICES[a.item];
+      if (!base) fail('badOption');
+      const ab = abilityOf(ix, p);
+      const price = Math.max(1, base - (ab.type === 'shopDiscount' ? ab.amount || 1 : 0));
+      if (!payTrophies(s, p, price)) fail('notEnoughTrophies');
+      if (a.item === 'clue') gainClues(s, ix, p, 1);
+      else if (a.item === 'key') gainKeys(s, 1);
+      else drawItems(s, ix, p, a.item, 1);
+      log(s, 'bought', { pid: p.id, item: a.item });
+    } else if (a.action !== 'rest') fail('badOption');
+    s.turn.baseDone = true;
+  },
+
+  roll(s, ix) {
+    const at = requireAttempt(s, false);
+    const pool = poolDice(at);
+    if (!pool.length) fail('noDice');
+    for (const d of pool) d.face = rollFace(s, ix, d.die);
+    at.rolled = true;
+    at.roll++;
+    at.perRoll = {};
+    at.assistedRoll = false;
+    log(s, 'rolled', { faces: pool.map((d) => d.face) });
+  },
+
+  reroll(s, ix, a) {
+    const at = requireAttempt(s, true);
+    const p = activePlayer(s);
+    if (rules(s, ix).noClues) fail('ruleBlocked', 'noClues');
+    if (p.clues < 1) fail('noClues');
+    if (!a.dice || !a.dice.length) fail('badDie');
+    p.clues--;
+    rerollDice(s, ix, at, a.dice);
+  },
+
+  solve(s, ix, a) {
+    const at = requireAttempt(s, true);
+    const p = activePlayer(s);
+    const task = openTasks(s, packFromIx(ix)).find((t) => t.key === a.task);
+    if (!task) fail('taskNotOpen', a.task);
+    const fromPool = (a.dice || []).map((inst) => {
+      const d = at.dice.find((x) => x.inst === inst && x.st === 'pool' && x.face);
+      if (!d) fail('badDie', inst);
+      return d;
+    });
+    const fromHeld = (a.held || []).map((inst) => {
+      const h = s.holds.find((x) => x.dice.some((d) => d.inst === inst));
+      if (!h) fail('badDie', inst);
+      return { h, d: h.dice.find((d) => d.inst === inst) };
+    });
+    const fromKept = (a.kept || []).map((inst) => {
+      const k = at.kept.find((x) => x.inst === inst);
+      if (!k) fail('badDie', inst);
+      return k;
+    });
+    const faces = [...fromPool.map((d) => d.face), ...fromHeld.map((x) => x.d.face), ...fromKept.map((k) => k.face)];
+    if (!faces.length || !satisfies(task.conds, faces)) fail('notSatisfied');
+    for (const c of costConds(task.conds)) {
+      if (c.cost === 'res_health' && p.health - c.n <= 0) fail('costTooHigh');
+      if (c.cost === 'res_sanity' && p.sanity - c.n <= 0) fail('costTooHigh');
+    }
+    for (const d of fromPool) d.st = 'used';
+    for (const { h, d } of fromHeld) {
+      h.dice = h.dice.filter((x) => x !== d);
+      returnSpellIfEmpty(s, h);
+    }
+    at.kept = at.kept.filter((k) => !fromKept.includes(k));
+    for (const c of costConds(task.conds)) {
+      if (c.cost === 'clock') advanceClock(s, c.n || 1);
+      else loseRes(s, p, c.cost, c.n);
+    }
+    at.rolled = false;
+    for (const d of poolDice(at)) d.face = null;
+    if (at.target === 'boss') {
+      s.doom = Math.max(0, s.doom - 1);
+      log(s, 'bossHit', { pid: p.id, doom: s.doom });
+      if (s.doom > 0 && !poolDice(at).length) at.done = 'exhausted';
+      return;
+    }
+    at.solved.push(task.key);
+    log(s, 'taskSolved', { pid: p.id, task: task.key });
+    if (task.monster) {
+      const found = findSlot(s, at.target);
+      const m = found.slot.monsters.find((x) => x.uid === task.monster);
+      if (m) {
+        m.defeated = true;
+        s.turn.defeated.push(m.uid);
+      }
+    }
+    if (!remainingTasks(s, packFromIx(ix)).length) attemptSucceeded(s, ix);
+    else if (!poolDice(at).length) attemptFailed(s, ix);
+  },
+
+  fail(s, ix, a) {
+    const at = requireAttempt(s, true);
+    const p = activePlayer(s);
+    const r = rules(s, ix);
+    const pool = poolDice(at);
+    // Terror (§6.3) vor dem Ablegen
+    if (at.target !== 'boss' && pool.some((d) => d.face && d.face.sym === SYM.TERROR)) {
+      const card = ix.adventures[findSlot(s, at.target).slot.id];
+      const terror = [...(card.terror || [])];
+      for (const id of [...(s.event ? [s.event.id] : []), ...s.persistent]) terror.push(...(ix.events[id].terror || []));
+      log(s, 'terror', { pid: p.id });
+      applyEffects(s, ix, terror, { pid: p.id });
+      if (at.forceFail || at.done) return;
+    }
+    let pool2 = poolDice(at);
+    if (!pool2.length) {
+      attemptFailed(s, ix);
+      return;
+    }
+    let disc = pool2.find((d) => d.inst === a.discard) || pool2[0];
+    disc.st = 'gone';
+    if (ix.dice[disc.die].role === 'bonus') s.turn.usedBonus.push(disc.inst);
+    log(s, 'dieDiscarded', { die: disc.die });
+    pool2 = poolDice(at);
+    if (at.target !== 'boss' && a.focus && a.assist) fail('focusOrAssist');
+    if (at.target !== 'boss' && a.focus) {
+      const limit = abilityOf(ix, p).type === 'focusExtra' ? 2 : 1;
+      if (r.noFocus) fail('ruleBlocked', 'noFocus');
+      if (s.turn.focusCount >= limit) fail('focusUsed');
+      const d = pool2.find((x) => x.inst === a.focus && x.face);
+      if (!d) fail('badDie', a.focus);
+      d.st = 'kept';
+      at.kept.push({ inst: d.inst, die: d.die, face: d.face, pid: p.id, by: 'focus' });
+      s.turn.focusCount++;
+      log(s, 'focused', { pid: p.id });
+    } else if (at.target !== 'boss' && a.assist) {
+      if (r.noAssist) fail('ruleBlocked', 'noAssist');
+      const h = playerById(s, a.assist.pid);
+      if (!h || h.eliminated || h.id === p.id || h.location !== p.location) fail('badHelper');
+      if (s.turn.assisters.includes(h.id)) fail('helperUsed');
+      const d = pool2.find((x) => x.inst === a.assist.die && x.face);
+      if (!d) fail('badDie', a.assist.die);
+      d.st = 'kept';
+      at.kept.push({ inst: d.inst, die: d.die, face: d.face, pid: h.id, by: 'assist' });
+      s.turn.assisters.push(h.id);
+      at.assisters.push(h.id);
+      log(s, 'assisted', { pid: p.id, helper: h.id });
+    }
+    at.rolled = false;
+    for (const d of poolDice(at)) d.face = null;
+    if (!poolDice(at).length) {
+      if (at.target === 'boss') at.done = 'exhausted';
+      else attemptFailed(s, ix);
+    }
+  },
+
+  giveUp(s, ix) {
+    const at = requireAttempt(s);
+    if (at.target === 'boss') at.done = 'exhausted';
+    else attemptFailed(s, ix);
+  },
+
+  useItem(s, ix, a) {
+    const p = activePlayer(s);
+    if (s.turn.phase === 'over') fail('wrongPhase');
+    const inst = p.items.find((i) => i.uid === a.uid);
+    if (!inst) fail('noItem');
+    const def = ix.items[inst.id];
+    const u = def.use;
+    if (!u) fail('notUsable');
+    if (def.perDay && p.perDay[inst.uid]) fail('usedToday');
+    const at = s.turn.attempt;
+    switch (u.type) {
+      case 'addDie':
+        requireAttempt(s);
+        addBonusDie(s, u.die);
+        break;
+      case 'heal': {
+        const t = playerById(s, a.target || p.id);
+        if (!t || t.eliminated) fail('badTarget');
+        heal(t, u.res, u.amount);
+        log(s, 'gain', { pid: t.id, res: u.res, amount: u.amount });
+        break;
+      }
+      case 'healFull':
+        applyEffects(s, ix, [{ type: 'healFull', res: u.res }], { pid: a.target || p.id });
+        break;
+      case 'gainClues':
+        gainClues(s, ix, p, u.amount);
+        break;
+      case 'changeFace': {
+        requireAttempt(s, true);
+        const d = at.dice.find((x) => x.inst === a.die && x.st === 'pool' && x.face);
+        if (!d) fail('badDie', a.die);
+        d.face = { sym: u.to, value: u.to === SYM.COUNT ? u.value || 1 : undefined };
+        log(s, 'faceChanged', { face: d.face });
+        break;
+      }
+      case 'freeReroll':
+        rerollDice(s, ix, requireAttempt(s, true), a.dice || []);
+        break;
+      case 'defeatMonster': {
+        let target = null;
+        for (const slot of s.board.filter(Boolean)) {
+          const m = slot.monsters.find((x) => x.uid === a.monster && !x.defeated);
+          if (m) target = m;
+        }
+        if (!target) fail('badTarget');
+        target.defeated = true;
+        s.turn.defeated.push(target.uid);
+        log(s, 'monsterBanished', { monster: target.id });
+        if (at && at.target !== 'boss' && findSlot(s, at.target) && !remainingTasks(s, packFromIx(ix)).length)
+          attemptSucceeded(s, ix);
+        break;
+      }
+      case 'hold': {
+        requireAttempt(s, true);
+        const chosen = (a.dice || []).map((inst) => {
+          const d = at.dice.find((x) => x.inst === inst && x.st === 'pool' && x.face);
+          if (!d) fail('badDie', inst);
+          return d;
+        });
+        if (!chosen.length || chosen.length > (u.slots || 1)) fail('badDie');
+        for (const d of chosen) d.st = 'held';
+        s.holds.push({ spellUid: inst.uid, spellId: inst.id, owner: p.id, dice: chosen.map((d) => ({ inst: d.inst, die: d.die, face: d.face })) });
+        p.items = p.items.filter((i) => i.uid !== inst.uid);
+        log(s, 'diceHeld', { pid: p.id, item: inst.id });
+        break;
+      }
+      case 'removeDoom':
+        s.doom = Math.max(0, s.doom - (u.amount || 1));
+        log(s, 'doomRemoved', { doom: s.doom });
+        break;
+      default:
+        fail('notUsable');
+    }
+    applyEffects(s, ix, def.cost || [], { pid: p.id });
+    if (u.type !== 'hold') {
+      log(s, 'itemUsed', { pid: p.id, item: inst.id });
+      if (def.perDay) p.perDay[inst.uid] = true;
+      else if (p.items.some((i) => i.uid === inst.uid)) returnItem(s, ix, p, inst.uid);
+    }
+  },
+
+  releaseHold(s, ix, a) {
+    const at = requireAttempt(s, false);
+    const h = s.holds.find((x) => x.dice.some((d) => d.inst === a.die));
+    if (!h) fail('badDie', a.die);
+    const d = h.dice.find((x) => x.inst === a.die);
+    h.dice = h.dice.filter((x) => x !== d);
+    returnSpellIfEmpty(s, h);
+    const existing = at.dice.find((x) => x.inst === d.inst);
+    if (existing) {
+      existing.st = 'pool';
+      existing.face = null;
+    } else at.dice.push({ inst: d.inst, die: d.die, face: null, st: 'pool' });
+    log(s, 'holdReleased', { die: d.die });
+  },
+
+  useAbility(s, ix, a) {
+    const p = activePlayer(s);
+    const ab = abilityOf(ix, p);
+    const at = s.turn.attempt;
+    if (ab.per === 'day' && p.perDay.ability) fail('usedToday');
+    if (ab.per === 'roll' && at && at.perRoll.ability) fail('usedThisRoll');
+    switch (ab.type) {
+      case 'rerollDice':
+      case 'freeReroll': {
+        const att = requireAttempt(s, true);
+        if (!a.dice || !a.dice.length || a.dice.length > (ab.n || 1)) fail('badDie');
+        rerollDice(s, ix, att, a.dice);
+        break;
+      }
+      case 'changeFace': {
+        const att = requireAttempt(s, true);
+        const d = att.dice.find((x) => x.inst === a.die && x.st === 'pool' && x.face && x.face.sym === ab.from);
+        if (!d) fail('badDie', a.die);
+        d.face = { sym: ab.to, value: ab.to === SYM.COUNT ? ab.value || 1 : undefined };
+        log(s, 'faceChanged', { face: d.face });
+        break;
+      }
+      case 'healStart': {
+        if (s.turn.phase !== 'move') fail('wrongPhase');
+        const t = playerById(s, a.target || p.id);
+        if (!t || t.eliminated) fail('badTarget');
+        heal(t, ab.res, ab.amount || 1);
+        log(s, 'gain', { pid: t.id, res: ab.res, amount: ab.amount || 1 });
+        break;
+      }
+      case 'extraDie':
+        requireAttempt(s);
+        addBonusDie(s, ab.die);
+        break;
+      default:
+        fail('passiveAbility');
+    }
+    if (ab.per === 'day') p.perDay.ability = true;
+    if (ab.per === 'roll' && at) at.perRoll.ability = true;
+    log(s, 'abilityUsed', { pid: p.id });
+  },
+};
+
+// Kleiner Adapter, damit interne Aufrufe die öffentlichen Hilfen nutzen können.
+const ixToPack = new WeakMap();
+function packFromIx(ix) {
+  return ixToPack.get(ix);
+}
+
+/** Wendet eine Aktion an und liefert den neuen Zustand. Wirft RuleError bei ungültigen Aktionen. */
+export function apply(state, pack, action) {
+  if (state.result) fail('gameOver');
+  const ix = indexPack(pack);
+  ixToPack.set(ix, pack);
+  const handler = HANDLERS[action && action.type];
+  if (!handler) fail('unknownAction', action && action.type);
+  const s = structuredClone(state);
+  handler(s, ix, action);
+  post(s, ix);
+  return s;
+}
+
+/** Prüft, ob eine Aktion gültig wäre, ohne den Zustand zu verändern. */
+export function canApply(state, pack, action) {
+  try {
+    apply(state, pack, action);
+    return true;
+  } catch (e) {
+    if (e instanceof RuleError) return false;
+    throw e;
+  }
+}
+
+export { rules as activeRules };
