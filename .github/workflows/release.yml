@@ -1,0 +1,67 @@
+name: Release
+
+# Legt bei jedem Push auf main den Git-Tag vX.Y.Z und ein GitHub-Release an,
+# sobald package.json eine Version nennt, für die es noch keinen Tag gibt.
+# Der Tag zeigt auf den Commit auf main, mit dem die Version eingeführt wurde.
+# Siehe docs/VERSIONING.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versionen prüfen
+        run: node tools/check-version.mjs
+      - name: Version und Ziel-Commit ermitteln
+        id: v
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag $TAG existiert bereits – nichts zu tun."
+            exit 0
+          fi
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+          # Commit auf main, der die Versionszeile in package.json zuletzt geändert hat.
+          TARGET=$(git log --first-parent -n1 --format=%H -G'"version"' HEAD -- package.json)
+          echo "target=${TARGET:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Neuer Tag $TAG auf ${TARGET:-$GITHUB_SHA}"
+      - name: Release-Text aus CHANGELOG.md
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          awk -v v="${{ steps.v.outputs.version }}" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then echo "Siehe CHANGELOG.md." > notes.md; fi
+          cat notes.md
+      - name: Tag und Release anlegen
+        if: steps.v.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.v.outputs.tag }}" \
+            --target "${{ steps.v.outputs.target }}" \
+            --title "Elderlikes ${{ steps.v.outputs.version }}" \
+            --notes-file notes.md
