@@ -1,6 +1,6 @@
 {
   "packs": [
     { "id": "arkham", "name": "Arkham", "version": "1.0.0", "description": "Ein Museum in Arkham, Neuengland, in den 1920er-Jahren. Uralte Mächte regen sich." },
-    { "id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.0.0", "description": "Kleines Testpaket in einer generischen Fantasywelt." }
+    { "id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.1.0", "description": "Kleines Testpaket in einer generischen Fantasywelt." }
   ]
 }

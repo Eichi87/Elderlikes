@@ -44,7 +44,7 @@ Die Versionierung ist in [docs/VERSIONING.md](docs/VERSIONING.md) beschrieben, d
 
 ## Stand
 
-Erste spielbare Version (0.1.0).
+Version 0.2.0: spielbar, mit Animationen und Klängen. Änderungen siehe [CHANGELOG.md](CHANGELOG.md).
 
 ## Lizenz
 

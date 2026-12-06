@@ -1,0 +1,8 @@
+{
+  "volume": 0.9,
+  "cues": {
+    "key": { "file": "sounds/glocke.wav", "volume": 0.8 },
+    "midnight": { "synth": "key" },
+    "tap": { "off": true }
+  }
+}

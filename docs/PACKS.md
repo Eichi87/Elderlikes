@@ -14,7 +14,9 @@ Ein Paket ist ein Ordner (oder eine ZIP-Datei mit derselben Struktur) mit reinen
   events.json      Ereignisse (zu Mitternacht)
   items.json       Gegenstände, Artefakte, Zauber, Verbündete
   theme.css        nur CSS-Variablen (optional)
-  images/, sounds/ eigene oder freie Assets (optional, noch ungenutzt)
+  sounds.json      eigene Klänge (optional, ab App 0.2.0)
+  sounds/          Audiodateien, auf die sounds.json verweist (optional)
+  images/          eigene oder freie Bilder (optional, noch ungenutzt)
 ```
 
 ## Abstrakte IDs
@@ -67,6 +69,27 @@ Ein Paket ist ein Ordner (oder eine ZIP-Datei mit derselben Struktur) mit reinen
 ## Abenteuer
 
 Pflicht: `id`, `name`, `flavor`, `trophy`, `tasks`, `reward`, `penalty`. Optional: `portal`, `ordered`, `monsterSlots` (`extra`, `replace` mit `task`, `partial` mit `task` und `covers`), `terror`, `midnight`, `lock` (Würfel-ID).
+
+## Klänge (`sounds.json`, optional)
+
+Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.
+
+```json
+{
+  "volume": 0.9,
+  "cues": {
+    "key":      { "file": "sounds/glocke.ogg", "volume": 0.8 },
+    "midnight": { "synth": "key" },
+    "tap":      { "off": true }
+  }
+}
+```
+
+- `volume` (0 bis 1): Lautstärke aller Klänge des Pakets.
+- Je Anlass genau eines: `file` (Audiodatei unter `sounds/`, Endung `ogg`, `mp3`, `wav`, `m4a`, `opus` oder `webm`), `synth` (ein anderer eingebauter Klang) oder `off: true` (stumm). Optional `volume` je Anlass.
+- Anlässe: `tap` (Würfel abwählen), `select` (Würfel wählen), `roll`, `solve` (Aufgabe gelöst), `success` (Abenteuer bestanden, Monster besiegt), `failure` (Abenteuer gescheitert), `monster`, `doom` (Verhängnis steigt), `key` (Siegel), `midnight`, `event`, `gain`, `hurt`, `danger` (Figur verloren, Schrecken, Angriff), `boss` (Erwachen), `turn` (Zugwechsel), `victory`, `defeat`.
+- Eine Datei, die sich nicht laden lässt, fällt auf den eingebauten Klang zurück. Beim ZIP-Import werden nur Dateien übernommen, auf die `sounds.json` verweist (max. 2 MB je Datei). `validate-pack` und der Import melden fehlende Dateien.
+- Nur eigene oder frei lizenzierte Klänge verwenden und die Lizenz im Paket angeben.
 
 ## Prüfen und Bauen
 

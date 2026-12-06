@@ -1,6 +1,6 @@
 # Lizenz der Paketinhalte
 
-Alle Inhalte in diesem Verzeichnis (Texte, Daten, Symbole, Themes der Pakete
+Alle Inhalte in diesem Verzeichnis (Texte, Daten, Symbole, Themes und Klänge der Pakete
 `arkham` und `sample-fantasy`) stehen unter der
 **Creative Commons Namensnennung 4.0 International (CC BY 4.0)**.
 

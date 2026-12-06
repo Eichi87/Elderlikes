@@ -219,5 +219,11 @@
   "end.again": "Nochmal spielen",
   "end.newSetup": "Neue Einstellungen",
   "end.out": "ausgeschieden",
-  "end.alive": "{res_health} {health} · {res_sanity} {sanity}"
+  "end.alive": "{res_health} {health} · {res_sanity} {sanity}",
+  "sound.on": "Ton an",
+  "sound.off": "Ton aus",
+  "sound.turnOn": "Ton einschalten",
+  "sound.turnOff": "Ton ausschalten",
+  "fx.success": "Geschafft!",
+  "fx.failure": "Gescheitert"
 }

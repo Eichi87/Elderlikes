@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sounds.schema.json",
+  "title": "sounds.json – Klänge eines Pakets (optional)",
+  "description": "Ersetzt eingebaute Klänge. Je Anlass genau eines: file (eigene Datei unter sounds/), synth (anderer eingebauter Klang) oder off (stumm).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "volume": { "type": "number", "minimum": 0, "maximum": 1 },
+    "cues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tap": { "$ref": "#/$defs/cue" },
+        "select": { "$ref": "#/$defs/cue" },
+        "roll": { "$ref": "#/$defs/cue" },
+        "solve": { "$ref": "#/$defs/cue" },
+        "success": { "$ref": "#/$defs/cue" },
+        "failure": { "$ref": "#/$defs/cue" },
+        "monster": { "$ref": "#/$defs/cue" },
+        "doom": { "$ref": "#/$defs/cue" },
+        "key": { "$ref": "#/$defs/cue" },
+        "midnight": { "$ref": "#/$defs/cue" },
+        "event": { "$ref": "#/$defs/cue" },
+        "gain": { "$ref": "#/$defs/cue" },
+        "hurt": { "$ref": "#/$defs/cue" },
+        "danger": { "$ref": "#/$defs/cue" },
+        "boss": { "$ref": "#/$defs/cue" },
+        "turn": { "$ref": "#/$defs/cue" },
+        "victory": { "$ref": "#/$defs/cue" },
+        "defeat": { "$ref": "#/$defs/cue" }
+      }
+    }
+  },
+  "$defs": {
+    "cue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "pattern": "^sounds/[A-Za-z0-9_\\-/]+\\.(ogg|mp3|wav|m4a|opus|webm)$" },
+        "synth": { "enum": ["tap", "select", "roll", "solve", "success", "failure", "monster", "doom", "key", "midnight", "event", "gain", "hurt", "danger", "boss", "turn", "victory", "defeat"] },
+        "volume": { "type": "number", "minimum": 0, "maximum": 1 },
+        "off": { "const": true }
+      }
+    }
+  }
+}
