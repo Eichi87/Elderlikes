@@ -1,0 +1,137 @@
+[
+ {
+  "id": "dagon",
+  "name": "Dagon",
+  "title": "Vater der Tiefen",
+  "flavor": "Seit der Kiste aus Innsmouth riecht das ganze Museum nach Ebbe.",
+  "doom": 10,
+  "keys": 10,
+  "monsterSpaces": [
+   3,
+   6,
+   9
+  ],
+  "fight": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "setup": [],
+  "attack": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2,
+    "target": "all"
+   },
+   {
+    "type": "addDoom",
+    "n": 1,
+    "noMonster": true
+   }
+  ]
+ },
+ {
+  "id": "cthulhu",
+  "name": "Cthulhu",
+  "title": "Der Träumer in der Tiefe",
+  "flavor": "Die Wärter träumen jede Nacht dieselbe Stadt. Seit Dienstag auch die Besucher.",
+  "doom": 11,
+  "keys": 12,
+  "monsterSpaces": [
+   4,
+   8,
+   11
+  ],
+  "fight": [
+   {
+    "sym": "sym_d"
+   },
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ],
+  "setup": [
+   {
+    "type": "loseMax",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   }
+  ],
+  "attack": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1,
+    "target": "all"
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   },
+   {
+    "type": "addDoom",
+    "n": 1,
+    "noMonster": true
+   }
+  ]
+ },
+ {
+  "id": "yog-sothoth",
+  "name": "Yog-Sothoth",
+  "title": "Das Tor und der Schlüssel",
+  "flavor": "Türen im Museum führen neuerdings nicht immer dorthin, wo sie gestern hinführten.",
+  "doom": 12,
+  "keys": 14,
+  "monsterSpaces": [
+   2,
+   5,
+   8,
+   11
+  ],
+  "fight": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "setup": [
+   {
+    "type": "openPortal"
+   }
+  ],
+  "attack": [
+   {
+    "type": "loseMax",
+    "res": "choice",
+    "amount": 1,
+    "target": "all"
+   },
+   {
+    "type": "addDoom",
+    "n": 1,
+    "noMonster": true
+   }
+  ]
+ }
+]

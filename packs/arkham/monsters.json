@@ -1,0 +1,195 @@
+[
+ {
+  "id": "tiefes-wesen",
+  "name": "Tiefes Wesen",
+  "flavor": "Es watschelt, bis es springt.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ]
+ },
+ {
+  "id": "ghul",
+  "name": "Ghul",
+  "flavor": "Er hat den Geruch des Friedhofs mitgebracht und einen Appetit, der älter ist als er.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_c"
+   }
+  ]
+ },
+ {
+  "id": "nachtgaunt",
+  "name": "Nachtgaunt",
+  "flavor": "Gesichtslos, lautlos, und es kitzelt, bevor es zupackt.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_d"
+   }
+  ],
+  "onDefeat": [
+   {
+    "type": "gain",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "mi-go",
+  "name": "Mi-Go",
+  "flavor": "Ein Pilz mit Flügeln und dem Benehmen eines Chirurgen.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "lock": "die_bonus_1"
+ },
+ {
+  "id": "gug",
+  "name": "Gug",
+  "flavor": "Sein Maul öffnet sich senkrecht, und das ist noch das Angenehmste an ihm.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ]
+ },
+ {
+  "id": "shoggoth",
+  "name": "Shoggoth",
+  "flavor": "Eine Flut aus Augen und Blasen, die nach Erinnerung an Befehle ruft.",
+  "trophy": 3,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_d"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "lock": "die_bonus_2"
+ },
+ {
+  "id": "kultist",
+  "name": "Kultist im Kapuzenmantel",
+  "flavor": "Tagsüber verkauft er Eintrittskarten.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "onDefeat": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "farbe",
+  "name": "Ein Schimmer ohne Namen",
+  "flavor": "Eine Farbe, für die es kein Wort gibt, und sie wird hungrig.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_d"
+   }
+  ]
+ },
+ {
+  "id": "rattending",
+  "name": "Das Rattending",
+  "flavor": "Klein, flink und mit einem viel zu menschlichen Gesicht.",
+  "trophy": 1,
+  "task": [
+   {
+    "any": [
+     "sym_c",
+     "sym_d"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "steinwaechter",
+  "name": "Der Steinwächter",
+  "flavor": "Eine Statue aus dem Foyer, die nachts ihren Sockel verlässt.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_a",
+    "n": 5
+   }
+  ]
+ },
+ {
+  "id": "brut-dagons",
+  "name": "Brut der Tiefe",
+  "flavor": "Nasse Hände greifen aus dem Abfluss.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ],
+  "boss": "dagon"
+ },
+ {
+  "id": "diener-des-tors",
+  "name": "Diener des Tors",
+  "flavor": "Ein Wesen aus Kugeln, das gleichzeitig hier und anderswo ist.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "any": [
+     "sym_b",
+     "sym_d"
+    ]
+   }
+  ],
+  "boss": "yog-sothoth"
+ }
+]
