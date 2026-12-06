@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "terms.schema.json",
+  "title": "terms.json – Begriffe für alle abstrakten IDs",
+  "type": "object",
+  "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 80 },
+  "required": [
+    "res_health", "res_sanity", "res_clue", "res_victory", "res_key", "res_doom",
+    "sym_a", "sym_b", "sym_c", "sym_d", "sym_e",
+    "character", "characters", "adventure", "adventures", "portal", "monster", "monsters", "boss", "bosses", "event",
+    "item_common", "item_rare", "spell", "ally",
+    "base", "base_heal", "base_search", "base_shop",
+    "clock", "midnight", "terror", "focus", "assist", "trophy", "trophies"
+  ]
+}

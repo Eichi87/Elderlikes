@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "monsters.schema.json",
+  "title": "monsters.json – Monster",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "name", "flavor", "trophy", "task"],
+    "properties": {
+      "id": { "$ref": "common.schema.json#/$defs/id" },
+      "name": { "$ref": "common.schema.json#/$defs/text" },
+      "flavor": { "$ref": "common.schema.json#/$defs/text" },
+      "trophy": { "type": "integer", "minimum": 0, "maximum": 4 },
+      "task": { "$ref": "common.schema.json#/$defs/conds" },
+      "lock": { "$ref": "common.schema.json#/$defs/dieId" },
+      "onDefeat": { "$ref": "common.schema.json#/$defs/effects" },
+      "boss": { "$ref": "common.schema.json#/$defs/id" }
+    }
+  }
+}

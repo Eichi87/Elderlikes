@@ -1,0 +1,283 @@
+// Paket-Validator: prüft Paketdateien gegen die JSON-Schemas in diesem Ordner
+// und führt zusätzliche Querverweis-Prüfungen durch. Läuft im Browser und in Node.
+// Unterstützt die Teilmenge von JSON Schema, die die Schemas hier verwenden.
+
+export const PACK_FILES = Object.freeze({
+  'pack.json': 'pack.schema.json',
+  'terms.json': 'terms.schema.json',
+  'dice.json': 'dice.schema.json',
+  'characters.json': 'characters.schema.json',
+  'adventures.json': 'adventures.schema.json',
+  'monsters.json': 'monsters.schema.json',
+  'bosses.json': 'bosses.schema.json',
+  'events.json': 'events.schema.json',
+  'items.json': 'items.schema.json',
+});
+export const SCHEMA_FILES = Object.freeze(['common.schema.json', ...new Set(Object.values(PACK_FILES))]);
+export const OPTIONAL_FILES = Object.freeze(['theme.css']);
+
+const typeOf = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : Number.isInteger(v) ? 'integer' : typeof v);
+
+function resolveRef(ref, schemas, current) {
+  const [file, pointer] = ref.split('#');
+  const root = file ? schemas[file] : current;
+  if (!root) throw new Error(`Schema nicht gefunden: ${ref}`);
+  let node = root;
+  for (const part of (pointer || '').split('/').filter(Boolean)) node = node[part];
+  if (!node) throw new Error(`Verweis nicht auflösbar: ${ref}`);
+  return { node, root };
+}
+
+function validateNode(value, schema, path, errors, schemas, root) {
+  if (schema.$ref) {
+    const { node, root: r } = resolveRef(schema.$ref, schemas, root);
+    return validateNode(value, node, path, errors, schemas, r);
+  }
+  const t = typeOf(value);
+  if (schema.const !== undefined && value !== schema.const) {
+    errors.push(`${path}: muss ${JSON.stringify(schema.const)} sein`);
+    return;
+  }
+  if (schema.enum && !schema.enum.includes(value)) {
+    errors.push(`${path}: unzulässiger Wert ${JSON.stringify(value)} (erlaubt: ${schema.enum.join(', ')})`);
+    return;
+  }
+  if (schema.type) {
+    const ok = schema.type === t || (schema.type === 'number' && (t === 'integer' || t === 'number'));
+    if (!ok) {
+      errors.push(`${path}: erwartet ${schema.type}, gefunden ${t}`);
+      return;
+    }
+  }
+  if (t === 'string') {
+    if (schema.minLength !== undefined && value.length < schema.minLength) errors.push(`${path}: Text zu kurz`);
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) errors.push(`${path}: Text zu lang (max. ${schema.maxLength})`);
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) errors.push(`${path}: Format ungültig (${schema.pattern})`);
+  }
+  if (t === 'integer' || t === 'number') {
+    if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${path}: kleiner als ${schema.minimum}`);
+    if (schema.maximum !== undefined && value > schema.maximum) errors.push(`${path}: größer als ${schema.maximum}`);
+  }
+  if (t === 'array') {
+    if (schema.minItems !== undefined && value.length < schema.minItems) errors.push(`${path}: mindestens ${schema.minItems} Einträge nötig`);
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) errors.push(`${path}: höchstens ${schema.maxItems} Einträge erlaubt`);
+    if (schema.uniqueItems && new Set(value.map((v) => JSON.stringify(v))).size !== value.length) errors.push(`${path}: Einträge doppelt`);
+    if (schema.items) value.forEach((v, i) => validateNode(v, schema.items, `${path}[${i}]`, errors, schemas, root));
+  }
+  if (t === 'object') {
+    const props = schema.properties || {};
+    for (const key of schema.required || []) if (!(key in value)) errors.push(`${path}: Feld "${key}" fehlt`);
+    for (const [key, v] of Object.entries(value)) {
+      if (props[key]) validateNode(v, props[key], `${path}.${key}`, errors, schemas, root);
+      else if (schema.additionalProperties === false) errors.push(`${path}: unbekanntes Feld "${key}"`);
+      else if (typeof schema.additionalProperties === 'object') validateNode(v, schema.additionalProperties, `${path}.${key}`, errors, schemas, root);
+    }
+  }
+}
+
+export function validateSchema(value, schemaFile, schemas, label = schemaFile) {
+  const errors = [];
+  validateNode(value, schemas[schemaFile], label, errors, schemas, schemas[schemaFile]);
+  return errors;
+}
+
+// ---------------------------------------------------------------- Querverweise
+
+function eachEffect(list, fn, where) {
+  (list || []).forEach((e, i) => fn(e, `${where}[${i}]`));
+}
+
+function checkConds(conds, where, errors) {
+  const counts = conds.filter((c) => c.sym === 'sym_a');
+  if (counts.length > 1) errors.push(`${where}: höchstens eine Zählbedingung (sym_a) pro Aufgabe`);
+  for (const [i, c] of conds.entries()) {
+    const kinds = ['sym', 'any', 'cost'].filter((k) => k in c);
+    if (kinds.length !== 1) errors.push(`${where}[${i}]: genau eines von sym, any, cost angeben`);
+    if (c.sym && c.sym !== 'sym_a' && c.n) errors.push(`${where}[${i}]: "n" nur bei sym_a`);
+    if (c.sym === 'sym_a' && !c.n) errors.push(`${where}[${i}]: sym_a braucht "n"`);
+    if (c.cost && c.cost !== 'clock' && !c.n) errors.push(`${where}[${i}]: Kosten brauchen "n"`);
+  }
+  if (!conds.some((c) => !c.cost)) errors.push(`${where}: mindestens eine Würfelbedingung nötig`);
+}
+
+const EFFECT_NEEDS = {
+  gain: ['res', 'amount'],
+  lose: ['res', 'amount'],
+  loseMax: ['res', 'amount'],
+  healFull: ['res'],
+  drawItem: ['deck'],
+  addDie: ['die'],
+  discardDice: ['sym'],
+};
+
+function checkEffect(e, where, errors, ctx) {
+  for (const f of EFFECT_NEEDS[e.type] || []) if (!(f in e)) errors.push(`${where}: Effekt "${e.type}" braucht "${f}"`);
+  if (e.die && !ctx.dice[e.die]) errors.push(`${where}: unbekannter Würfel "${e.die}"`);
+  if (e.type === 'gain' && ['choice', 'res_victory'].includes(e.res)) errors.push(`${where}: "gain" mit ${e.res} nicht erlaubt`);
+  if (e.type === 'loseMax' && !['res_health', 'res_sanity', 'choice'].includes(e.res)) errors.push(`${where}: "loseMax" nur für Ausdauer/Seele`);
+}
+
+/**
+ * Prüft ein vollständig geladenes Paket. Rückgabe: { errors, counts }.
+ * `data` enthält die geparsten Dateien unter ihren Dateinamen.
+ */
+export function validatePackData(data, schemas, { packFormat } = {}) {
+  const errors = [];
+  for (const [file, schemaFile] of Object.entries(PACK_FILES)) {
+    if (data[file] === undefined) {
+      errors.push(`${file}: Datei fehlt`);
+      continue;
+    }
+    errors.push(...validateSchema(data[file], schemaFile, schemas, file));
+  }
+  if (errors.length) return { errors, counts: {} };
+
+  const meta = data['pack.json'];
+  if (packFormat !== undefined && meta.packFormat !== packFormat) {
+    errors.push(`pack.json: Paketformat ${meta.packFormat} wird nicht unterstützt (erwartet ${packFormat})`);
+  }
+  const dice = data['dice.json'].dice;
+  const ctx = { dice };
+  const terms = data['terms.json'];
+  if (!Object.values(dice).some((d) => d.role === 'standard')) errors.push('dice.json: mindestens ein Würfel mit role "standard" nötig');
+  for (const [id, d] of Object.entries(dice)) {
+    if (!/^die_[a-z0-9_]+$/.test(id)) errors.push(`dice.json: ungültige Würfel-ID "${id}"`);
+    if (!terms[id]) errors.push(`terms.json: Begriff für Würfel "${id}" fehlt`);
+    d.faces.forEach((f, i) => {
+      if (f.sym === 'sym_a' && !f.value) errors.push(`dice.json: ${id}.faces[${i}] braucht "value"`);
+      if (f.sym !== 'sym_a' && f.value) errors.push(`dice.json: ${id}.faces[${i}] "value" nur bei sym_a`);
+    });
+  }
+
+  const ids = {};
+  for (const file of ['characters.json', 'adventures.json', 'monsters.json', 'bosses.json', 'events.json', 'items.json']) {
+    const seen = new Set();
+    for (const x of data[file]) {
+      if (seen.has(x.id)) errors.push(`${file}: ID "${x.id}" doppelt`);
+      seen.add(x.id);
+    }
+    ids[file] = seen;
+  }
+
+  const bonusDice = new Set(Object.entries(dice).filter(([, d]) => d.role === 'bonus').map(([id]) => id));
+  for (const c of data['characters.json']) {
+    const w = `characters.json:${c.id}`;
+    for (const [i, st] of c.start.entries()) {
+      if (!st.deck && !st.res) errors.push(`${w}.start[${i}]: "deck" oder "res" angeben`);
+    }
+    const a = c.ability;
+    if (['rerollDice', 'healStart', 'extraDie'].includes(a.type) && a.per !== 'day') errors.push(`${w}: Fähigkeit "${a.type}" braucht per "day"`);
+    if (['freeReroll', 'changeFace'].includes(a.type) && !a.per) errors.push(`${w}: Fähigkeit "${a.type}" braucht "per"`);
+    if (a.type === 'changeFace' && (!a.from || !a.to)) errors.push(`${w}: changeFace braucht "from" und "to"`);
+    if (a.type === 'healStart' && !a.res) errors.push(`${w}: healStart braucht "res"`);
+    if (a.type === 'extraDie' && !bonusDice.has(a.die)) errors.push(`${w}: extraDie braucht einen Bonuswürfel`);
+  }
+
+  const adventures = data['adventures.json'];
+  if (adventures.filter((a) => !a.portal).length < 6) errors.push('adventures.json: mindestens 6 normale Abenteuer nötig');
+  for (const a of adventures) {
+    const w = `adventures.json:${a.id}`;
+    a.tasks.forEach((t, i) => checkConds(t.conds, `${w}.tasks[${i}]`, errors));
+    (a.monsterSlots || []).forEach((m, i) => {
+      if (m.type !== 'extra' && (m.task === undefined || m.task >= a.tasks.length)) errors.push(`${w}.monsterSlots[${i}]: gültiges "task" nötig`);
+      if (m.type === 'partial') {
+        const n = m.task !== undefined && a.tasks[m.task] ? a.tasks[m.task].conds.length : 0;
+        if (!m.covers || m.covers.some((c) => c >= n)) errors.push(`${w}.monsterSlots[${i}]: "covers" ungültig`);
+        else if (m.covers.length >= n) errors.push(`${w}.monsterSlots[${i}]: "partial" muss Bedingungen übrig lassen`);
+      }
+      if (m.type !== 'partial' && m.covers) errors.push(`${w}.monsterSlots[${i}]: "covers" nur bei partial`);
+    });
+    if (a.lock && !dice[a.lock]) errors.push(`${w}: unbekannter Würfel "${a.lock}"`);
+    for (const k of ['reward', 'penalty', 'terror', 'midnight']) eachEffect(a[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+  }
+  for (const m of data['monsters.json']) {
+    const w = `monsters.json:${m.id}`;
+    checkConds(m.task, `${w}.task`, errors);
+    if (m.boss && !ids['bosses.json'].has(m.boss)) errors.push(`${w}: unbekannter Erzfeind "${m.boss}"`);
+    if (m.lock && !dice[m.lock]) errors.push(`${w}: unbekannter Würfel "${m.lock}"`);
+    eachEffect(m.onDefeat, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.onDefeat`);
+  }
+  for (const b of data['bosses.json']) {
+    const w = `bosses.json:${b.id}`;
+    checkConds(b.fight, `${w}.fight`, errors);
+    if (b.fight.some((c) => c.cost)) errors.push(`${w}.fight: keine Kosten im Endkampf`);
+    if (b.monsterSpaces.some((x) => x > b.doom)) errors.push(`${w}: Monsterfeld außerhalb der Leiste`);
+    for (const k of ['setup', 'attack']) eachEffect(b[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+  }
+  for (const ev of data['events.json']) {
+    const w = `events.json:${ev.id}`;
+    if (ev.lock && !dice[ev.lock]) errors.push(`${w}: unbekannter Würfel "${ev.lock}"`);
+    for (const k of ['immediate', 'nextMidnight', 'terror']) eachEffect(ev[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+  }
+  for (const it of data['items.json']) {
+    const w = `items.json:${it.id}`;
+    if (!it.use && !it.passive) errors.push(`${w}: "use" oder "passive" nötig`);
+    if (it.use) {
+      const u = it.use;
+      if (u.type === 'addDie' && !bonusDice.has(u.die)) errors.push(`${w}: addDie braucht einen Bonuswürfel`);
+      if (['heal', 'healFull'].includes(u.type) && !u.res) errors.push(`${w}: "${u.type}" braucht "res"`);
+      if (u.type === 'heal' && !u.amount) errors.push(`${w}: heal braucht "amount"`);
+      if (u.type === 'changeFace' && !u.to) errors.push(`${w}: changeFace braucht "to"`);
+      if (u.type === 'hold' && it.deck !== 'spell') errors.push(`${w}: "hold" nur für Zauber`);
+    }
+    if (it.perDay && it.deck !== 'ally') errors.push(`${w}: "perDay" nur für Verbündete`);
+    eachEffect(it.cost, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.cost`);
+  }
+
+  const counts = {
+    characters: data['characters.json'].length,
+    adventures: adventures.filter((a) => !a.portal).length,
+    portals: adventures.filter((a) => a.portal).length,
+    monsters: data['monsters.json'].length,
+    bosses: data['bosses.json'].length,
+    events: data['events.json'].length,
+    items: data['items.json'].length,
+    item_common: data['items.json'].filter((i) => i.deck === 'item_common').length,
+    item_rare: data['items.json'].filter((i) => i.deck === 'item_rare').length,
+    spell: data['items.json'].filter((i) => i.deck === 'spell').length,
+    ally: data['items.json'].filter((i) => i.deck === 'ally').length,
+  };
+  return { errors, counts };
+}
+
+/** Wandelt geprüfte Paketdaten in das Objekt um, das die Engine erwartet. */
+export function toPack(data, theme = '') {
+  return {
+    meta: data['pack.json'],
+    terms: data['terms.json'],
+    dice: data['dice.json'],
+    characters: data['characters.json'],
+    adventures: data['adventures.json'],
+    monsters: data['monsters.json'],
+    bosses: data['bosses.json'],
+    events: data['events.json'],
+    items: data['items.json'],
+    theme,
+  };
+}
+
+/**
+ * Lädt und prüft ein Paket über eine Lesefunktion (Pfad → Text oder null).
+ * Rückgabe: { pack|null, errors, counts }.
+ */
+export async function loadPack(readText, schemas, opts = {}) {
+  const data = {};
+  const errors = [];
+  for (const file of Object.keys(PACK_FILES)) {
+    const text = await readText(file);
+    if (text === null || text === undefined) {
+      errors.push(`${file}: Datei fehlt`);
+      continue;
+    }
+    try {
+      data[file] = JSON.parse(text);
+    } catch (e) {
+      errors.push(`${file}: kein gültiges JSON (${e.message})`);
+    }
+  }
+  if (errors.length) return { pack: null, errors, counts: {} };
+  const res = validatePackData(data, schemas, opts);
+  if (res.errors.length) return { pack: null, ...res };
+  const theme = (await readText('theme.css')) || '';
+  return { pack: toPack(data, theme), ...res };
+}

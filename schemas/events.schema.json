@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "events.schema.json",
+  "title": "events.json – Ereignisse zu Mitternacht",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "name", "flavor"],
+    "properties": {
+      "id": { "$ref": "common.schema.json#/$defs/id" },
+      "name": { "$ref": "common.schema.json#/$defs/text" },
+      "flavor": { "$ref": "common.schema.json#/$defs/text" },
+      "immediate": { "$ref": "common.schema.json#/$defs/effects" },
+      "nextMidnight": { "$ref": "common.schema.json#/$defs/effects" },
+      "terror": { "$ref": "common.schema.json#/$defs/effects" },
+      "lock": { "$ref": "common.schema.json#/$defs/dieId" },
+      "persistent": { "type": "boolean" },
+      "rules": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "noFocus": { "const": true },
+          "noAssist": { "const": true },
+          "shopClosed": { "const": true },
+          "noFreeHeal": { "const": true },
+          "noClues": { "const": true }
+        }
+      }
+    }
+  }
+}

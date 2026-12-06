@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pack.schema.json",
+  "title": "pack.json – Kopfdaten eines Pakets",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "version", "packFormat", "language"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "description": { "$ref": "common.schema.json#/$defs/text" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "packFormat": { "type": "integer", "minimum": 1 },
+    "minEngine": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "language": { "type": "string", "pattern": "^[a-z]{2}$" },
+    "author": { "type": "string" },
+    "license": { "type": "string" }
+  }
+}

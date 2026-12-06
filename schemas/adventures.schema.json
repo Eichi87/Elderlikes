@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adventures.schema.json",
+  "title": "adventures.json – Abenteuer und Portal-Abenteuer",
+  "type": "array",
+  "minItems": 6,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "name", "flavor", "trophy", "tasks", "reward", "penalty"],
+    "properties": {
+      "id": { "$ref": "common.schema.json#/$defs/id" },
+      "name": { "$ref": "common.schema.json#/$defs/text" },
+      "flavor": { "$ref": "common.schema.json#/$defs/text" },
+      "trophy": { "type": "integer", "minimum": 0, "maximum": 6 },
+      "portal": { "type": "boolean" },
+      "ordered": { "type": "boolean" },
+      "tasks": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["conds"],
+          "properties": { "conds": { "$ref": "common.schema.json#/$defs/conds" } }
+        }
+      },
+      "monsterSlots": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["extra", "replace", "partial"] },
+            "task": { "type": "integer", "minimum": 0 },
+            "covers": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 1 }
+          }
+        }
+      },
+      "reward": { "$ref": "common.schema.json#/$defs/effects" },
+      "penalty": { "$ref": "common.schema.json#/$defs/effects" },
+      "terror": { "$ref": "common.schema.json#/$defs/effects" },
+      "midnight": { "$ref": "common.schema.json#/$defs/effects" },
+      "lock": { "$ref": "common.schema.json#/$defs/dieId" }
+    }
+  }
+}

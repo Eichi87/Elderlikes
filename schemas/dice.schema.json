@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dice.schema.json",
+  "title": "dice.json – Würfeltypen, Seiten und Symbol-Icons",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["symbols", "dice"],
+  "properties": {
+    "symbols": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sym_a", "sym_b", "sym_c", "sym_d", "sym_e"],
+      "properties": {
+        "sym_a": { "$ref": "#/$defs/symbolDef" },
+        "sym_b": { "$ref": "#/$defs/symbolDef" },
+        "sym_c": { "$ref": "#/$defs/symbolDef" },
+        "sym_d": { "$ref": "#/$defs/symbolDef" },
+        "sym_e": { "$ref": "#/$defs/symbolDef" }
+      }
+    },
+    "dice": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/die" }
+    }
+  },
+  "$defs": {
+    "symbolDef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["svg"],
+      "properties": {
+        "svg": { "type": "string", "pattern": "^<svg[\\s\\S]*</svg>$", "maxLength": 4000 }
+      }
+    },
+    "die": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "count", "color", "faces"],
+      "properties": {
+        "role": { "enum": ["standard", "bonus"] },
+        "count": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "faces": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sym"],
+            "properties": {
+              "sym": { "$ref": "common.schema.json#/$defs/symbol" },
+              "value": { "type": "integer", "minimum": 1, "maximum": 4 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

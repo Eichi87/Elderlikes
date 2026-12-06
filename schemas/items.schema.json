@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "items.schema.json",
+  "title": "items.json – Gegenstände, Zauber und Verbündete",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "deck", "name", "flavor"],
+    "properties": {
+      "id": { "$ref": "common.schema.json#/$defs/id" },
+      "deck": { "$ref": "common.schema.json#/$defs/deck" },
+      "name": { "$ref": "common.schema.json#/$defs/text" },
+      "flavor": { "$ref": "common.schema.json#/$defs/text" },
+      "perDay": { "type": "boolean" },
+      "use": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type"],
+        "properties": {
+          "type": { "enum": ["addDie", "heal", "healFull", "gainClues", "changeFace", "freeReroll", "defeatMonster", "hold", "removeDoom"] },
+          "die": { "$ref": "common.schema.json#/$defs/dieId" },
+          "res": { "enum": ["res_health", "res_sanity", "both"] },
+          "amount": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "to": { "$ref": "common.schema.json#/$defs/symbol" },
+          "value": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "slots": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "target": { "enum": ["self", "any"] }
+        }
+      },
+      "cost": { "$ref": "common.schema.json#/$defs/effects" },
+      "passive": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "res", "amount"],
+        "properties": {
+          "type": { "const": "maxBonus" },
+          "res": { "$ref": "common.schema.json#/$defs/playerRes" },
+          "amount": { "type": "integer", "minimum": 1, "maximum": 2 }
+        }
+      }
+    }
+  }
+}
