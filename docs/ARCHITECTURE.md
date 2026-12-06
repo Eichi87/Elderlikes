@@ -12,6 +12,7 @@ Paketdaten (JSON/CSS) ──► Validator (schemas/) ──► Engine (engine/) 
 - **Validator** (`schemas/validator.js`): prüft Pakete gegen die JSON-Schemas und auf Querverweise; läuft im Browser und in Node.
 - **UI** (`ui/`): rendert aus Zustand + Paket. Spieltexte kommen aus `terms.json` und den Karten, Menütexte aus `ui/i18n/de.json`. Speicherung in IndexedDB (`ui/db.js`), ZIP-Import ohne Fremdbibliothek (`ui/zip.js`, nutzt `DecompressionStream`).
 - **Rückmeldungen** (`ui/fx.js`, `ui/sound.js`): `fx.js` vergleicht den Zustand vor und nach einer Aktion (Wertänderungen, neu gelöste Aufgaben, neue Verlaufseinträge) und wählt daraus Animationen und Klänge. `sound.js` erzeugt alle Klänge mit der Web Audio API und lädt optionale Paket-Klänge aus `sounds.json`. Die Engine weiß davon nichts.
+- **Atmosphäre** (`ui/visuals.js`, `ui/music.js`, `ui/svg.js`): `visuals.js` lädt Bilder und Schriften aus `visuals.json` als Blob-URLs und liefert Bausteine für Kartenbilder und Ressourcen-Symbole; `music.js` spielt je Szene (Vorbereitung, Partie, Endkampf, Sieg, Niederlage) ein Stück aus `sounds.json` → `music`; `svg.js` bereinigt SVG-Text aus Paketen. Welche Dateien ein Paket mitbringt, bestimmt `assetList()` im Validator (gemeinsam für App, Import und Werkzeuge).
 - **PWA:** `manifest.json`, `sw.js` (versionierter Cache, offline-first), Icons unter `icons/`.
 
 ## Vereinfachungen gegenüber dem Regeltext (V1)

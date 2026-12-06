@@ -14,10 +14,31 @@ Ein Paket ist ein Ordner (oder eine ZIP-Datei mit derselben Struktur) mit reinen
   events.json      Ereignisse (zu Mitternacht)
   items.json       Gegenstände, Artefakte, Zauber, Verbündete
   theme.css        nur CSS-Variablen (optional)
-  sounds.json      eigene Klänge (optional, ab App 0.2.0)
-  sounds/          Audiodateien, auf die sounds.json verweist (optional)
-  images/          eigene oder freie Bilder (optional, noch ungenutzt)
+  sounds.json      eigene Klänge (ab App 0.2.0) und Musik (ab 0.3.0), optional
+  sounds/, music/  Audiodateien, auf die sounds.json verweist (optional)
+  visuals.json     Bilder, Symbole, Schriften (optional, ab App 0.3.0)
+  images/          Bilddateien, auf die visuals.json verweist (optional)
+  fonts/           Schriftdateien, auf die visuals.json verweist (optional)
 ```
+
+## Atmosphäre im Überblick
+
+| Was | Wo | Hinweis |
+|---|---|---|
+| Farben, Schriftfamilien | `theme.css` | nur CSS-Variablen, siehe unten |
+| Würfelsymbole | `dice.json` → `symbols` | SVG-Text, Farbe über `currentColor` |
+| Ressourcen- und Uhrsymbole | `visuals.json` → `icons` | SVG-Text oder Bilddatei |
+| Titelbild, Hintergrund, Kartenbilder | `visuals.json` | Dateien unter `images/` |
+| Eigene Schriften | `visuals.json` → `fonts` | Dateien unter `fonts/` |
+| Klänge | `sounds.json` → `cues` | Dateien unter `sounds/` |
+| Hintergrundmusik | `sounds.json` → `music` | Dateien unter `music/` oder `sounds/` |
+| Begriffe | `terms.json` | Pflicht |
+
+Alles außer `terms.json` und `dice.json` ist optional. Fehlt etwas, gilt das Aussehen bzw. der Klang der App.
+
+## Farben (`theme.css`, optional)
+
+Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--text`, `--text-dim`, `--accent`, `--danger`, `--good`, `--font-head`, `--font-body`, `--font-flavor` (Stimmungstexte, Standard: wie `--font-head`), `--radius`. Externe Adressen (`url(https://…)`) sind nicht vorgesehen; Bilder und Schriften kommen über `visuals.json`.
 
 ## Abstrakte IDs
 
@@ -91,6 +112,64 @@ Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kan
 - Eine Datei, die sich nicht laden lässt, fällt auf den eingebauten Klang zurück. Beim ZIP-Import werden nur Dateien übernommen, auf die `sounds.json` verweist (max. 2 MB je Datei). `validate-pack` und der Import melden fehlende Dateien.
 - Nur eigene oder frei lizenzierte Klänge verwenden und die Lizenz im Paket angeben.
 
+## Musik (`sounds.json` → `music`, optional, ab App 0.3.0)
+
+```json
+{
+  "music": {
+    "volume": 0.5,
+    "tracks": {
+      "setup":   { "file": "music/vorspiel.mp3" },
+      "game":    { "file": "music/schleife.mp3" },
+      "boss":    { "file": "music/endkampf.mp3", "volume": 0.8 },
+      "victory": { "file": "music/sieg.mp3" },
+      "defeat":  { "file": "music/niederlage.mp3", "loop": false }
+    }
+  }
+}
+```
+
+- Szenen: `setup` (Spielvorbereitung), `game` (Partie), `boss` (Erzfeind erwacht, Endkampf), `victory`, `defeat`. Alle optional. Fehlt `boss`, läuft `game` weiter; ohne passendes Stück ist es still.
+- `loop` (Standard: `true`, bei `victory`/`defeat` `false`), `volume` je Stück und für die ganze Musik.
+- Formate wie bei Klängen; für Android und iOS ist `mp3` am sichersten. Höchstens 8 MB je Stück. Musik wird überblendet und pausiert im Hintergrund. Spielerinnen und Spieler können Musik separat vom Ton ausschalten.
+
+## Bilder, Symbole und Schriften (`visuals.json`, optional, ab App 0.3.0)
+
+```json
+{
+  "cover": "images/titel.webp",
+  "background": "images/hintergrund.webp",
+  "backgroundOpacity": 0.25,
+  "cards": {
+    "<figur-id>": "images/figuren/heldin.webp",
+    "<abenteuer-id>": "images/orte/keller.webp"
+  },
+  "icons": {
+    "res_health": { "svg": "<svg …>…</svg>" },
+    "res_doom":   { "file": "images/symbole/verhaengnis.png" }
+  },
+  "fonts": { "head": "fonts/titel.woff2", "body": "fonts/text.woff2" }
+}
+```
+
+- `cover`: Titelbild in der Spielvorbereitung. `background`: Bild hinter der ganzen Oberfläche, `backgroundOpacity` 0 bis 1 (Standard 0,22).
+- `cards`: Bild je Karten-ID aus `characters`, `adventures`, `monsters`, `bosses`, `events`, `items`. Unbekannte IDs meldet der Validator. Die App zeigt sie als Porträt (Figuren), Kopfbild (Abenteuer), Rundbild (Monster, Gegenstände, Figurenleiste) und Breitbild (Erzfeind, Ereignis, Endbildschirm).
+- `icons`: Symbole für `res_health`, `res_sanity`, `res_clue`, `res_victory`, `res_key`, `res_doom` und `clock`, je genau eines von `svg` (wie in `dice.json`, `currentColor` übernimmt die Textfarbe) oder `file`.
+- `fonts`: `head` für Überschriften, `body` für Text (`woff2`, `woff`, `ttf`, `otf`). Sie werden vor die Schriftliste aus `theme.css` gesetzt.
+- Bildformate: `webp`, `png`, `jpg`, `svg`, `avif`, `gif`; höchstens 2 MB je Bild, Schriften 1 MB.
+- SVG aus Paketen wird bereinigt: keine Skripte, Ereignis-Attribute oder externen Verweise.
+
+## Größen beim Import
+
+| Art | je Datei |
+|---|---|
+| Klang | 2 MB |
+| Musik | 8 MB |
+| Bild | 2 MB |
+| Schrift | 1 MB |
+
+Alle Dateien eines Pakets zusammen höchstens 40 MB. Beim ZIP-Import werden nur Dateien übernommen, auf die `sounds.json` oder `visuals.json` verweisen. Nur eigene oder frei lizenzierte Bilder, Klänge, Musik und Schriften verwenden und die Lizenz im Paket angeben.
+
 ## Prüfen und Bauen
 
 ```sh
@@ -98,4 +177,6 @@ node tools/validate-pack.mjs packs/<id>
 node tools/build-pack.mjs packs/<id> dist
 ```
 
-Kompatibilität: `packFormat` muss zur Engine passen (derzeit 1), siehe [VERSIONING.md](VERSIONING.md).
+`build-pack` übernimmt die Pflicht- und optionalen JSON-Dateien, `theme.css` sowie die Ordner `images/`, `sounds/`, `music/` und `fonts/`.
+
+Kompatibilität: `packFormat` muss zur Engine passen (derzeit 1), siehe [VERSIONING.md](VERSIONING.md). Nutzt ein Paket `visuals.json` oder Musik, sollte `minEngine` mindestens `0.3.0` sein; ältere Apps lehnen `music` in `sounds.json` ab.

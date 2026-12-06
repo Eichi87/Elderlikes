@@ -1,6 +1,6 @@
 // Service Worker: vollständiger Offline-Betrieb mit versioniertem Cache.
 // CACHE_VERSION muss zur App-Version passen (tools/check-version.mjs prüft das).
-const CACHE_VERSION = 'elderlikes-0.2.0';
+const CACHE_VERSION = 'elderlikes-0.3.0';
 
 const APP_FILES = [
   './',
@@ -18,6 +18,9 @@ const APP_FILES = [
   'ui/zip.js',
   'ui/sound.js',
   'ui/fx.js',
+  'ui/music.js',
+  'ui/visuals.js',
+  'ui/svg.js',
   'ui/i18n/de.json',
   'engine/index.js',
   'engine/version.js',
@@ -37,6 +40,7 @@ const APP_FILES = [
   'schemas/events.schema.json',
   'schemas/items.schema.json',
   'schemas/sounds.schema.json',
+  'schemas/visuals.schema.json',
   'packs/index.json',
 ];
 
@@ -44,19 +48,33 @@ const PACK_FILES = ['pack.json', 'terms.json', 'dice.json', 'characters.json', '
 const BUILTIN_PACKS = ['arkham', 'sample-fantasy'];
 const PRECACHE = [...APP_FILES, ...BUILTIN_PACKS.flatMap((id) => PACK_FILES.map((f) => `packs/${id}/${f}`))];
 
-// Optionale Paketdateien: sounds.json und die darin genannten Audiodateien.
+// Optionale Paketdateien: sounds.json, visuals.json und die darin genannten Dateien
+// (gleiche Logik wie assetList in schemas/validator.js).
+function optionalAssets(name, def) {
+  const files = [];
+  if (name === 'sounds.json') {
+    for (const c of Object.values(def.cues || {})) if (c && c.file) files.push(c.file);
+    for (const t of Object.values((def.music && def.music.tracks) || {})) if (t && t.file) files.push(t.file);
+  } else {
+    files.push(def.cover, def.background, ...Object.values(def.cards || {}), ...Object.values(def.fonts || {}));
+    for (const i of Object.values(def.icons || {})) if (i && i.file) files.push(i.file);
+  }
+  return files.filter(Boolean);
+}
+
 async function precacheOptional(cache) {
   for (const id of BUILTIN_PACKS) {
-    const url = `packs/${id}/sounds.json`;
-    try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      await cache.put(url, res.clone());
-      const def = await res.json();
-      const files = [...new Set(Object.values(def.cues || {}).filter((c) => c && c.file).map((c) => `packs/${id}/${c.file}`))];
-      await cache.addAll(files);
-    } catch (e) {
-      console.warn('Optionale Paketdatei nicht gecacht:', url, e);
+    for (const name of ['sounds.json', 'visuals.json']) {
+      const url = `packs/${id}/${name}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        await cache.put(url, res.clone());
+        const def = await res.json();
+        await cache.addAll([...new Set(optionalAssets(name, def))].map((f) => `packs/${id}/${f}`));
+      } catch (e) {
+        console.warn('Optionale Paketdatei nicht gecacht:', url, e);
+      }
     }
   }
 }

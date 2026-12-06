@@ -14,7 +14,7 @@ export const PACK_FILES = Object.freeze({
   'items.json': 'items.schema.json',
 });
 // Optionale JSON-Dateien mit eigenem Schema.
-export const OPTIONAL_JSON = Object.freeze({ 'sounds.json': 'sounds.schema.json' });
+export const OPTIONAL_JSON = Object.freeze({ 'sounds.json': 'sounds.schema.json', 'visuals.json': 'visuals.schema.json' });
 export const SCHEMA_FILES = Object.freeze(['common.schema.json', ...new Set([...Object.values(PACK_FILES), ...Object.values(OPTIONAL_JSON)])]);
 export const OPTIONAL_FILES = Object.freeze(['theme.css', ...Object.keys(OPTIONAL_JSON)]);
 
@@ -92,9 +92,59 @@ function checkSounds(def, errors) {
   }
 }
 
-/** Alle Audiodateien, auf die sounds.json verweist. */
+/** Alle Audiodateien, auf die sounds.json verweist (Klänge und Musik). */
 export function soundFiles(def) {
-  return [...new Set(Object.values((def && def.cues) || {}).filter((c) => c && c.file).map((c) => c.file))];
+  return assetList({ sounds: def }).map((a) => a.path);
+}
+
+/** Höchstgröße je Art von Paketdatei in Bytes. */
+export const ASSET_LIMITS = Object.freeze({
+  sound: 2 * 1024 * 1024,
+  music: 8 * 1024 * 1024,
+  image: 2 * 1024 * 1024,
+  font: 1024 * 1024,
+});
+/** Höchstgröße aller Paketdateien zusammen. */
+export const ASSET_TOTAL_LIMIT = 40 * 1024 * 1024;
+
+/**
+ * Alle Binärdateien, auf die ein Paket verweist: [{ path, kind }], kind ∈ sound, music, image, font.
+ * `pack` braucht nur die Felder sounds und visuals (Inhalt von sounds.json und visuals.json).
+ */
+export function assetList(pack) {
+  const out = new Map();
+  const add = (path, kind) => path && !out.has(path) && out.set(path, kind);
+  const snd = pack && pack.sounds;
+  for (const c of Object.values((snd && snd.cues) || {})) add(c && c.file, 'sound');
+  for (const tr of Object.values((snd && snd.music && snd.music.tracks) || {})) add(tr && tr.file, 'music');
+  const vis = pack && pack.visuals;
+  if (vis) {
+    add(vis.cover, 'image');
+    add(vis.background, 'image');
+    for (const f of Object.values(vis.cards || {})) add(f, 'image');
+    for (const ic of Object.values(vis.icons || {})) add(ic && ic.file, 'image');
+    for (const f of Object.values(vis.fonts || {})) add(f, 'font');
+  }
+  return [...out].map(([path, kind]) => ({ path, kind }));
+}
+
+function checkVisuals(def, ids, errors) {
+  const known = new Set(Object.values(ids).flatMap((s) => [...s]));
+  for (const id of Object.keys(def.cards || {})) {
+    if (!known.has(id)) errors.push(`visuals.json.cards: unbekannte Karte "${id}"`);
+  }
+  for (const [k, ic] of Object.entries(def.icons || {})) {
+    const kinds = ['svg', 'file'].filter((x) => x in ic);
+    if (kinds.length !== 1) errors.push(`visuals.json.icons.${k}: genau eines von svg, file angeben`);
+  }
+}
+
+/** Vergleicht zwei SemVer-Angaben "a.b.c". Ergebnis < 0, 0 oder > 0. */
+export function compareVersions(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
 }
 
 function eachEffect(list, fn, where) {
@@ -135,7 +185,7 @@ function checkEffect(e, where, errors, ctx) {
  * Prüft ein vollständig geladenes Paket. Rückgabe: { errors, counts }.
  * `data` enthält die geparsten Dateien unter ihren Dateinamen.
  */
-export function validatePackData(data, schemas, { packFormat } = {}) {
+export function validatePackData(data, schemas, { packFormat, engineVersion } = {}) {
   const errors = [];
   for (const [file, schemaFile] of Object.entries(PACK_FILES)) {
     if (data[file] === undefined) {
@@ -153,6 +203,9 @@ export function validatePackData(data, schemas, { packFormat } = {}) {
   const meta = data['pack.json'];
   if (packFormat !== undefined && meta.packFormat !== packFormat) {
     errors.push(`pack.json: Paketformat ${meta.packFormat} wird nicht unterstützt (erwartet ${packFormat})`);
+  }
+  if (engineVersion && meta.minEngine && compareVersions(meta.minEngine, engineVersion) > 0) {
+    errors.push(`pack.json: Paket braucht App-Version ${meta.minEngine} oder neuer (installiert: ${engineVersion})`);
   }
   const dice = data['dice.json'].dice;
   const ctx = { dice };
@@ -176,6 +229,7 @@ export function validatePackData(data, schemas, { packFormat } = {}) {
     }
     ids[file] = seen;
   }
+  if (data['visuals.json']) checkVisuals(data['visuals.json'], ids, errors);
 
   const bonusDice = new Set(Object.entries(dice).filter(([, d]) => d.role === 'bonus').map(([id]) => id));
   for (const c of data['characters.json']) {
@@ -260,7 +314,7 @@ export function validatePackData(data, schemas, { packFormat } = {}) {
 
 /** Wandelt geprüfte Paketdaten in das Objekt um, das die Engine erwartet. */
 export function toPack(data, theme = '') {
-  // sounds.json ist optional; ohne Datei gelten die eingebauten Klänge.
+  // sounds.json und visuals.json sind optional; ohne sie gelten Klänge und Aussehen der App.
   return {
     meta: data['pack.json'],
     terms: data['terms.json'],
@@ -272,6 +326,7 @@ export function toPack(data, theme = '') {
     events: data['events.json'],
     items: data['items.json'],
     sounds: data['sounds.json'] || null,
+    visuals: data['visuals.json'] || null,
     theme,
   };
 }

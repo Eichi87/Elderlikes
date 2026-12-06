@@ -3,6 +3,9 @@ import * as E from '../engine/index.js';
 import { db } from './db.js';
 import { listAllPacks, loadAnyPack, importZip, readPackAsset } from './packs.js';
 import * as sound from './sound.js';
+import * as music from './music.js';
+import * as visuals from './visuals.js';
+import { artHtml, coverHtml, iconHtml } from './visuals.js';
 import { diffState, newlySolved, cuesFor, burstFor, shakeFor, animateRolls } from './fx.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, itemUseText } from './text.js';
 
@@ -47,6 +50,7 @@ const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 function render() {
   const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame }[ui.screen];
   app.innerHTML = fn();
+  music.setScene(musicScene());
   const rolled = ui.rolled.size > 0;
   ui.rolled = new Set();
   ui.flash = new Set();
@@ -55,6 +59,15 @@ function render() {
   ui.burst = null;
   ui.shake = false;
   if (rolled) animateRolls(app, randomFaceHtml);
+}
+
+/** Musik-Szene passend zum Bildschirm und zur Spiellage. */
+function musicScene() {
+  if (ui.screen === 'setup') return 'setup';
+  if (ui.screen !== 'game' || !ui.state) return null;
+  const s = ui.state;
+  if (s.result) return s.result === 'won' ? 'victory' : 'defeat';
+  return s.boss.awake ? 'boss' : 'game';
 }
 
 /** Zufällige Seite eines Würfels (nur für die Wurfanimation). */
@@ -72,6 +85,13 @@ function deltaHtml(d) {
 function soundToggleHtml(cls = 'icon') {
   const on = sound.isEnabled();
   return `<button class="${cls} sound-toggle" data-act="toggleSound" aria-pressed="${on}" aria-label="${t(on ? 'sound.turnOff' : 'sound.turnOn')}" title="${t(on ? 'sound.turnOff' : 'sound.turnOn')}">${on ? '🔊' : '🔇'}${cls === 'icon' ? '' : ` ${t(on ? 'sound.on' : 'sound.off')}`}</button>`;
+}
+
+function musicToggleHtml(cls = 'icon') {
+  if (!music.hasMusic()) return '';
+  const on = music.isEnabled();
+  const label = t(on ? 'music.turnOff' : 'music.turnOn');
+  return `<button class="${cls} music-toggle ${on ? '' : 'off'}" data-act="toggleMusic" aria-pressed="${on}" aria-label="${label}" title="${label}">♫${cls === 'icon' ? '' : ` ${t(on ? 'music.on' : 'music.off')}`}</button>`;
 }
 
 function applyTheme(css) {
@@ -154,7 +174,11 @@ async function usePack(entry) {
   ui.packEntry = entry;
   setPack(res.pack);
   applyTheme(res.pack.theme);
-  sound.configure(res.pack.sounds, (path) => readPackAsset(entry, path)).catch((e) => console.warn(e));
+  const read = (path) => readPackAsset(entry, path);
+  sound.configure(res.pack.sounds, read).catch((e) => console.warn(e));
+  // Bilder vor der ersten Darstellung laden (lokal, schnell); Musik im Hintergrund.
+  await visuals.configure(res.pack.visuals, read).catch((e) => console.warn(e));
+  music.configure(res.pack.sounds, read).then(() => render()).catch((e) => console.warn(e));
   return res.pack;
 }
 
@@ -170,7 +194,7 @@ function renderSetup() {
     const opts = [`<option value="">${t('setup.random')}</option>`, ...p.characters.map((c) => `<option value="${esc(c.id)}" ${s.chars[i] === c.id ? 'selected' : ''}>${esc(c.name)} – ${esc(c.title)}</option>`)].join('');
     const c = s.chars[i] && ix().characters[s.chars[i]];
     const info = c
-      ? `<p class="char-info">${esc(term('res_health'))} ${c.health} · ${esc(term('res_sanity'))} ${c.sanity}<br><b>${esc(c.ability.name)}:</b> ${esc(c.ability.text)}</p>`
+      ? `${artHtml(c.id, 'art portrait', c.name)}<p class="char-info">${esc(term('res_health'))} ${c.health} · ${esc(term('res_sanity'))} ${c.sanity}<br><b>${esc(c.ability.name)}:</b> ${esc(c.ability.text)}</p>`
       : '';
     return `<fieldset><legend>${t('setup.player', { n: i + 1 })}</legend>
       <select data-change="setChar" data-i="${i}">${opts}</select>
@@ -179,10 +203,11 @@ function renderSetup() {
   }).join('');
   const boss = s.boss && ix().bosses[s.boss];
   return `<div class="screen setup">
-    <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(p.meta.name)}</h2></header>
+    <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(p.meta.name)}</h2><span class="bar-end">${musicToggleHtml()}</span></header>
+    ${coverHtml(p.meta.name)}
     ${messageHtml()}
     <label>${esc(term('boss'))}<select data-change="setBoss">${bosses}</select></label>
-    ${boss ? `<p class="flavor">${esc(boss.flavor)}</p><p>${esc(term('res_doom'))} ${boss.doom} · ${esc(term('res_key'))} ${boss.keys}</p>` : ''}
+    ${boss ? `${artHtml(boss.id, 'art wide', boss.name)}<p class="flavor">${esc(boss.flavor)}</p><p>${esc(term('res_doom'))} ${boss.doom} · ${esc(term('res_key'))} ${boss.keys}</p>` : ''}
     <div class="field"><span>${t('setup.players')}</span><div class="seg">${counts}</div></div>
     ${rows}
     <details class="help"><summary>${t('help.title')}</summary><p>${esc(t('help.text'))}</p></details>
@@ -200,19 +225,19 @@ function hudHtml(s) {
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};
   return `<header class="hud">
-    <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${esc(term('clock'))}</small></div>
+    <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${iconHtml('clock')}${esc(term('clock'))}</small></div>
     <div class="tracks">
-      <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
-      <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
+      <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
+      <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
     </div>
-    <div class="hud-btns">${soundToggleHtml()}<button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button></div>
+    <div class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button></div>
   </header>`;
 }
 
 function eventHtml(s) {
   const b = ix().bosses[s.boss.id];
   if (s.boss.awake) {
-    return `<div class="event boss"><b>${t('game.fight')}: ${esc(b.name)}</b><small>${esc(t('game.fightHint'))}</small>
+    return `<div class="event boss">${artHtml(b.id, 'art thumb', b.name)}<b>${t('game.fight')}: ${esc(b.name)}</b><small>${esc(t('game.fightHint'))}</small>
       <small>${esc(term('midnight'))}: ${esc(effectsText(b.attack))}</small></div>`;
   }
   if (!s.event) return '';
@@ -224,7 +249,7 @@ function eventHtml(s) {
   for (const r of Object.keys(ev.rules || {})) parts.push(t(`rule.${r}`));
   return `<button class="event" data-act="toggleEvent"><b>${esc(term('event'))}: ${esc(ev.name)}</b>
     ${parts.length ? `<small>${esc(parts.join(' · '))}</small>` : ''}
-    ${ui.showEvent ? `<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
+    ${ui.showEvent ? `${artHtml(ev.id, 'art wide', ev.name)}<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
 }
 
 function playersHtml(s) {
@@ -236,13 +261,13 @@ function playersHtml(s) {
       const meter = (res, cls, val, max) => {
         const v = Math.max(0, val);
         const low = v <= Math.max(1, Math.floor(max / 3));
-        return `<span class="st meter ${cls} ${low ? 'low' : ''}" title="${esc(term(res))}"><span class="st-label">${esc(term(res))}</span>${deltaHtml(d[res])}<b>${v}<small>/${max}</small></b><span class="mbar"><span style="width:${Math.round((v / max) * 100)}%"></span></span></span>`;
+        return `<span class="st meter ${cls} ${low ? 'low' : ''}" title="${esc(term(res))}"><span class="st-label">${iconHtml(res)}${esc(term(res))}</span>${deltaHtml(d[res])}<b>${v}<small>/${max}</small></b><span class="mbar"><span style="width:${Math.round((v / max) * 100)}%"></span></span></span>`;
       };
       return `<div class="pl ${active ? 'active' : ''} ${p.eliminated ? 'out' : ''}">
-        <b class="pl-name">${esc(playerLabel(p))}</b>
+        <b class="pl-name">${artHtml(p.characterId, 'art avatar')}${esc(playerLabel(p))}</b>
         <span class="stats">${meter('res_health', 'h', p.health, p.maxHealth)}${meter('res_sanity', 's', p.sanity, p.maxSanity)}
-        <span class="st c" title="${esc(term('res_clue'))}"><span class="st-label">${esc(term('res_clue'))}</span>${deltaHtml(d.res_clue)}<b>${p.clues}</b></span>
-        <span class="st v" title="${esc(term('trophies'))}"><span class="st-label">${esc(term('trophies'))}</span>${deltaHtml(d.res_victory)}<b>${E.trophyTotal(p)}</b></span></span>
+        <span class="st c" title="${esc(term('res_clue'))}"><span class="st-label">${iconHtml('res_clue')}${esc(term('res_clue'))}</span>${deltaHtml(d.res_clue)}<b>${p.clues}</b></span>
+        <span class="st v" title="${esc(term('trophies'))}"><span class="st-label">${iconHtml('res_victory')}${esc(term('trophies'))}</span>${deltaHtml(d.res_victory)}<b>${E.trophyTotal(p)}</b></span></span>
         <small class="loc">${esc(loc)}</small></div>`;
     })
     .join('')}</section>`;
@@ -252,7 +277,7 @@ function monstersHtml(slot) {
   return slot.monsters
     .map((m) => {
       const mon = ix().monsters[m.id];
-      return `<div class="monster ${m.defeated ? 'defeated' : ''}"><b>${esc(mon.name)}</b> ${condsHtml(mon.task)} <small>${mon.trophy} ${esc(term('trophies'))}</small>
+      return `<div class="monster ${m.defeated ? 'defeated' : ''}">${artHtml(m.id, 'art avatar', mon.name)}<b>${esc(mon.name)}</b> ${condsHtml(mon.task)} <small>${mon.trophy} ${esc(term('trophies'))}</small>
         ${mon.lock ? `<small>${t('game.locks')}: ${esc(term(mon.lock))}</small>` : ''}</div>`;
     })
     .join('');
@@ -281,6 +306,7 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
   const expanded = ui.expanded === slot.uid || attempt;
   const freeSlots = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
+    ${artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
     ${slot.portal || card.ordered ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${card.ordered ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     <ol class="tasks">${taskRows}</ol>
@@ -419,7 +445,7 @@ function itemsHtml(s) {
     .map((it) => {
       const def = ix().items[it.id];
       const usedToday = def.perDay && p.perDay[it.uid];
-      return `<div class="item ${def.deck}"><b>${esc(def.name)}</b> <small class="deck">${esc(term(def.deck))}</small>
+      return `<div class="item ${def.deck}"><b>${artHtml(def.id, 'art avatar')}${esc(def.name)}</b> <small class="deck">${esc(term(def.deck))}</small>
         <small>${esc(itemUseText(def))}</small>
         ${def.use ? `<button class="small" data-act="useItem" data-uid="${it.uid}" ${usedToday ? 'disabled' : ''}>${usedToday ? t('game.usedToday') : t('game.use')}</button>` : ''}</div>`;
     })
@@ -563,7 +589,7 @@ function endHtml(s) {
     .join('');
   const last = s.log.filter((e) => !NEWS_SKIP.has(e.key) && e.key !== 'won' && e.key !== 'lost').slice(-6);
   return `<div class="screen end ${won ? 'won' : 'lost'}">
-    <div class="end-head"><div class="end-mark" aria-hidden="true">${won ? '✦' : '☠'}</div>
+    <div class="end-head">${artHtml(b.id, 'art wide', b.name) || `<div class="end-mark" aria-hidden="true">${won ? '✦' : '☠'}</div>`}
       <h1>${t(won ? 'game.won' : 'game.lost')}</h1><p>${esc(text)}</p></div>
     <section class="end-stats">
       ${stat(t('end.boss'), esc(b.name))}
@@ -758,6 +784,10 @@ function useAbility(extra = {}) {
 }
 
 const handlers = {
+  toggleMusic() {
+    music.setEnabled(!music.isEnabled());
+    render();
+  },
   toggleSound() {
     sound.setEnabled(!sound.isEnabled());
     if (sound.isEnabled()) sound.play('select');
@@ -812,6 +842,8 @@ const handlers = {
     setPack(null);
     applyTheme('');
     sound.reset();
+    music.reset();
+    visuals.reset();
     render();
   },
   async deletePack(d) {
