@@ -27,4 +27,5 @@ Elderlikes versioniert vier Dinge getrennt, damit App, Pakete und Spielstände u
 1. Änderungen unter „Unveröffentlicht“ im `CHANGELOG.md` sammeln.
 2. Version in `package.json`, `engine/version.js` und `sw.js` anheben, Changelog-Abschnitt mit Datum anlegen.
 3. `npm test` ausführen (prüft auch die Versionskonsistenz).
-4. Nach Freigabe auf `main` mergen. Danach Git-Tag `vX.Y.Z` setzen. GitHub Pages wird automatisch aktualisiert.
+4. Nach Freigabe auf `main` mergen. GitHub Pages wird automatisch aktualisiert.
+5. Der Workflow `.github/workflows/release.yml` legt danach automatisch den Git-Tag `vX.Y.Z` und ein GitHub-Release mit dem Changelog-Abschnitt an. Der Tag zeigt auf den Commit auf `main`, der die Version eingeführt hat. Gibt es den Tag schon, passiert nichts. Manuell auslösbar unter „Actions → Release → Run workflow“.

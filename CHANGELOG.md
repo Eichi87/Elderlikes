@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- GitHub-Action `release.yml`: legt bei jedem Push auf `main` automatisch Git-Tag und GitHub-Release zur Version in `package.json` an, falls noch nicht vorhanden (holt beim ersten Lauf `v0.2.0` nach).
+
 ## [0.2.0] – 2026-12-06
 
 Spielgefühl der Oberfläche: besser lesbar, mit Animationen und Klängen. Alles setting-neutral, gilt für jedes Paket.
