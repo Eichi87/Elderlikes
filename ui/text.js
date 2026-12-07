@@ -1,6 +1,8 @@
 // Textbausteine: verbindet Sprachdatei (Menütexte) und Paketbegriffe (terms.json).
 // Die UI enthält keine festen Spieltexte; alles kommt von hier.
 
+import { safeSvg } from './svg.js';
+
 let strings = {};
 let terms = {};
 let pack = null;
@@ -30,7 +32,7 @@ export function t(key, params = {}) {
 }
 
 export function symIcon(sym, cls = 'sym') {
-  const svg = pack?.dice?.symbols?.[sym]?.svg || '';
+  const svg = safeSvg(pack?.dice?.symbols?.[sym]?.svg || '');
   return `<span class="${cls} ${sym}" title="${esc(term(sym))}" aria-label="${esc(term(sym))}">${svg}</span>`;
 }
 

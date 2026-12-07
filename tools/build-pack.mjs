@@ -8,7 +8,7 @@ import { loadPackDir } from './lib/node-pack.mjs';
 import { createZip } from './lib/zip-writer.mjs';
 import { PACK_FILES, OPTIONAL_FILES } from '../schemas/validator.js';
 
-const ALLOWED_DIRS = ['images', 'sounds'];
+const ALLOWED_DIRS = ['images', 'sounds', 'music', 'fonts'];
 
 async function collect(dir) {
   const out = [];

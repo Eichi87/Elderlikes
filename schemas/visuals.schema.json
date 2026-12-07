@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "visuals.schema.json",
+  "title": "visuals.json – Bilder, Symbole und Schriften eines Pakets (optional)",
+  "description": "Titelbild, Hintergrund, Kartenbilder, Ressourcen-Symbole und Schriften. Alle Dateien liegen im Paket unter images/ bzw. fonts/.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "cover": {
+      "$ref": "#/$defs/image"
+    },
+    "background": {
+      "$ref": "#/$defs/image"
+    },
+    "backgroundOpacity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "cards": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/image"
+      }
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "res_health": {
+          "$ref": "#/$defs/icon"
+        },
+        "res_sanity": {
+          "$ref": "#/$defs/icon"
+        },
+        "res_clue": {
+          "$ref": "#/$defs/icon"
+        },
+        "res_victory": {
+          "$ref": "#/$defs/icon"
+        },
+        "res_key": {
+          "$ref": "#/$defs/icon"
+        },
+        "res_doom": {
+          "$ref": "#/$defs/icon"
+        },
+        "clock": {
+          "$ref": "#/$defs/icon"
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "$ref": "#/$defs/font"
+        },
+        "body": {
+          "$ref": "#/$defs/font"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "image": {
+      "type": "string",
+      "pattern": "^images/[A-Za-z0-9_\\-/]+\\.(webp|png|jpg|jpeg|svg|avif|gif)$"
+    },
+    "font": {
+      "type": "string",
+      "pattern": "^fonts/[A-Za-z0-9_\\-/]+\\.(woff2|woff|ttf|otf)$"
+    },
+    "icon": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "svg": {
+          "type": "string",
+          "pattern": "^<svg[\\s\\S]*</svg>$",
+          "maxLength": 4000
+        },
+        "file": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    }
+  }
+}

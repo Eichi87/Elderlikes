@@ -224,6 +224,10 @@
   "sound.off": "Ton aus",
   "sound.turnOn": "Ton einschalten",
   "sound.turnOff": "Ton ausschalten",
+  "music.on": "Musik an",
+  "music.off": "Musik aus",
+  "music.turnOn": "Musik einschalten",
+  "music.turnOff": "Musik ausschalten",
   "fx.success": "Geschafft!",
   "fx.failure": "Gescheitert"
 }

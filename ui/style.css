@@ -11,6 +11,7 @@
   --good: #5fae7a;
   --font-head: Georgia, "Times New Roman", serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-flavor: var(--font-head);
   --radius: 12px;
   --tap: 48px;
   color-scheme: dark;
@@ -57,7 +58,7 @@ footer { text-align: center; color: var(--text-dim); font-size: .85rem; margin-t
 .seg button.active { background: var(--accent); color: #1b1710; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .char-info { margin: 0; font-size: .9rem; color: var(--text-dim); }
-.flavor { font-style: italic; color: var(--text-dim); margin: 4px 0; font-family: var(--font-head); }
+.flavor { font-style: italic; color: var(--text-dim); margin: 4px 0; font-family: var(--font-flavor, var(--font-head)); }
 .help summary { cursor: pointer; color: var(--text-dim); }
 .toast { padding: 10px 12px; border-radius: var(--radius); cursor: pointer; }
 .toast.error { background: color-mix(in srgb, var(--danger) 30%, var(--bg)); border: 1px solid var(--danger); }
@@ -300,3 +301,23 @@ footer { text-align: center; color: var(--text-dim); font-size: .85rem; margin-t
   .burst { animation: burst-fade 1.5s step-end forwards; }
   .track .bar span, .mbar span, .die, .task { transition: none; }
 }
+
+/* Paket-Bilder (visuals.json): Hintergrund, Titelbild, Kartenbilder, Symbole */
+body { background: transparent; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--pack-bg-image, none) center / cover no-repeat; opacity: var(--pack-bg-opacity, .22);
+}
+.bar-end { margin-left: auto; display: flex; gap: 4px; }
+.music-toggle.off { opacity: .5; text-decoration: line-through; }
+.cover { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--card-edge); }
+.art { display: block; object-fit: cover; background: color-mix(in srgb, var(--card-edge) 25%, transparent); }
+.art.wide { width: 100%; max-height: 180px; border-radius: var(--radius); }
+.art.portrait { width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--card-edge); align-self: center; }
+.art.banner { width: calc(100% + 24px); margin: -10px -12px 6px; height: 120px; border-radius: var(--radius) var(--radius) 0 0; }
+.art.banner.slim { height: 64px; }
+.art.thumb { width: 56px; height: 56px; border-radius: 8px; float: left; margin-right: 8px; }
+.art.avatar { display: inline-block; width: 28px; height: 28px; border-radius: 50%; vertical-align: middle; margin-right: 6px; border: 1px solid var(--card-edge); }
+.res-ico { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 3px; }
+.res-ico svg { width: 100%; height: 100%; display: block; }
+img.res-ico { object-fit: contain; }

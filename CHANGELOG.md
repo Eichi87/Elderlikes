@@ -4,8 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-12-07
+
+Atmosphäre-Rahmen für Pakete: Bilder, Symbole, Schriften und Hintergrundmusik. Alles optional und setting-neutral; das Paketformat bleibt 1, ältere Pakete laufen unverändert.
+
 ### Hinzugefügt
-- GitHub-Action `release.yml`: legt bei jedem Push auf `main` automatisch Git-Tag und GitHub-Release zur Version in `package.json` an, falls noch nicht vorhanden (holt beim ersten Lauf `v0.2.0` nach).
+- Neue optionale Paketdatei `visuals.json` (Schema `schemas/visuals.schema.json`): Titelbild (`cover`), Hintergrundbild (`background`, Deckkraft `backgroundOpacity`), Bilder je Karte (`cards`: Figuren, Abenteuer, Monster, Erzfeinde, Ereignisse, Gegenstände), Symbole für Ressourcen und Uhr (`icons`, als SVG-Text oder Bilddatei) und eigene Schriften für Überschriften und Text (`fonts`). Die App zeigt die Bilder in Spielvorbereitung, Kartenköpfen, Figurenleiste, Monstern, Gegenständen, Ereignis, Endkampf und Endbildschirm.
+- Hintergrundmusik: `sounds.json` kennt jetzt `music` mit je einem Stück für `setup` (Spielvorbereitung), `game`, `boss` (Erwachen/Endkampf), `victory` und `defeat`. Stücke laufen in Schleife (Sieg/Niederlage einmal), werden beim Wechsel überblendet und pausieren, wenn die App im Hintergrund ist. Eigener Musik-Schalter (♫), getrennt vom Ton-Schalter; erscheint nur, wenn das Paket Musik hat.
+- `minEngine` in `pack.json` wird jetzt geprüft: Ein Paket, das eine neuere App braucht, wird mit verständlicher Meldung abgelehnt.
+- GitHub-Action `release.yml`: legt bei jedem Push auf `main` automatisch Git-Tag und GitHub-Release zur Version in `package.json` an, falls noch nicht vorhanden.
+- Neue Theme-Variable `--font-flavor` für Stimmungstexte (Standard: Überschriftenschrift), damit eine verspielte Überschriftenschrift lange Texte nicht unlesbar macht.
+- Testpaket 1.2.0: Titelbild und Ressourcen-Symbole als Beispiel für `visuals.json`.
+
+### Geändert
+- Größenbegrenzung beim Import je Dateiart: Klänge 2 MB, Musik 8 MB, Bilder 2 MB, Schriften 1 MB, alles zusammen 40 MB. `validate-pack`/`build-pack` prüfen fehlende Dateien und Größen für alle Arten. `build-pack` packt zusätzlich die Ordner `music/` und `fonts/` ein.
+- SVG aus Paketen (Würfelsymbole, Ressourcen-Symbole) wird vor dem Einfügen bereinigt (keine Skripte, Ereignis-Attribute oder externen Verweise), da Pakete importiert werden können.
+- Offline-Cache `elderlikes-0.3.0`; der Service Worker cacht auch `visuals.json`, Bilder, Schriften und Musik eingebauter Pakete.
 
 ## [0.2.0] – 2026-12-06
 
