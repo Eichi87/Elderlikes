@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.6.0] – 2026-12-07
+
+### Geändert
+- **Neues Spiel-Layout „Spieltisch“**: Der Spielbildschirm passt auf eine Handyseite, die Seite selbst scrollt nicht mehr. Nur die Kartenfläche in der Mitte scrollt bei Bedarf.
+- **Kopfleiste mit Uhr-Ring:** Ein Ring zeigt, wie viele Züge es noch bis Mitternacht sind (Zahl in der Mitte, das letzte Stück steht für Mitternacht und wird im letzten Zug rot). Daneben die Leisten für Verderben und Schlüssel, darunter das aktuelle Ereignis (antippen zeigt Details).
+- **Reiter für alle Figuren:** Die aktive Figur steht als breiter Reiter mit allen Werten oben. Ein Tipp öffnet Fähigkeit, Ausrüstung und Verlauf als Blatt von unten. Die anderen Figuren zeigen kompakt Ausdauer und geistige Gesundheit.
+- **Ortswahl:** Statt einer langen Liste zeigt die Mitte einen Ort groß. Die Ortsleiste darunter springt zu jedem Ort (☠ markiert Monster, ● Figuren dort), ‹ › und Wischen blättern. ⊞ öffnet eine Kachelübersicht aller Orte mit Aufgaben, Monstern, freien Monsterplätzen und Figuren. „Hierhin gehen“ sitzt immer unten am Daumen.
+- **Zug- und Würfelbereich unten:** Runde, Schritt des Zugs, Zurück (↶) und Aufgeben (⚑) stehen in einer Zeile über den Würfeln und Knöpfen. Im letzten Zug vor Mitternacht erscheint dort der Hinweis in Rot.
+- Alles setting-neutral: Farben, Schriften, Symbole und Begriffe kommen weiter nur aus dem Paket (theme.css, visuals.json, terms.json).
+- Kurzanleitung an das neue Layout angepasst.
+- Offline-Cache `elderlikes-0.6.0`.
+
 ## [0.5.1] – 2026-12-07
 
 ### Geändert
