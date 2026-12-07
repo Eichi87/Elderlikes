@@ -363,3 +363,13 @@ Kein Teil der Spielregeln, sondern eine Hilfe gegen Fehlgriffe.
 - Der Zufall wird mit zurückgesetzt. Ein erneuter Wurf in derselben Lage zeigt dieselben Augen, ein Zurücknehmen bringt also keinen neuen Wurf.
 - Wer einen Wurf zurücknimmt und dann woanders würfelt, kennt die nächsten Augen schon. Das lässt sich nicht ganz verhindern. Deshalb zählt die Statistik jedes Zurücknehmen offen mit.
 - Der Verlauf lebt nur im Speicher. Nach dem Neuladen der App ist er leer.
+
+## 20. Mit echten Würfeln spielen (Spieloption, ab Version 0.5.0)
+
+Vor Spielbeginn wählbar, Standard: aus. Nur möglich, wenn jede Würfelart des Pakets genau sechs Seiten hat.
+
+- Gewürfelt wird am Tisch mit normalen W6. Die App fragt bei jedem Wurf die Augen der Reihe nach ab, Würfel für Würfel, und nennt dabei die Würfelart (z. B. Zusatzwürfel).
+- Die gewürfelte Zahl N bedeutet die N-te Seite dieser Würfelart in der Paketdefinition. Die Eingabetasten zeigen zu jeder Zahl das Symbol, die Würfel im Spiel zeigen die Zahl groß und das Symbol klein.
+- Das gilt für alle Würfe: Versuche, Weiterwürfeln, Neuwürfeln durch Fähigkeiten oder Gegenstände und das Suchen in der Basis.
+- Für einzelne Würfe kann man stattdessen die App würfeln lassen.
+- Technisch: Die Aktion trägt die Augen (`faces`). Ohne Augen würfelt die Engine wie gewohnt per Zufall, so bleibt die KI unverändert.

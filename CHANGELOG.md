@@ -10,6 +10,8 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 - **Schritt zurück:** In der Zugleiste nimmt „↶ Zurück“ den letzten Schritt des laufenden Zugs zurück, auch mehrmals hintereinander (bis zu 30 Schritte). Gedacht für Fehlgriffe, etwa einen versehentlichen Wurf.
 - Fair bleibt es, weil der Zufall mit zurückgesetzt wird: Wer nach dem Zurücknehmen noch einmal würfelt, bekommt dieselben Augen. Über das Ende des eigenen Zugs hinaus geht es nicht zurück, und nach Spielende gar nicht mehr.
 - Die Statistik zählt die zurückgenommenen Schritte („Schritte zurück“).
+- **Mit echten Würfeln spielen** (Spieloption, Standard aus): Ihr würfelt am Tisch mit normalen W6 und tippt die Augen ein, Würfel für Würfel. Die Zahlentasten zeigen, welches Symbol jede Zahl bei dieser Würfelart bedeutet. Im Spiel zeigen die Würfel die Zahl groß und das Symbol klein. Einzelne Würfe kann man trotzdem die App würfeln lassen.
+- Engine: `diceNeeded()` nennt die Würfel, für die eine Aktion Augen braucht; `faceOfPip()` übersetzt eine Zahl in die Würfelseite.
 
 ### Geändert
 - Offline-Cache `elderlikes-0.5.0`.

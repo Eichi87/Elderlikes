@@ -21,6 +21,8 @@ export {
   monsterOptions,
   fameRanking,
   DEFAULT_OPTIONS,
+  diceNeeded,
+  faceOfPip,
   MEAN_KEY_FAME,
   ITEM_DECKS,
   SHOP_PRICES,

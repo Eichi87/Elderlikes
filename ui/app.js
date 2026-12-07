@@ -30,6 +30,8 @@ const ui = {
   news: null,
   // Schritt zurück: frühere Zustände des laufenden Zugs (nur im Speicher, nicht im Spielstand).
   undo: [],
+  // Echte Würfel: laufende Eingabe der Augen { action, need: [dieId], pips: [] }.
+  dice: null,
   // Kurzlebige Rückmeldungen: gelten genau für die nächste Darstellung.
   flash: new Set(),
   rolled: new Set(),
@@ -50,7 +52,7 @@ const ui = {
 // ---------------------------------------------------------------- Spieloptionen (gemerkt für die nächste Partie)
 
 const OPTIONS_KEY = 'elderlikes.options';
-const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, mean: false };
+const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, mean: false, tableDice: false };
 function loadOptions() {
   try {
     return { ...OPTION_DEFAULTS, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
@@ -251,7 +253,9 @@ function optionsHtml(s) {
       <span class="switch" aria-hidden="true"></span><span class="opt-text"><b>${esc(t('opt.' + key))}</b><small>${esc(t('opt.' + key + '.text'))}</small>
       ${disabled ? `<small class="opt-note">${esc(t('setup.options.solo'))}</small>` : ''}</span></button>`;
   };
-  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('mean', s.count < 2)}</fieldset>`;
+  // Echte W6 gehen nur, wenn jede Würfelart des Pakets genau sechs Seiten hat.
+  const sixSided = Object.values(ui.pack.dice.dice).every((d) => d.faces.length === 6);
+  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}</fieldset>`;
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -446,7 +450,7 @@ function baseHtml(s) {
 function dieBtn(d, src, extra = '', i = 0) {
   const selected = ui.sel.has(`${src}:${d.inst}`);
   const rolling = ui.rolled.has(d.inst) ? 'rolling' : '';
-  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${faceHtml(d.face)}${extra}</button>`;
+  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
 }
 
 function attemptHtml(s) {
@@ -644,6 +648,7 @@ function newsStripHtml() {
 }
 
 function overlayHtml(s) {
+  if (ui.dice) return diceEntryHtml();
   if (ui.mode && ui.mode.kind === 'confirmGiveUp' && s.turn.attempt) {
     const at = s.turn.attempt;
     let what;
@@ -905,9 +910,16 @@ const UNDO_LIMIT = 30;
 
 function act(action, then = null) {
   const prev = ui.state;
+  // Echte Würfel: Erst die Augen abfragen, dann die Aktion mit `faces` ausführen.
+  if (E.diceNeeded(prev, ui.pack, action).length) return askDice(action, then);
+  let deferred = null;
   try {
     let next = E.apply(prev, ui.pack, action);
-    const follow = then && then(next);
+    let follow = then && then(next);
+    if (follow && E.diceNeeded(next, ui.pack, follow).length) {
+      deferred = follow;
+      follow = null;
+    }
     if (follow) {
       try {
         next = E.apply(next, ui.pack, follow);
@@ -946,6 +958,7 @@ function act(action, then = null) {
     if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
     if (next.result && !prev.result) ui.recorded = recordGame(gameRecord(next, ui.pack));
     persist();
+    if (deferred && !next.result) return askDice(deferred);
   } catch (err) {
     if (!(err instanceof E.RuleError)) {
       console.error(err);
@@ -953,6 +966,41 @@ function act(action, then = null) {
     } else ui.message = errorText(err);
   }
   render();
+}
+
+function askDice(action, then = null) {
+  ui.dice = { action, then, need: E.diceNeeded(ui.state, ui.pack, action), pips: [] };
+  ui.sel.clear();
+  ui.mode = null;
+  render();
+}
+
+/** Echte Würfel: Augen eingeben. Pro Würfel eine Zahl, die Tasten zeigen, welche Seite die Zahl bedeutet. */
+function diceEntryHtml() {
+  const e = ui.dice;
+  const cur = e.need[e.pips.length];
+  const slots = e.need
+    .map((id, i) => {
+      const pip = e.pips[i];
+      const face = pip ? E.faceOfPip(ui.pack, id, pip) : null;
+      return `<span class="die entry ${i === e.pips.length ? 'now' : ''} ${pip ? '' : 'blank'}" style="--die:${dieColor(id)}">${pip ? pipFaceHtml({ ...face, pip }) : '?'}</span>`;
+    })
+    .join('');
+  const keys = cur
+    ? ui.pack.dice.dice[cur].faces.map((f, i) => `<button class="pipkey" data-act="pip" data-n="${i + 1}" style="--die:${dieColor(cur)}"><b>${i + 1}</b><span>${faceHtml({ sym: f.sym, value: f.value })}</span></button>`).join('')
+    : '';
+  return `<div class="overlay"><div class="dialog dice-entry"><h2>${t('dice.title')}</h2>
+    <p>${esc(t('dice.text', { n: e.need.length }))}</p>
+    <div class="tray entry-tray">${slots}</div>
+    ${cur ? `<p class="hint">${esc(t('dice.which', { die: term(cur), i: e.pips.length + 1, n: e.need.length }))}</p>` : ''}
+    <div class="pipkeys">${keys}</div>
+    <div class="row"><button class="ghost" data-act="pipBack" ${e.pips.length ? '' : 'disabled'}>⌫ ${t('dice.back')}</button><button class="ghost" data-act="diceCancel">${t('dice.cancel')}</button></div>
+    <button class="ghost small" data-act="diceAuto">${t('dice.auto')}</button></div></div>`;
+}
+
+/** Würfelseite mit großer Augenzahl (echte Würfel) und kleinem Symbol. */
+function pipFaceHtml(face) {
+  return `<span class="face pipface"><b class="pip">${face.pip}</b><span class="mini">${faceHtml(face)}</span></span>`;
 }
 
 function toTop() {
@@ -1320,6 +1368,29 @@ const handlers = {
       if (!nat || nat.done || nat.rolled || nat.target !== uid || n.result || E.pendingChoice(n, ui.pack)) return null;
       return nat.dice.some((x) => x.st === 'pool') ? { type: 'roll' } : null;
     });
+  },
+  pip(d) {
+    const e = ui.dice;
+    if (!e) return;
+    e.pips.push(Number(d.n));
+    sound.play('tap');
+    if (e.pips.length < e.need.length) return render();
+    ui.dice = null;
+    act({ ...e.action, faces: e.pips }, e.then);
+  },
+  pipBack() {
+    if (ui.dice) ui.dice.pips.pop();
+    render();
+  },
+  diceCancel() {
+    ui.dice = null;
+    render();
+  },
+  diceAuto() {
+    // Ausnahmsweise die App würfeln lassen: `faces: 'random'` heißt Zufall statt Eingabe.
+    const e = ui.dice;
+    ui.dice = null;
+    act({ ...e.action, faces: 'random' }, e.then);
   },
   undo() {
     const prev = ui.undo.pop();
