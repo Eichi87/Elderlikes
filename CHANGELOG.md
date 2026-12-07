@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.4.3] – 2026-12-07
+
+### Geändert
+- „Aufgeben“ liegt nicht mehr zwischen den Würfelknöpfen, sondern oben in der Zugleiste (⚑ Aufgeben…). Vor dem Aufgeben fragt die App nach und nennt die Strafe; „Weiterspielen“ ist die hervorgehobene Wahl.
+- Offline-Cache `elderlikes-0.4.3`.
+
 ## [0.4.2] – 2026-12-07
 
 Klarere Darstellung von Monstern auf Abenteuern (Rückfrage von Daniel). Die Regeln waren schon richtig umgesetzt (RULES.md §11), waren aber schlecht zu erkennen.
