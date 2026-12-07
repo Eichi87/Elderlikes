@@ -47,3 +47,11 @@ test('Statistik: Serien', () => {
   assert.equal(sum.bestStreak, 3);
   assert.equal(summarize([]).rate, 0);
 });
+
+test('Zurückgenommene Schritte werden gezählt', () => {
+  const a = play(11);
+  const b = play(12);
+  a.stats = { ...a.stats, undos: 2 };
+  b.stats = { ...b.stats, undos: 1 };
+  assert.equal(summarize([gameRecord(a, pack), gameRecord(b, pack)]).undos, 3);
+});

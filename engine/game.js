@@ -2,7 +2,7 @@
 // Regelgrundlage: docs/RULES.md. Abschnittsverweise (§) beziehen sich auf diese Datei.
 //
 // Nutzung:
-//   let state = createGame(pack, { seed, bossId, characters: [id|null, ...], options: { placeMonsters, chooseCharacter, mean } });
+//   let state = createGame(pack, { seed, bossId, characters: [id|null, ...], options: { placeMonsters, chooseCharacter, mean, tableDice } });
 //   state = apply(state, pack, { type: 'move', to: 'base' });
 // `apply` verändert den übergebenen Zustand nicht, sondern liefert einen neuen.
 
@@ -65,6 +65,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   placeMonsters: false, // Spieler wählt den Monsterplatz (§11), sonst Zufall
   chooseCharacter: false, // Spieler wählt die Ersatzfigur (§10), sonst Zufall
   mean: false, // Ellenbogen-Modus: Ruhm, Beute klauen, Hilfe gegen Anteil, Plündern
+  tableDice: false, // Mit echten W6 am Tisch würfeln: Augen kommen mit der Aktion (action.faces), §19
 });
 export const MEAN_KEY_FAME = 3;
 const opt = (s, key) => !!(s.options && s.options[key]);
@@ -92,10 +93,39 @@ export function trophyTotal(p) {
   return p.trophies.reduce((sum, t) => sum + t.value, 0);
 }
 
+// Echte Würfel (Option tableDice): Während einer Aktion liefert `manual` die gewürfelten Augen (1–6)
+// der Reihe nach. Im Zählmodus (diceNeeded) wird nur mitgeschrieben, welche Würfel geworfen würden.
+let manual = null;
+
 function rollFace(s, ix, dieId) {
   const faces = ix.dice[dieId].faces;
+  if (manual && manual.count) manual.need.push(dieId);
+  else if (manual) {
+    const n = manual.faces[manual.next++];
+    if (!Number.isInteger(n) || n < 1 || n > faces.length) fail('facesMissing');
+    const f = faces[n - 1];
+    return { sym: f.sym, value: f.value || (f.sym === SYM.COUNT ? 1 : undefined), pip: n };
+  }
   const f = faces[randInt(s, faces.length)];
   return { sym: f.sym, value: f.value || (f.sym === SYM.COUNT ? 1 : undefined) };
+}
+
+/** Echte Würfel: die Seite, die eine gewürfelte Zahl (1–6) bei dieser Würfelart bedeutet. */
+export function faceOfPip(pack, dieId, pip) {
+  const f = pack.dice.dice[dieId].faces[pip - 1];
+  return { sym: f.sym, value: f.value || (f.sym === SYM.COUNT ? 1 : undefined) };
+}
+
+/** Echte Würfel: Würfelarten (in Wurfreihenfolge), für die die Aktion Augen braucht. Leer, wenn keine oder ungültig. */
+export function diceNeeded(state, pack, action) {
+  if (!opt(state, 'tableDice') || action.faces) return [];
+  const ctx = { count: true, need: [] };
+  try {
+    apply(state, pack, action, ctx);
+  } catch (e) {
+    if (!(e instanceof RuleError)) throw e;
+  }
+  return ctx.need;
 }
 
 function rules(s, ix) {
@@ -1490,7 +1520,7 @@ function packFromIx(ix) {
 }
 
 /** Wendet eine Aktion an und liefert den neuen Zustand. Wirft RuleError bei ungültigen Aktionen. */
-export function apply(state, pack, action) {
+export function apply(state, pack, action, countCtx = null) {
   if (state.result) fail('gameOver');
   const ix = indexPack(pack);
   ixToPack.set(ix, pack);
@@ -1498,8 +1528,15 @@ export function apply(state, pack, action) {
   if (!handler) fail('unknownAction', action && action.type);
   if (action.type !== 'choose' && pendingChoice(state, pack)) fail('pendingChoice');
   const s = structuredClone(state);
-  handler(s, ix, action);
-  post(s, ix);
+  // Echte Würfel: Augen aus der Aktion. Ohne `faces` (oder mit faces: 'random') wird per Zufall gewürfelt (z. B. KI).
+  const prevManual = manual;
+  manual = countCtx || (opt(s, 'tableDice') && Array.isArray(action.faces) ? { faces: action.faces, next: 0 } : null);
+  try {
+    handler(s, ix, action);
+    post(s, ix);
+  } finally {
+    manual = prevManual;
+  }
   return s;
 }
 

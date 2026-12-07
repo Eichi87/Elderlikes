@@ -66,3 +66,14 @@ test('Terror wird nur gemeldet, wenn Karte oder Ereignis einen Terror-Effekt hab
     assert.equal(s.log.some((e) => e.key === 'terror'), expected, card);
   }
 });
+
+test('Schritt zurück ist fair: derselbe Zustand würfelt dieselben Augen', () => {
+  let s = setup();
+  s = apply(s, pack, { type: 'move', to: 'slotA' });
+  const before = JSON.parse(JSON.stringify(s));
+  const first = apply(s, pack, { type: 'roll' });
+  const again = apply(before, pack, { type: 'roll' });
+  const faces = (x) => x.turn.attempt.dice.map((d) => d.face);
+  assert.deepEqual(faces(again), faces(first));
+  assert.deepEqual(again.rng, first.rng);
+});
