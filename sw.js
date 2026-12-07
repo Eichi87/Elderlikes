@@ -1,6 +1,6 @@
 // Service Worker: vollständiger Offline-Betrieb mit versioniertem Cache.
 // CACHE_VERSION muss zur App-Version passen (tools/check-version.mjs prüft das).
-const CACHE_VERSION = 'elderlikes-0.6.0';
+const CACHE_VERSION = 'elderlikes-0.7.0';
 
 const APP_FILES = [
   './',
@@ -47,7 +47,7 @@ const APP_FILES = [
 ];
 
 const PACK_FILES = ['pack.json', 'terms.json', 'dice.json', 'characters.json', 'adventures.json', 'monsters.json', 'bosses.json', 'events.json', 'items.json', 'theme.css'];
-const BUILTIN_PACKS = ['arkham', 'sample-fantasy'];
+const BUILTIN_PACKS = ['kingsport', 'sample-fantasy'];
 const PRECACHE = [...APP_FILES, ...BUILTIN_PACKS.flatMap((id) => PACK_FILES.map((f) => `packs/${id}/${f}`))];
 
 // Optionale Paketdateien: sounds.json, visuals.json und die darin genannten Dateien

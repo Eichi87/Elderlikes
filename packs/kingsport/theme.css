@@ -1,0 +1,16 @@
+/* Die Flut von Kingsport – Hafenstadt bei Nacht, Seeglas und Grünspan. Nur CSS-Variablen. */
+:root {
+  --bg: #0a1316;
+  --bg-elev: #122129;
+  --card: #172a31;
+  --card-edge: #3d6a6a;
+  --text: #e8e2cf;
+  --text-dim: #9fb3ab;
+  --accent: #63c7a6;
+  --danger: #d2593f;
+  --good: #a9c96a;
+  --font-head: "IM Fell English", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-flavor: var(--font-head);
+  --radius: 10px;
+}

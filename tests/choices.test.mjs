@@ -5,7 +5,7 @@ import { createGame, apply, chooseAction, RuleError, pendingChoice, fameRanking,
 import { loadBuiltin, setFaces, A } from './helpers.mjs';
 
 const pack = await loadBuiltin('sample-fantasy');
-const arkham = await loadBuiltin('arkham');
+const arkham = await loadBuiltin('kingsport');
 const throwsCode = (fn, code) => assert.throws(fn, (e) => e instanceof RuleError && e.code === code);
 
 function setup(options = {}, id = 'wachturm') {

@@ -1,6 +1,6 @@
 {
   "packs": [
-    { "id": "arkham", "name": "Arkham", "version": "1.0.0", "description": "Ein Museum in Arkham, Neuengland, in den 1920er-Jahren. Uralte Mächte regen sich." },
-    { "id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.2.0", "description": "Kleines Testpaket in einer generischen Fantasywelt." }
+    {"id": "kingsport", "name": "Die Flut von Kingsport", "version": "1.0.0", "description": "Hafenstadt in Neuengland, Herbst 1926. Die Stadt träumt von einer versunkenen Stadt, und die Flut steigt."},
+    {"id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.2.0", "description": "Kleines Testpaket in einer generischen Fantasywelt."}
   ]
 }

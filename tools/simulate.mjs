@@ -27,7 +27,7 @@ export function simulate(pack, { bossId, players, games, seed = 1, maxSteps = 60
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const dir = resolve(process.argv[2] || 'packs/arkham');
+  const dir = resolve(process.argv[2] || 'packs/kingsport');
   const games = Number(process.argv[3] || 200);
   const seed = Number(process.argv[4] || 1);
   const { pack, errors } = await loadPackDir(dir);

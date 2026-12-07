@@ -24,7 +24,7 @@ Elderlikes ist inspiriert vom Spielprinzip kooperativer Würfelspiele wie „Eld
 |---|---|
 | `engine/` | Spiellogik als Zustandsmaschine, ohne DOM |
 | `ui/` | Darstellung, Eingaben, Sprachdateien für Menüs |
-| `packs/<pack-id>/` | Eingebaute Setting-Pakete (`arkham`, `sample-fantasy`) |
+| `packs/<pack-id>/` | Eingebaute Setting-Pakete (`kingsport`, `sample-fantasy`) |
 | `schemas/` | JSON-Schemas für das Paketformat |
 | `tools/` | Node-Werkzeuge, z. B. `build-pack` |
 | `tests/` | Tests für Engine und Validator (`npm test`) |

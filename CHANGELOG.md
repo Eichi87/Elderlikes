@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.7.0] – 2026-12-07
+
+### Neu
+- **Neues Standardpaket „Die Flut von Kingsport“** (Cthulhu-Setting, Paket-ID `kingsport`, 1.0.0): Hafenstadt in Neuengland im Herbst 1926. Seit dem großen Sturm träumt die Stadt von einer versunkenen Stadt, und die Flut steigt.
+  - Eigene Begriffe: Flut (statt Verhängnis), Bannsiegel, Orte, Anderswelten, Kreaturen, Nachrichten der Nacht, Hafenglocke, Seemannsheim mit Hafenarzt und Trödler am Kai.
+  - Eigene Würfel (Knochen-, Seeglas- und Tiefseewürfel) mit neuen Symbolen: Spur, Wissen, Wagnis, Schrecken, Fügung.
+  - 24 Orte, 4 Anderswelten (Traumlande, Yuggoth, R’lyeh, Plateau von Leng), 12 Kreaturen, 3 Große Alte (Cthulhu, Vater Dagon, Yog-Sothoth), 20 Nachrichten der Nacht, 24 Gegenstände, 8 Ermittler.
+  - Atmosphäre: Titelbild, Hintergrund, 71 Kartenbilder (Orte, Ermittler, Kreaturen, Große Alte, Nachrichten), eigene Symbole, Farben „Seeglas und Grünspan“, Überschriften in IM FELL English (OFL).
+  - Musik für alle Szenen (Hafen bei Nacht, steigende Flut, Erwachen, Morgengrauen, Versunken) und 8 eigene Klänge (u. a. Schiffsglocke um Mitternacht, Bannsiegel, Kreatur, Nebelhorn beim Erwachen).
+  - Bilder und Klänge sind selbst erzeugt; die Generatoren liegen unter `tools/art/`.
+
+### Entfernt
+- Paket „Arkham“ (Museum). Ermittler, Verbündete und die Spielwerte sind ins neue Paket umgezogen. Ein laufender Spielstand mit dem alten Paket lässt sich nicht fortsetzen.
+
+### Geändert
+- Offline-Cache `elderlikes-0.7.0`.
+
 ## [0.6.0] – 2026-12-07
 
 ### Geändert

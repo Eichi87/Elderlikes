@@ -1,0 +1,1431 @@
+[
+ {
+  "id": "bootsschuppen",
+  "name": "Die Galionsfiguren im Bootsschuppen",
+  "flavor": "Ein Dutzend hölzerner Frauen mit abgeblättertem Blick. Eine hat den Kopf zur Tür gedreht.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   },
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "raeucherei",
+  "name": "Die Räucherei",
+  "flavor": "Zwischen den Heringen hängt etwas, das kein Fisch ist, und es tropft noch.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "extra"
+   }
+  ]
+ },
+ {
+  "id": "seefahrerbibliothek",
+  "name": "Die Bibliothek der Seefahrergilde",
+  "flavor": "Im Logbuch eines verschollenen Schoners kommen jede Nacht neue Einträge hinzu.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "drawItem",
+    "deck": "spell"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "hafenkirche",
+  "name": "Der Turm der Hafenkirche",
+  "flavor": "Jemand läutet. Die Seile hängen still, aber sie sind nass von Salzwasser.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 5
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_c"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "ordered": true,
+  "midnight": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "wrack",
+  "name": "Das Wrack der Emma Jane",
+  "flavor": "Im Laderaum stehen Kisten, die von innen zugenagelt wurden.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_c"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 2
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "replace",
+    "task": 0
+   }
+  ],
+  "terror": [
+   {
+    "type": "spawnMonster"
+   }
+  ]
+ },
+ {
+  "id": "apotheke",
+  "name": "Die Apotheke der Witwe Harrow",
+  "flavor": "Salben, Verbände und Tinkturen, deren Etiketten man lieber nicht ganz liest.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     },
+     {
+      "cost": "res_health",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_health",
+    "amount": 2
+   },
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "hohes-haus",
+  "name": "Das hohe Haus im Nebel",
+  "flavor": "Oben auf der Klippe brennt Licht in einem Haus, zu dem kein Weg hinaufführt.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "any": [
+       "sym_b",
+       "sym_d"
+      ]
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "openPortal"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "fischmarkt",
+  "name": "Der Fischmarkt bei Nacht",
+  "flavor": "Die Stände sind leer, doch in den Eiskisten pocht es leise.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "partial",
+    "task": 0,
+    "covers": [
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "atelier",
+  "name": "Das Atelier des Malers",
+  "flavor": "Er malt seit Wochen nur noch das Meer. Auf jedem Bild ragt etwas höher heraus.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "cost": "clock"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "pension",
+  "name": "Der Dachboden der Pension Marsh",
+  "flavor": "Zwischen den Balken hängen Fischernetze, und in den Netzen hängen Briefe.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 2
+     },
+     {
+      "sym": "sym_c"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "gemeindehaus",
+  "name": "Die Bürgerversammlung",
+  "flavor": "Jeder dritte im Saal trägt denselben goldenen Ring, und alle stimmen gleich ab.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "extra"
+   }
+  ]
+ },
+ {
+  "id": "zollschuppen",
+  "name": "Der Zollschuppen",
+  "flavor": "Beschlagnahmte Ware: Harpunen, Flinten und ein Kasten, den niemand öffnen will.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_c"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "drawItem",
+    "deck": "item_rare"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2
+   }
+  ],
+  "lock": "die_bonus_1",
+  "terror": [
+   {
+    "type": "discardDice",
+    "sym": "sym_d"
+   }
+  ]
+ },
+ {
+  "id": "fischzucht",
+  "name": "Die Becken der Fischzucht",
+  "flavor": "Die Netze in den Becken sind zerrissen, und zwar von innen.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   },
+   {
+    "type": "spawnMonster"
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "replace",
+    "task": 1
+   }
+  ]
+ },
+ {
+  "id": "hafenregister",
+  "name": "Das Hafenregister",
+  "flavor": "Seit 1692 meldet jedes Jahr dasselbe Schiff seine Einfahrt. Ausgelaufen ist es nie.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     },
+     {
+      "cost": "clock"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 2
+   },
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "friedhof",
+  "name": "Der alte Friedhof am Hang",
+  "flavor": "Alle Grabsteine stehen mit dem Gesicht zum Meer. Gestern war das noch nicht so.",
+  "trophy": 3,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "ordered": true,
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "faehre",
+  "name": "Der Maschinenraum der Fähre",
+  "flavor": "Der Heizer ist von Bord gegangen. Die Kessel glühen trotzdem, grün.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 5
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   },
+   {
+    "type": "gain",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2
+   }
+  ],
+  "midnight": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "leuchtturm",
+  "name": "Der Leuchtturm",
+  "flavor": "Der Wärter ist fort, und das Licht zeigt nicht mehr auf See, sondern hinab ins Wasser.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "any": [
+       "sym_c",
+       "sym_d"
+      ]
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "drawItem",
+    "deck": "spell"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "lock": "die_bonus_2"
+ },
+ {
+  "id": "jahrmarkt",
+  "name": "Der Jahrmarkt am Strand",
+  "flavor": "Das Karussell dreht sich ohne Musik. Fast ohne.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   },
+   {
+    "type": "drawItem",
+    "deck": "ally"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "extra"
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "professorenhaus",
+  "name": "Das Haus des Professors",
+  "flavor": "Seine Notizen zu einem Tonrelief enden mit einem Wort, das man nicht laut lesen sollte.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ],
+  "terror": [
+   {
+    "type": "failAdventure"
+   }
+  ]
+ },
+ {
+  "id": "schmugglerhoehle",
+  "name": "Die Schmugglerhöhle unter der Klippe",
+  "flavor": "Die Stufen führen tiefer hinab, als die Klippe hoch ist.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     },
+     {
+      "cost": "res_sanity",
+      "n": 1
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "openPortal"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "ordered": true
+ },
+ {
+  "id": "teestube",
+  "name": "Die Teestube am Kirchplatz",
+  "flavor": "Heißer Tee, frische Scones und Klatsch, der eine Spur zu genau ist.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "any": [
+       "sym_b",
+       "sym_c"
+      ]
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_health",
+    "amount": 1
+   },
+   {
+    "type": "gain",
+    "res": "res_sanity",
+    "amount": 1
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "suedseefracht",
+  "name": "Die Fracht aus der Südsee",
+  "flavor": "Götzenfiguren mit Schuppen und zu vielen Fingern. Sie sind nass, obwohl sie seit Wochen im Trockenen stehen.",
+  "trophy": 3,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 2
+   },
+   {
+    "type": "drawItem",
+    "deck": "item_rare"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "spawnMonster"
+   }
+  ]
+ },
+ {
+  "id": "wachstube",
+  "name": "Die Wachstube am Kai",
+  "flavor": "Auf dem Ofen dampft noch Kaffee. In der Kanne schwimmt Seetang.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   },
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "midnight": [
+   {
+    "type": "gain",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "gruft",
+  "name": "Die Gruft unter der Kirche",
+  "flavor": "Die Särge sind leer, und die Gänge riechen nach Ebbe.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_c"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     },
+     {
+      "cost": "res_health",
+      "n": 1
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "drawItem",
+    "deck": "spell"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "replace",
+    "task": 0
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "traumlande",
+  "name": "Die Traumlande",
+  "flavor": "Hinter dem Nebel liegt eine Stadt aus Marmor im ewigen Sonnenuntergang. Sie riecht nach Kindheit.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ],
+  "portal": true
+ },
+ {
+  "id": "yuggoth",
+  "name": "Yuggoth",
+  "flavor": "Schwarze Türme unter einer Sonne, die kaum heller ist als ein Stern.",
+  "trophy": 3,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 2
+   },
+   {
+    "type": "drawItem",
+    "deck": "item_rare"
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "portal": true,
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "rlyeh",
+  "name": "R'lyeh",
+  "flavor": "Grüne Quader in Winkeln, die nicht stimmen. Das Wasser steht schräg, und eine Tür ist nur angelehnt.",
+  "trophy": 3,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 5
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "portal": true,
+  "ordered": true
+ },
+ {
+  "id": "leng",
+  "name": "Das Plateau von Leng",
+  "flavor": "Kalter Wind trägt Flötenmusik herüber, die niemand spielen sollte.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     },
+     {
+      "sym": "sym_c"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "any": [
+       "sym_b",
+       "sym_d"
+      ]
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "portal": true
+ }
+]

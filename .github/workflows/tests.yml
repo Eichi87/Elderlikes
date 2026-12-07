@@ -18,6 +18,6 @@ jobs:
       - name: Versionen prüfen
         run: node tools/check-version.mjs
       - name: Pakete validieren
-        run: node tools/validate-pack.mjs packs/arkham packs/sample-fantasy
+        run: node tools/validate-pack.mjs packs/kingsport packs/sample-fantasy
       - name: Tests
         run: npm test

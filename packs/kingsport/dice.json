@@ -1,0 +1,106 @@
+{
+ "symbols": {
+  "sym_a": {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 3c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M16 9c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5z\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"7.5\" cy=\"15\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15.5\" cy=\"21\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/></svg>"
+  },
+  "sym_b": {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5v13c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z\"/><path d=\"M12 6.5V20\"/><path d=\"M5.5 11.5s1.2-1.6 3-1.6 3 1.6 3 1.6\" stroke-width=\"1.6\"/></svg>"
+  },
+  "sym_c": {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v14\"/><path d=\"M8 11h8\"/><path d=\"M4.5 14.5c1 4 4.5 6.5 7.5 6.5s6.5-2.5 7.5-6.5\"/><path d=\"M4.5 14.5l-1.5 2M4.5 14.5l2.3.8M19.5 14.5l1.5 2M19.5 14.5l-2.3.8\"/></svg>"
+  },
+  "sym_d": {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 11s3.8-6 9.5-6 9.5 6 9.5 6-3.8 6-9.5 6-9.5-6-9.5-6z\"/><path d=\"M12 8.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z\" fill=\"currentColor\"/><path d=\"M7 16.5c-.5 2 .5 3.5 2 4M12 17v4.5M17 16.5c.5 2-.5 3.5-2 4\" stroke-width=\"1.7\"/></svg>"
+  },
+  "sym_e": {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2l2.7 6.2 6.8.6-5.1 4.5 1.5 6.7L12 16.6 6.1 20l1.5-6.7L2.5 8.8l6.8-.6z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 9.5c1 1 1.3 2 .6 3.3-.5.8-1.7.8-2.1 0-.3-.6 0-1.3.5-1.6\" stroke=\"#000\" stroke-opacity=\".55\" stroke-width=\"1.3\"/></svg>"
+  }
+ },
+ "dice": {
+  "die_base": {
+   "role": "standard",
+   "count": 6,
+   "color": "#b9a982",
+   "faces": [
+    {
+     "sym": "sym_a",
+     "value": 1
+    },
+    {
+     "sym": "sym_a",
+     "value": 2
+    },
+    {
+     "sym": "sym_a",
+     "value": 3
+    },
+    {
+     "sym": "sym_b"
+    },
+    {
+     "sym": "sym_c"
+    },
+    {
+     "sym": "sym_d"
+    }
+   ]
+  },
+  "die_bonus_1": {
+   "role": "bonus",
+   "count": 1,
+   "color": "#2f9c8f",
+   "faces": [
+    {
+     "sym": "sym_a",
+     "value": 1
+    },
+    {
+     "sym": "sym_a",
+     "value": 2
+    },
+    {
+     "sym": "sym_a",
+     "value": 3
+    },
+    {
+     "sym": "sym_a",
+     "value": 4
+    },
+    {
+     "sym": "sym_b"
+    },
+    {
+     "sym": "sym_c"
+    }
+   ]
+  },
+  "die_bonus_2": {
+   "role": "bonus",
+   "count": 1,
+   "color": "#7d4fb0",
+   "faces": [
+    {
+     "sym": "sym_a",
+     "value": 2
+    },
+    {
+     "sym": "sym_a",
+     "value": 3
+    },
+    {
+     "sym": "sym_a",
+     "value": 4
+    },
+    {
+     "sym": "sym_b"
+    },
+    {
+     "sym": "sym_c"
+    },
+    {
+     "sym": "sym_e"
+    }
+   ]
+  }
+ }
+}

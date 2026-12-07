@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prüft einen oder mehrere Paketordner gegen die Schemas und meldet Ergebnis und Anzahlen.
-// Nutzung: node tools/validate-pack.mjs packs/arkham packs/sample-fantasy
+// Nutzung: node tools/validate-pack.mjs packs/kingsport packs/sample-fantasy
 import { resolve } from 'node:path';
 import { loadPackDir } from './lib/node-pack.mjs';
 

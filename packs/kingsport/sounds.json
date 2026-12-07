@@ -1,0 +1,58 @@
+{
+ "volume": 0.9,
+ "music": {
+  "volume": 0.5,
+  "tracks": {
+   "setup": {
+    "file": "music/hafen.ogg"
+   },
+   "game": {
+    "file": "music/flut.ogg"
+   },
+   "boss": {
+    "file": "music/erwachen.ogg",
+    "volume": 0.85
+   },
+   "victory": {
+    "file": "music/morgengrauen.ogg"
+   },
+   "defeat": {
+    "file": "music/versunken.ogg"
+   }
+  }
+ },
+ "cues": {
+  "key": {
+   "file": "sounds/bannsiegel.ogg",
+   "volume": 0.7
+  },
+  "midnight": {
+   "file": "sounds/hafenglocke.ogg",
+   "volume": 0.75
+  },
+  "monster": {
+   "file": "sounds/kreatur.ogg",
+   "volume": 0.8
+  },
+  "success": {
+   "file": "sounds/geschafft.ogg",
+   "volume": 0.75
+  },
+  "failure": {
+   "file": "sounds/gescheitert.ogg",
+   "volume": 0.75
+  },
+  "doom": {
+   "file": "sounds/flut.ogg",
+   "volume": 0.6
+  },
+  "boss": {
+   "file": "sounds/erwachen.ogg",
+   "volume": 0.55
+  },
+  "event": {
+   "file": "sounds/nachricht.ogg",
+   "volume": 0.7
+  }
+ }
+}
