@@ -1,6 +1,6 @@
 # Elderlikes – Spielregeln (abstrakt)
 
-Status: freigegeben am 2026-12-06 (Regelstand 1.0).
+Status: freigegeben am 2026-12-06 (Regelstand 1.0). Ergänzt mit App-Version 0.4.0: Spieloptionen (Abschnitt 18).
 
 Diese Datei beschreibt die Spielmechanik der Engine setting-neutral. Alle Namen in `code`-Schreibweise sind abstrakte IDs. Wie sie im Spiel heißen, legt das jeweilige Paket in `terms.json` fest. Die Mechanik ist inspiriert vom Spielprinzip kooperativer Würfelspiele. Texte, Karten und Grafiken stammen ausschließlich aus diesem Projekt.
 
@@ -254,14 +254,14 @@ Fällt `res_health` oder `res_sanity` auf 0:
 
 1. +1 Verhängnis.
 2. Die Habe der Figur geht zurück in die Stapel bzw. den Pool: Gegenstände, Verbündete, Abenteuer-Trophäen, Monster-Trophäen und Hinweise.
-3. Der Spieler wählt eine neue Figur aus den unbenutzten. Sie startet mit vollen Werten und Startausrüstung und spielt ab der nächsten Runde.
+3. Der Spieler wählt eine neue Figur aus den unbenutzten. Sie startet mit vollen Werten und Startausrüstung und spielt ab der nächsten Runde. In der App nur mit der Option „Ersatzfigur selbst wählen“ (Standard an), sonst zufällig (siehe 18).
 4. Gibt es keine unbenutzte Figur mehr, scheidet der Spieler aus.
 5. Geschieht der Verlust im eigenen Zug, geht der Spieler direkt in die Uhrphase.
 6. Löst der Verlust das Erwachen aus, scheidet der Spieler aus, ohne Ersatz.
 
 ## 11. Monster
 
-- **Erscheinen:** Ein zufälliges Monster aus dem Pool kommt auf einen freien **Monsterplatz** eines offenen Abenteuers. Bei mehreren freien Plätzen wählt der Spieler. Ein Monster bringt eine eigene Aufgabe, einen Trophäenwert und gegebenenfalls ein Sperrsymbol sowie einen Effekt beim Besiegen mit.
+- **Erscheinen:** Ein zufälliges Monster aus dem Pool kommt auf einen freien **Monsterplatz** eines offenen Abenteuers. Bei mehreren freien Plätzen wählt der Spieler. In der App nur mit der Option „Monsterplatz selbst wählen“ (Standard an), sonst zufällig (siehe 18). Gibt es keinen freien Platz, wählt der Spieler ebenso unter den Abenteuern mit den wenigsten angehängten Monstern. Ein Monster bringt eine eigene Aufgabe, einen Trophäenwert und gegebenenfalls ein Sperrsymbol sowie einen Effekt beim Besiegen mit.
 - **Monsterplätze** gibt es in drei Arten:
   - `extra`: Die Monsteraufgabe kommt als zusätzliche Aufgabe hinzu.
   - `replace`: Die Monsteraufgabe ersetzt die gedruckte Aufgabe vollständig.
@@ -332,3 +332,25 @@ Weitere Regeln im Endkampf:
 - Ist ein Gegenstandsstapel leer, wird nichts gezogen.
 - Ist der Abenteuer- oder Portalstapel aufgebraucht, werden alle Karten dieser Art, die gerade nicht ausliegen, neu gemischt, auch bereits bestandene (die Trophäen der Figuren bleiben davon unberührt). So bleiben immer 6 Abenteuer ausgelegt, auch bei kleinen Paketen (ab Version 0.3.1).
 - Dasselbe Abenteuer liegt nie zweimal gleichzeitig aus. Ein Abenteuerplatz bleibt nur leer, wenn es keine Karte gibt, die nicht schon ausliegt.
+
+## 18. Spieloptionen (Projektentscheidung, ab Version 0.4.0)
+
+Vor jeder Partie einstellbar. Die App merkt sich die Auswahl für die nächste Partie.
+
+| Option | Standard | Wirkung |
+|---|---|---|
+| Monsterplatz selbst wählen | an | Abschnitt 11: Bei mehreren möglichen Plätzen wählt der Spieler. Aus: Zufall. |
+| Ersatzfigur selbst wählen | an | Abschnitt 10.3: Der Spieler wählt die neue Figur aus den unbenutzten. Aus: Zufall. |
+| Ellenbogen-Modus | aus | Nur ab 2 Figuren. Regeln siehe unten. |
+
+Technisch: Entsteht eine solche Entscheidung mitten in einer Effektkette, setzt die Engine das Monster bzw. die Figur zunächst vorläufig (zufällig) ein und fragt danach. Bis die Entscheidung getroffen ist, ist keine andere Aktion möglich. Eine gewählte Ersatzfigur ersetzt die vorläufige vollständig (volle Werte, eigene Startausrüstung).
+
+### Ellenbogen-Modus
+
+Das Spiel bleibt kooperativ: Sieg und Niederlage gelten weiterhin für alle. Zusätzlich sammelt jeder Spieler **Ruhm**. Ruhm ist keine Ressource und kann nicht ausgegeben werden.
+
+- **Ruhm:** Wer ein Abenteuer besteht, erhält dessen Trophäenwert als Ruhm. Wer ein Monster besiegt, erhält dessen Trophäenwert. Jedes Siegel bringt dem Spieler, der es gewinnt oder kauft, 3 Ruhm. Ausgegebene Trophäen kosten keinen Ruhm. Ruhm gehört dem Spieler und bleibt bei einer Ersatzfigur erhalten.
+- **Hilfe gegen Anteil:** Wer beim Helfen (6.5) einen Würfel gesichert hat, erhält bei Erfolg des Abenteuers die Hälfte des Ruhms für das Abenteuer, aufgerundet. Bei mehreren Helfern nimmt jeder die Hälfte des Rests. Der Rest geht an den aktiven Spieler. Monster-Ruhm geht immer an den aktiven Spieler.
+- **Beute klauen:** Einmal pro Tag (frei ab Mitternacht), zu Beginn des eigenen Zugs vor der Bewegung: Der Spieler nimmt einen zufälligen Gegenstand (auch Zauber oder Verbündeten) einer anderen Figur. Ein dauerhafter Bonus auf ein Maximum wechselt mit. Nicht im Endkampf.
+- **Plündern:** Geht eine Figur verloren, verteilen sich ihre Gegenstände reihum auf die anderen Figuren, beginnend mit der nächsten in Zugreihenfolge, statt in die Stapel zurückzukehren. Trophäen und Hinweise gehen wie gewohnt zurück.
+- **Wertung:** Am Ende zeigt die App eine Rangliste nach Ruhm. Wer vorn liegt, ist die ruhmreichste Figur der Partie, auch wenn die Gruppe verloren hat.

@@ -321,3 +321,87 @@ body::before {
 .res-ico { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 3px; }
 .res-ico svg { width: 100%; height: 100%; display: block; }
 img.res-ico { object-fit: contain; }
+
+/* ------------------------------------------------------------------
+   Spielerentscheidungen, Statistik, Kurzanleitung, Anordnung (0.4.0)
+   ------------------------------------------------------------------ */
+
+/* Optionen in der Spielvorbereitung */
+.options { gap: 8px; }
+.opt { justify-content: flex-start; flex-wrap: nowrap; text-align: left; gap: 12px; align-items: flex-start; }
+.opt .opt-text { display: flex; flex-direction: column; gap: 2px; }
+.opt .opt-text small { font-size: .85rem; }
+.opt .opt-note { color: var(--accent); }
+.switch { flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--card-edge); position: relative; margin-top: 2px; transition: background .2s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); transition: transform .2s; }
+.opt.on { border-color: var(--accent); }
+.opt.on .switch { background: var(--accent); }
+.opt.on .switch::after { transform: translateX(18px); background: #1b1710; }
+
+/* Zugleiste: wer ist dran, welcher Schritt */
+.turnbar { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 8px; border-radius: var(--radius); background: var(--bg-elev); border: 1px solid var(--card-edge); }
+.turn-who { display: flex; align-items: center; gap: 6px; }
+.turn-who small { margin-left: auto; }
+.phases { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; counter-reset: ph; }
+.phases li { flex: 1; counter-increment: ph; font-size: .8rem; text-align: center; padding: 4px 2px; border-radius: 8px; color: var(--text-dim); border: 1px solid var(--card-edge); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phases li::before { content: counter(ph) '. '; }
+.phases li.now { background: var(--accent); color: #1b1710; border-color: transparent; font-weight: 700; }
+.phases li.done { opacity: .55; text-decoration: line-through; }
+.event .more { color: var(--text-dim); font-weight: 400; }
+
+/* Würfelbereich bleibt beim Scrollen unten sichtbar */
+.dock { position: sticky; bottom: 0; z-index: 4; margin: 8px -12px 0; padding: 4px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), var(--bg) 18px); border-top: 1px solid var(--card-edge); display: flex; flex-direction: column; gap: 6px; }
+.dock .tray { padding: 8px 0 2px; min-height: 66px; gap: 8px; }
+.dock .tray .die { width: 54px; height: 54px; }
+.dock .tray .die .sym { width: 28px; height: 28px; }
+.dock .controls { gap: 6px; }
+.dock button.big { min-height: 52px; }
+.dock .tray-row .die { width: 42px; height: 42px; }
+.dock .tray-row .die .sym { width: 22px; height: 22px; }
+
+/* Ellenbogen-Modus */
+.mean-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: var(--radius); border: 1px dashed var(--accent); }
+.row-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.st.f { grid-column: 1 / -1; }
+.st.f b { color: var(--accent); }
+.fame p { margin: 0 0 6px; color: var(--accent); }
+
+/* Entscheidungen */
+.choice-overlay .dialog, .tutorial-overlay .dialog, .menu-overlay .dialog { max-height: 88vh; overflow-y: auto; }
+.choices { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.choice { flex-direction: column; align-items: flex-start; text-align: left; gap: 4px; }
+.choice b { display: flex; align-items: center; gap: 8px; }
+.choice .conds { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.choice .cond { min-height: 28px; padding: 2px 6px; }
+.choice .cond .sym { width: 18px; height: 18px; }
+.choice .sep { color: var(--text-dim); font-style: normal; padding: 0 2px; }
+.choice .badge { border-color: var(--accent); color: var(--accent); }
+.choice .trophy { min-width: 22px; height: 22px; font-size: .8rem; }
+.choice-overlay .monster { justify-content: center; }
+
+/* Menü und Kurzanleitung */
+.menu { gap: 8px; }
+.tutorial { gap: 12px; }
+.tutorial p { margin: 0; text-align: left; line-height: 1.5; }
+.tut-icon { font-size: 2.4rem; color: var(--accent); line-height: 1; }
+.tut-dots { display: flex; gap: 6px; justify-content: center; }
+.tut-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--card-edge); }
+.tut-dots i.now { background: var(--accent); }
+.tutorial .row, .dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tutorial-overlay { z-index: 12; }
+.menu-overlay { z-index: 11; }
+
+/* Statistik */
+.stat-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.stat-rows li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 10px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--card-edge); align-items: center; }
+.stat-rows li > span { display: flex; flex-direction: column; min-width: 0; }
+.stat-rows .mbar { grid-column: 1 / -1; background: color-mix(in srgb, var(--danger) 45%, transparent); }
+.stat-rows .mbar span { background: var(--good); }
+.stat-rows li.won { border-left: 3px solid var(--good); }
+.stat-rows li.lost { border-left: 3px solid var(--danger); }
+.stat-rows.recent li { grid-template-columns: 1fr; }
+button.danger-text { color: var(--danger); }
+.center { text-align: center; }
+.choice .ptask { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 8px; background: rgba(0,0,0,.22); }
+.choice .ptask.mon { outline: 1px solid var(--danger); }
+.choice .badge { align-self: flex-start; width: auto; }

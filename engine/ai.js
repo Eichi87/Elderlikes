@@ -2,7 +2,7 @@
 // Sie spielt regelkonform, aber nicht optimal. Keine DOM-Abhängigkeit.
 
 import { SYM, minimalSubset, countValue, matchesSym, countNeeded, diceConds, costConds } from './dice.js';
-import { indexPack, activePlayer, openTasks, remainingTasks, trophyTotal, tasksOf, activeRules, SHOP_PRICES } from './game.js';
+import { indexPack, activePlayer, openTasks, remainingTasks, trophyTotal, tasksOf, activeRules, pendingChoice, SHOP_PRICES } from './game.js';
 
 const EXPECTED_COUNT_PER_DIE = 1.2; // grob: Erwartungswert Zählsymbol pro Grundwürfel
 
@@ -180,6 +180,12 @@ function chooseAttempt(s, pack, p) {
 
 /** Liefert eine gültige Aktion für den aktiven Spieler. */
 export function chooseAction(s, pack) {
+  const c = pendingChoice(s, pack);
+  if (c) {
+    // Offene Entscheidung: Monster auf den aktuellen (zufälligen) Platz, Ersatzfigur behalten.
+    if (c.type === 'placeMonster') return { type: 'choose', slot: c.current.slot, i: c.current.i };
+    return { type: 'choose', character: c.options[0] };
+  }
   const p = activePlayer(s);
   if (s.turn.phase === 'move') return chooseMove(s, pack, p);
   if (s.turn.phase === 'action' && p.location === 'base' && !s.turn.attempt) return chooseBase(s, pack, p);

@@ -17,8 +17,11 @@ export function setPack(p) {
   terms = p ? p.terms : {};
 }
 
+// Ohne geladenes Paket (z. B. Kurzanleitung im Hauptmenü) gelten die neutralen Begriffe aus der Sprachdatei ("term.*").
+const termOf = (key) => terms[key] ?? strings['term.' + key];
+
 export function term(key) {
-  return terms[key] || key;
+  return termOf(key) || key;
 }
 
 const esc = (s) =>
@@ -28,7 +31,7 @@ export { esc };
 /** Übersetzt einen Schlüssel; {platzhalter} werden aus params oder den Paketbegriffen gefüllt. */
 export function t(key, params = {}) {
   const s = strings[key] ?? key;
-  return s.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? params[k] : terms[k] !== undefined ? terms[k] : `{${k}}`));
+  return s.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? params[k] : termOf(k) !== undefined ? termOf(k) : `{${k}}`));
 }
 
 export function symIcon(sym, cls = 'sym') {

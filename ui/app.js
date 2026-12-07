@@ -8,6 +8,8 @@ import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml } from './visuals.js';
 import { diffState, newlySolved, cuesFor, burstFor, shakeFor, animateRolls } from './fx.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, itemUseText } from './text.js';
+import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
+import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
 
 const app = document.getElementById('app');
 const ui = {
@@ -37,7 +39,30 @@ const ui = {
   setup: null,
   update: null,
   busy: false,
+  menu: false,
+  tutorial: null,
+  statsBack: 'start',
+  recorded: false,
 };
+
+// ---------------------------------------------------------------- Spieloptionen (gemerkt für die nächste Partie)
+
+const OPTIONS_KEY = 'elderlikes.options';
+const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, mean: false };
+function loadOptions() {
+  try {
+    return { ...OPTION_DEFAULTS, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
+  } catch {
+    return { ...OPTION_DEFAULTS };
+  }
+}
+function saveOptions(o) {
+  try {
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify(o));
+  } catch {
+    /* egal */
+  }
+}
 
 // ---------------------------------------------------------------- Hilfen
 
@@ -48,8 +73,8 @@ const playerLabel = (p) => (p.name ? `${p.name} (${charName(p)})` : charName(p))
 const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 
 function render() {
-  const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame }[ui.screen];
-  app.innerHTML = fn();
+  const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
+  app.innerHTML = fn() + menuHtml() + tutorialHtml();
   music.setScene(musicScene());
   const rolled = ui.rolled.size > 0;
   ui.rolled = new Set();
@@ -131,6 +156,7 @@ function renderStart() {
     <h2>${t('menu.choosePack')}</h2>
     <div class="pack-list">${packs}</div>
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
+    <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
     ${soundToggleHtml('ghost')}
     ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
@@ -210,9 +236,20 @@ function renderSetup() {
     ${boss ? `${artHtml(boss.id, 'art wide', boss.name)}<p class="flavor">${esc(boss.flavor)}</p><p>${esc(term('res_doom'))} ${boss.doom} · ${esc(term('res_key'))} ${boss.keys}</p>` : ''}
     <div class="field"><span>${t('setup.players')}</span><div class="seg">${counts}</div></div>
     ${rows}
+    ${optionsHtml(s)}
     <details class="help"><summary>${t('help.title')}</summary><p>${esc(t('help.text'))}</p></details>
     <button class="primary" data-act="startGame">${t('menu.start')}</button>
   </div>`;
+}
+
+function optionsHtml(s) {
+  const row = (key, disabled = false) => {
+    const on = !!s.options[key] && !disabled;
+    return `<button class="opt ${on ? 'on' : ''}" data-act="toggleOption" data-key="${key}" aria-pressed="${on}" ${disabled ? 'disabled' : ''}>
+      <span class="switch" aria-hidden="true"></span><span class="opt-text"><b>${esc(t('opt.' + key))}</b><small>${esc(t('opt.' + key + '.text'))}</small>
+      ${disabled ? `<small class="opt-note">${esc(t('setup.options.solo'))}</small>` : ''}</span></button>`;
+  };
+  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('mean', s.count < 2)}</fieldset>`;
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -230,7 +267,7 @@ function hudHtml(s) {
       <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
       <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
     </div>
-    <div class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="quit" aria-label="${t('game.menu')}">☰</button></div>
+    <div class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></div>
   </header>`;
 }
 
@@ -247,7 +284,7 @@ function eventHtml(s) {
   if (ev.nextMidnight && ev.nextMidnight.length) parts.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
   if (ev.lock) parts.push(`${t('game.locks')}: ${term(ev.lock)}`);
   for (const r of Object.keys(ev.rules || {})) parts.push(t(`rule.${r}`));
-  return `<button class="event" data-act="toggleEvent"><b>${esc(term('event'))}: ${esc(ev.name)}</b>
+  return `<button class="event" data-act="toggleEvent" aria-expanded="${ui.showEvent}"><b>${esc(term('event'))}: ${esc(ev.name)} <span class="more" aria-hidden="true">${ui.showEvent ? '▴' : '▾'}</span></b>
     ${parts.length ? `<small>${esc(parts.join(' · '))}</small>` : ''}
     ${ui.showEvent ? `${artHtml(ev.id, 'art wide', ev.name)}<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
 }
@@ -267,7 +304,8 @@ function playersHtml(s) {
         <b class="pl-name">${artHtml(p.characterId, 'art avatar')}${esc(playerLabel(p))}</b>
         <span class="stats">${meter('res_health', 'h', p.health, p.maxHealth)}${meter('res_sanity', 's', p.sanity, p.maxSanity)}
         <span class="st c" title="${esc(term('res_clue'))}"><span class="st-label">${iconHtml('res_clue')}${esc(term('res_clue'))}</span>${deltaHtml(d.res_clue)}<b>${p.clues}</b></span>
-        <span class="st v" title="${esc(term('trophies'))}"><span class="st-label">${iconHtml('res_victory')}${esc(term('trophies'))}</span>${deltaHtml(d.res_victory)}<b>${E.trophyTotal(p)}</b></span></span>
+        <span class="st v" title="${esc(term('trophies'))}"><span class="st-label">${iconHtml('res_victory')}${esc(term('trophies'))}</span>${deltaHtml(d.res_victory)}<b>${E.trophyTotal(p)}</b></span>
+        ${mean() ? `<span class="st f" title="${esc(t('game.fame'))}"><span class="st-label">★ ${esc(t('game.fame'))}</span><b>${p.fame || 0}</b></span>` : ''}</span>
         <small class="loc">${esc(loc)}</small></div>`;
     })
     .join('')}</section>`;
@@ -326,6 +364,7 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
 }
 
 const activePl = () => E.activePlayer(ui.state);
+const mean = () => !!(ui.state && ui.state.options && ui.state.options.mean);
 
 function moveHtml(s) {
   const p = activePl();
@@ -334,10 +373,19 @@ function moveHtml(s) {
     <small>${esc(term('base_heal'))} · ${esc(term('base_search'))} · ${esc(term('base_shop'))}</small>
     ${ui.expanded === 'base' ? `<button class="primary" data-act="moveTo" data-uid="base">${p.location === 'base' ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
   </article>`;
-  return `<h2>${t('game.move')}</h2><div class="locations">${baseCard}${s.board
+  return `<h2>${t('game.move')}</h2>${stealHtml(s)}<div class="locations">${baseCard}${s.board
     .filter(Boolean)
     .map((slot) => cardHtml(slot))
     .join('')}</div>`;
+}
+
+function stealHtml(s) {
+  const p = activePl();
+  if (!mean() || p.perDay.steal) return '';
+  const victims = s.players.filter((q) => q.id !== p.id && !q.eliminated && q.items.length);
+  if (!victims.length) return '';
+  return `<section class="mean-box"><h3>★ ${esc(t('game.mean'))}</h3><small>${esc(t('game.stealHint'))}</small>
+    <div class="row-wrap">${victims.map((q) => `<button class="small" data-act="steal" data-pid="${q.id}">${esc(t('game.steal', { name: playerLabel(q) }))} (${q.items.length})</button>`).join('')}</div></section>`;
 }
 
 function baseHtml(s) {
@@ -421,16 +469,16 @@ function attemptHtml(s) {
   } else if (ui.mode && (ui.mode.kind === 'focus' || ui.mode.kind === 'assist')) {
     controls = `<p class="hint">${t('game.pickDie')}</p><button class="ghost" data-act="cancelMode">${t('game.cancel')}</button>`;
   } else if (!at.rolled) {
-    controls = `<button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>
-      <button class="ghost" data-act="giveUp">${t('game.giveUp')}</button>`;
+    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p><button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>
+      <button class="ghost small" data-act="giveUp">${t('game.giveUp')}</button>`;
   } else {
     const r = E.activeRules(s, ix());
     controls = `<p class="hint">${t('game.selectHint')}</p>
-      <div class="row"><button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))}</button>
+      <div class="row"><button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>
       <button class="warn" data-act="failRoll">${t('game.failRoll')}</button></div>
-      <button class="ghost" data-act="giveUp">${t('game.giveUp')}</button>`;
+      <button class="ghost small" data-act="giveUp">${t('game.giveUp')}</button>`;
   }
-  return `${head}${tray}<div class="controls">${controls}</div>`;
+  return `${head}<div class="dock">${tray}<div class="controls">${controls}</div></div>`;
 }
 
 function itemsHtml(s) {
@@ -482,6 +530,7 @@ function logText(e) {
     ...e,
     pid: name(e.pid),
     helper: name(e.helper),
+    victim: name(e.victim),
     boss: e.boss ? ix().bosses[e.boss]?.name : '',
     event: e.event ? ix().events[e.event]?.name : '',
     event_t: term('event'),
@@ -495,7 +544,8 @@ function logText(e) {
     face: e.face ? faceText(e.face) : '',
     sym: e.sym ? term(e.sym) : '',
   };
-  return t(`log.${e.key}`, params);
+  const key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
+  return t(`log.${key}`, params);
 }
 
 // ---------------------------------------------------------------- Rückmeldungen
@@ -509,7 +559,7 @@ const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
   adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', dieLocked: 'bad', portalOpened: 'bad',
   adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
-  itemGained: 'good', doomRemoved: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
+  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
 
@@ -564,12 +614,130 @@ function overlayHtml(s) {
     return `<div class="overlay news-overlay"><div class="dialog"><h2>${t('game.whatHappened')}</h2>${newsListHtml(ui.news.entries)}
       <button class="primary big" data-act="newsOk">${t('game.continue')}</button></div></div>`;
   }
+  // Nach dem Fortsetzen zuerst das Gerät übergeben, sonst zuerst die offene Entscheidung des bisherigen Spielers.
+  const choice = E.pendingChoice(s, ui.pack);
+  if (choice && ui.handoff !== 'resume') return choiceHtml(s, choice);
   if (ui.handoff) {
     const p = activePl();
     return `<div class="overlay"><div class="dialog"><p>${t('game.passDevice')}</p><h2>${esc(playerLabel(p))}</h2>
       <button class="primary big" data-act="ready">${t('game.ready')}</button></div></div>`;
   }
   return '';
+}
+
+/** Text zur Art eines Monsterplatzes (§11). */
+function slotText(card, i) {
+  if (i === null || i === undefined) return t('slot.attached');
+  const def = card.monsterSlots[i];
+  if (def.type === 'replace') return t('slot.replace', { n: def.task + 1 });
+  if (def.type === 'partial') return t('slot.partial', { n: def.task + 1 });
+  return t('slot.extra');
+}
+
+/** Offene Entscheidung: Monsterplatz oder Ersatzfigur. */
+function choiceHtml(s, c) {
+  if (c.type === 'placeMonster') {
+    const mon = ix().monsters[c.monster];
+    const opts = c.options
+      .map((o) => {
+        const slot = E.findSlot(s, o.slot).slot;
+        const card = ix().adventures[slot.id];
+        const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
+        // Vorschau: Aufgaben dieses Abenteuers, wenn das Monster hierhin kommt.
+        const preview = { ...slot, monsters: [...slot.monsters.filter((m) => m.uid !== c.muid), { uid: c.muid, id: c.monster, slot: o.i, defeated: false }] };
+        const suggested = c.current.slot === o.slot && (c.current.i ?? null) === (o.i ?? null);
+        return `<button class="choice" data-act="placeMonster" data-slot="${o.slot}" data-i="${o.i ?? ''}">
+          <b>${esc(card.name)} <span class="trophy">${card.trophy}</span></b>
+          <small>${esc(slotText(card, o.i))}${here.length ? ` · ${esc(t('game.here'))}: ${esc(here.join(', '))}` : ''}</small>
+          <span class="conds">${E.tasksOf(s, ui.pack, preview).map((tk) => `<span class="ptask ${tk.monster === c.muid ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
+          ${suggested ? `<span class="badge">${esc(t('game.suggested'))}</span>` : ''}</button>`;
+      })
+      .join('');
+    return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(t('choice.placeTitle', { monster: mon.name }))}</h2>
+      <div class="monster">${artHtml(mon.id, 'art avatar', mon.name)}<b>${esc(mon.name)}</b> ${condsHtml(mon.task)} <small>${mon.trophy} ${esc(term('trophies'))}</small>${mon.lock ? `<small>${t('game.locks')}: ${esc(term(mon.lock))}</small>` : ''}</div>
+      ${mon.flavor ? `<p class="flavor">${esc(mon.flavor)}</p>` : ''}
+      <p class="hint">${esc(t('choice.placeHint'))}</p><div class="choices">${opts}</div></div></div>`;
+  }
+  const p = player(c.pid);
+  const opts = c.options
+    .map((cid, k) => {
+      const ch = ix().characters[cid];
+      return `<button class="choice" data-act="chooseChar" data-id="${esc(cid)}">
+        <b>${artHtml(cid, 'art avatar', ch.name)}${esc(ch.name)}</b><small>${esc(ch.title || '')}</small>
+        <small>${esc(term('res_health'))} ${ch.health} · ${esc(term('res_sanity'))} ${ch.sanity}</small>
+        <small><b>${esc(ch.ability.name)}:</b> ${esc(ch.ability.text)}</small>
+        ${k === 0 ? `<span class="badge">${esc(t('game.suggested'))}</span>` : ''}</button>`;
+    })
+    .join('');
+  return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(t('choice.charTitle', { name: p.name || t('choice.playerN', { n: s.players.indexOf(p) + 1 }) }))}</h2>
+    <p class="hint">${esc(t('choice.charHint'))}</p><div class="choices">${opts}</div></div></div>`;
+}
+
+/** Spielmenü (☰). */
+function menuHtml() {
+  if (!ui.menu || ui.screen !== 'game') return '';
+  return `<div class="overlay menu-overlay" data-act="closeMenu"><div class="dialog menu">
+    <h2>${t('game.menu')}</h2>
+    <button class="primary" data-act="closeMenu">${t('menu.resume')}</button>
+    <button data-act="showTutorial">${t('menu.tutorial')}</button>
+    <button data-act="showStats">${t('menu.stats')}</button>
+    <button data-act="quit">${t('menu.toMain')}</button>
+    <small>${esc(t('menu.toMainHint'))}</small></div></div>`;
+}
+
+/** Kurzanleitung als Folge kleiner Seiten. */
+function tutorialHtml() {
+  if (ui.tutorial === null) return '';
+  const i = ui.tutorial;
+  const step = TUTORIAL_STEPS[i];
+  const last = i === TUTORIAL_STEPS.length - 1;
+  const dots = TUTORIAL_STEPS.map((_, k) => `<i class="${k === i ? 'now' : ''}"></i>`).join('');
+  return `<div class="overlay tutorial-overlay"><div class="dialog tutorial" role="dialog" aria-label="${esc(t('tut.title'))}">
+    <small>${esc(t('tut.title'))} · ${esc(t('tut.step', { n: i + 1, total: TUTORIAL_STEPS.length }))}</small>
+    <div class="tut-icon" aria-hidden="true">${step.icon}</div>
+    <h2>${esc(t('tut.' + step.key + '.title'))}</h2>
+    <p>${esc(t('tut.' + step.key + '.text'))}</p>
+    <div class="tut-dots" aria-hidden="true">${dots}</div>
+    <div class="row">${i > 0 ? `<button data-act="tutPrev">${t('tut.prev')}</button>` : `<button class="ghost" data-act="tutClose">${t('tut.skip')}</button>`}
+    <button class="primary" data-act="${last ? 'tutClose' : 'tutNext'}">${t(last ? 'tut.done' : 'tut.next')}</button></div>
+  </div></div>`;
+}
+
+// ---------------------------------------------------------------- Statistik
+
+function renderStats() {
+  const list = loadHistory();
+  const st = summarize(list);
+  const tile = (label, value) => `<div><small>${esc(label)}</small><b>${value}</b></div>`;
+  const bar = (wins, games) => `<span class="mbar win"><span style="width:${games ? Math.round((wins / games) * 100) : 0}%"></span></span>`;
+  const body = !st.games
+    ? `<p class="hint">${esc(t('stats.empty'))}</p>`
+    : `<section class="end-stats">
+        ${tile(t('stats.games'), st.games)}${tile(t('stats.rate'), `${st.rate}%`)}
+        ${tile(t('stats.wins'), st.wins)}${tile(t('stats.losses'), st.losses)}
+        ${tile(t('stats.avgRounds'), String(st.avgRounds).replace('.', ','))}${tile(t('stats.fastest'), st.fastestWin ? esc(t('stats.fastestValue', { n: st.fastestWin.rounds })) : '–')}
+        ${tile(t('stats.streak'), st.streak)}${tile(t('stats.bestStreak'), st.bestStreak)}
+      </section>
+      <section><h3>${t('stats.byBoss')}</h3><ul class="stat-rows">${st.byBoss
+        .map((g) => `<li><span><b>${esc(g.bossName)}</b><small>${esc(g.packName)}</small></span><small>${esc(t('stats.row', g))}</small>${bar(g.wins, g.games)}</li>`)
+        .join('')}</ul></section>
+      <section><h3>${t('stats.byCharacter')}</h3><ul class="stat-rows">${st.byCharacter
+        .slice(0, 12)
+        .map((g) => `<li><span><b>${esc(g.name)}</b></span><small>${esc(t('stats.row', g))}</small>${bar(g.wins, g.games)}</li>`)
+        .join('')}</ul></section>
+      <section><h3>${t('stats.totals')}</h3><div class="end-stats">${tile(t('stats.adventures'), st.adventures)}${tile(t('stats.monsters'), st.monsters)}${tile(t('stats.lost'), st.lost)}</div></section>
+      <section><h3>${t('stats.recent')}</h3><ul class="stat-rows recent">${st.recent
+        .map(
+          (r) => `<li class="${r.result}"><span><b>${r.result === 'won' ? '✦' : '☠'} ${esc(r.bossName)}</b><small>${esc(new Date(r.date).toLocaleDateString('de-DE'))} · ${esc(r.packName)}</small></span>
+          <small>${esc(t('game.round', { n: r.rounds }))} · ${esc(r.players.map((p) => p.name || p.character).join(', '))}${r.options && r.options.mean ? ' · ★' : ''}</small></li>`,
+        )
+        .join('')}</ul></section>
+      <button class="ghost danger-text" data-act="resetStats">${t('stats.reset')}</button>`;
+  return `<div class="screen stats">
+    <header class="bar"><button data-act="statsBack">← ${t('menu.back')}</button><h2>${t('stats.title')}</h2></header>
+    ${body}
+    <footer>${esc(t('stats.local'))}</footer>
+  </div>`;
 }
 
 // ---------------------------------------------------------------- Partieende
@@ -601,14 +769,36 @@ function endHtml(s) {
       ${stat(t('end.monsters'), st.monsterDefeated ?? '–')}
       ${stat(t('end.lostCharacters'), st.devoured ?? '–')}
     </section>
+    ${mean() ? fameHtml(s) : ''}
     <section><h3>${t('game.players')}</h3><ul class="end-players">${players}</ul></section>
     <section><h3>${t('end.lastEvents')}</h3>${newsListHtml(last)}</section>
     <div class="end-actions">
       <button class="primary big" data-act="again">${t('end.again')}</button>
       <button data-act="newSetup">${t('end.newSetup')}</button>
+      <button data-act="showStats">${t('menu.stats')}</button>
       <button class="ghost" data-act="endGame">${t('game.quit')}</button>
+      ${ui.recorded ? `<small class="center">${esc(t('end.recorded'))}</small>` : ''}
     </div>
   </div>`;
+}
+
+function fameHtml(s) {
+  const rank = E.fameRanking(s);
+  const top = rank[0];
+  return `<section class="fame"><h3>★ ${t('end.fame')}</h3><p><b>${esc(t('end.fameWinner', { name: playerLabel(top), n: top.fame || 0 }))}</b></p>
+    <ol class="end-players">${rank.map((p) => `<li><b>${esc(playerLabel(p))}</b><small>${p.fame || 0} ${esc(t('game.fame'))}</small></li>`).join('')}</ol></section>`;
+}
+
+/** Wer ist dran, welcher Schritt des Zugs läuft gerade (Ort wählen → Handeln → Uhr). */
+function turnbarHtml(s) {
+  const p = activePl();
+  const step = s.turn.phase === 'move' ? 0 : 1;
+  const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
+  const cur = s.boss.awake ? 0 : step;
+  const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && p.location === 'base' ? t('game.hint.base') : '';
+  return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small></div>
+    <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
+    ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>`;
 }
 
 function renderGame() {
@@ -630,7 +820,7 @@ function renderGame() {
     ${playersHtml(s)}
     ${messageHtml()}
     ${newsStripHtml()}
-    <main class="phase"><p class="turn">${t('game.turn')}: <b>${esc(playerLabel(p))}</b> · ${t('game.round', { n: s.round })}</p>${main}</main>
+    <main class="phase">${turnbarHtml(s)}${main}</main>
     ${itemsHtml(s)}
     ${logHtml(s)}
     ${overlayHtml(s)}
@@ -640,7 +830,7 @@ function renderGame() {
 // ---------------------------------------------------------------- Aktionen
 
 function setupFromState(st) {
-  return { boss: st.boss.id, count: st.players.length, chars: [], names: st.players.map((p) => p.name || '') };
+  return { boss: st.boss.id, count: st.players.length, chars: [], names: st.players.map((p) => p.name || ''), options: { ...loadOptions(), ...(st.options || {}) } };
 }
 
 async function persist() {
@@ -684,6 +874,7 @@ function act(action) {
     sound.playSequence(cues.slice(0, 4), 0.3);
     if (ui.news && ui.news.entries.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
     if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
+    if (next.result && !prev.result) ui.recorded = recordGame(gameRecord(next, ui.pack));
     persist();
   } catch (err) {
     if (!(err instanceof E.RuleError)) {
@@ -692,6 +883,14 @@ function act(action) {
     } else ui.message = errorText(err);
   }
   render();
+}
+
+function toTop() {
+  try {
+    window.scrollTo(0, 0);
+  } catch {
+    /* egal */
+  }
 }
 
 function vibrate(pattern = [120]) {
@@ -806,7 +1005,7 @@ const handlers = {
     const entry = ui.packs.find((p) => p.id === ui.selectedPack);
     try {
       await usePack(entry);
-      ui.setup = { boss: '', count: 1, chars: [], names: [] };
+      ui.setup = { boss: '', count: 1, chars: [], names: [], options: loadOptions() };
       ui.screen = 'setup';
     } catch (e) {
       ui.message = e.message;
@@ -828,7 +1027,9 @@ const handlers = {
     ui.state = save.state;
     ui.screen = 'game';
     ui.news = null;
-    ui.handoff = ui.state.players.length > 1;
+    ui.recorded = false;
+    ui.handoff = ui.state.players.length > 1 ? 'resume' : false;
+    toTop();
     render();
   },
   async showPacks() {
@@ -867,16 +1068,79 @@ const handlers = {
     const chosen = chars.filter(Boolean);
     if (new Set(chosen).size !== chosen.length) return (ui.message = t('setup.duplicate')), render();
     try {
-      ui.state = E.createGame(ui.pack, { bossId: s.boss || null, characters: chars, names: s.names.slice(0, s.count) });
+      const options = { ...(s.options || loadOptions()) };
+      options.mean = !!options.mean && s.count > 1;
+      ui.state = E.createGame(ui.pack, { bossId: s.boss || null, characters: chars, names: s.names.slice(0, s.count), options });
     } catch (e) {
       ui.message = e.message;
       return render();
     }
     ui.screen = 'game';
     ui.news = null;
+    ui.recorded = false;
+    ui.menu = false;
     ui.handoff = ui.state.players.length > 1;
+    if (!tutorialSeen()) ui.tutorial = 0;
+    toTop();
     persist();
     render();
+  },
+  toggleOption(d) {
+    const o = ui.setup.options;
+    o[d.key] = !o[d.key];
+    saveOptions(o);
+    render();
+  },
+  openMenu() {
+    ui.menu = true;
+    render();
+  },
+  closeMenu() {
+    ui.menu = false;
+    render();
+  },
+  showTutorial() {
+    ui.menu = false;
+    ui.tutorial = 0;
+    render();
+  },
+  tutNext() {
+    ui.tutorial = Math.min(TUTORIAL_STEPS.length - 1, ui.tutorial + 1);
+    render();
+  },
+  tutPrev() {
+    ui.tutorial = Math.max(0, ui.tutorial - 1);
+    render();
+  },
+  tutClose() {
+    ui.tutorial = null;
+    markTutorialSeen();
+    render();
+  },
+  showStats() {
+    ui.statsBack = ui.screen === 'stats' ? ui.statsBack : ui.screen;
+    ui.menu = false;
+    ui.screen = 'stats';
+    window.scrollTo(0, 0);
+    render();
+  },
+  statsBack() {
+    ui.screen = ui.statsBack === 'game' && ui.state ? 'game' : 'start';
+    render();
+  },
+  resetStats() {
+    if (!confirm(t('stats.confirmReset'))) return;
+    clearHistory();
+    render();
+  },
+  placeMonster(d) {
+    act({ type: 'choose', slot: d.slot, i: d.i === '' ? null : Number(d.i) });
+  },
+  chooseChar(d) {
+    act({ type: 'choose', character: d.id });
+  },
+  steal(d) {
+    act({ type: 'steal', from: d.pid });
   },
   newsOk() {
     ui.news = null;
@@ -900,6 +1164,7 @@ const handlers = {
     render();
   },
   quit() {
+    ui.menu = false;
     handlers.toStart();
   },
   async endGame() {
