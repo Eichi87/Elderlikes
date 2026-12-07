@@ -2,7 +2,7 @@
 // Regelgrundlage: docs/RULES.md. Abschnittsverweise (§) beziehen sich auf diese Datei.
 //
 // Nutzung:
-//   let state = createGame(pack, { seed, bossId, characters: [id|null, ...] });
+//   let state = createGame(pack, { seed, bossId, characters: [id|null, ...], options: { placeMonsters, chooseCharacter, mean } });
 //   state = apply(state, pack, { type: 'move', to: 'base' });
 // `apply` verändert den übergebenen Zustand nicht, sondern liefert einen neuen.
 
@@ -58,7 +58,17 @@ export function indexPack(pack) {
 // ---------------------------------------------------------------- Hilfen
 
 // Für die Auswertung am Partieende mitgezählte Ereignisse (unabhängig von der Verlaufslänge).
-const STAT_KEYS = ['adventureWon', 'adventureFailed', 'monsterDefeated', 'monsterSpawned', 'devoured', 'midnight', 'event'];
+const STAT_KEYS = ['adventureWon', 'adventureFailed', 'monsterDefeated', 'monsterSpawned', 'devoured', 'midnight', 'event', 'stole', 'looted'];
+
+/** Spieloptionen (alle optional, Standard: aus). Siehe RULES.md, Abschnitt 18. */
+export const DEFAULT_OPTIONS = Object.freeze({
+  placeMonsters: false, // Spieler wählt den Monsterplatz (§11), sonst Zufall
+  chooseCharacter: false, // Spieler wählt die Ersatzfigur (§10), sonst Zufall
+  mean: false, // Ellenbogen-Modus: Ruhm, Beute klauen, Hilfe gegen Anteil, Plündern
+});
+export const MEAN_KEY_FAME = 3;
+const opt = (s, key) => !!(s.options && s.options[key]);
+const pendingList = (s) => (s.pending ||= []);
 
 function log(s, key, params = {}) {
   s.log.push({ n: ++s.logCount, key, ...params });
@@ -168,6 +178,7 @@ function newPlayer(ix, cid, id, name) {
     location: 'base',
     eliminated: false,
     perDay: {},
+    fame: 0,
   };
 }
 
@@ -223,6 +234,8 @@ export function createGame(pack, opts = {}) {
     players: [],
     diceSet: [],
     turn: null,
+    options: { ...DEFAULT_OPTIONS, ...(opts.options || {}) },
+    pending: [],
   };
   const boss = (opts.bossId && ix.bosses[opts.bossId]) || pick(s, pack.bosses);
   s.boss = {
@@ -516,31 +529,83 @@ function spawnMonster(s, ix) {
   const slots = s.board.filter(Boolean);
   if (!slots.length) return;
   const mid = s.monsterPool.splice(randInt(s, s.monsterPool.length), 1)[0];
+  const options = monsterOptions(s, ix, null);
+  // Zufall wie bisher; bei der Option "placeMonsters" ist das nur ein vorläufiger Platz (§11).
+  const chosen = pick(s, options);
+  const target = findSlot(s, chosen.slot).slot;
+  const m = { uid: newUid(s), id: mid, slot: chosen.i, defeated: false };
+  target.monsters.push(m);
+  const choose = opt(s, 'placeMonsters') && options.length > 1;
+  log(s, 'monsterSpawned', { monster: mid, adventure: target.id, choose });
+  if (choose) pendingList(s).push({ type: 'placeMonster', muid: m.uid, monster: mid });
+  const mon = ix.monsters[mid];
+  if (mon.lock) lockDie(s, mon.lock, m.uid);
+}
+
+/**
+ * Mögliche Plätze für ein neues Monster (§11): freie Monsterplätze; gibt es keine,
+ * die Abenteuer mit den wenigsten angehängten Monstern. `self` (uid) wird als nicht vorhanden behandelt.
+ * Liefert [{ slot: uid, i: Platzindex|null }].
+ */
+export function monsterOptions(s, ix, self) {
+  const slots = s.board.filter(Boolean);
   const at = s.turn && s.turn.attempt;
+  const others = (slot) => slot.monsters.filter((m) => m.uid !== self);
   const free = [];
   for (const slot of slots) {
     const card = ix.adventures[slot.id];
     (card.monsterSlots || []).forEach((def, i) => {
-      if (slot.monsters.some((m) => m.slot === i)) return;
+      if (others(slot).some((m) => m.slot === i)) return;
       // Bereits gelöste Aufgabe im laufenden Versuch nicht überdecken.
       if (at && at.target === slot.uid && def.task !== undefined && at.solved.includes('t' + def.task)) return;
-      free.push([slot, i]);
+      free.push({ slot: slot.uid, i });
     });
   }
-  let target;
-  let slotIndex = null;
-  if (free.length) {
-    [target, slotIndex] = pick(s, free);
-  } else {
-    const attached = (sl) => sl.monsters.filter((m) => m.slot === null).length;
-    const min = Math.min(...slots.map(attached));
-    target = pick(s, slots.filter((sl) => attached(sl) === min));
+  if (free.length) return free;
+  const attached = (sl) => others(sl).filter((m) => m.slot === null).length;
+  const min = Math.min(...slots.map(attached));
+  return slots.filter((sl) => attached(sl) === min).map((sl) => ({ slot: sl.uid, i: null }));
+}
+
+/** Sucht ein Monster auf dem Spielfeld. */
+function findMonster(s, muid) {
+  for (const slot of s.board.filter(Boolean)) {
+    const m = slot.monsters.find((x) => x.uid === muid);
+    if (m) return { slot, m };
   }
-  const m = { uid: newUid(s), id: mid, slot: slotIndex, defeated: false };
-  target.monsters.push(m);
-  log(s, 'monsterSpawned', { monster: mid, adventure: target.id });
-  const mon = ix.monsters[mid];
-  if (mon.lock) lockDie(s, mon.lock, m.uid);
+  return null;
+}
+
+/** Offene Entscheidung, die vor jeder anderen Aktion getroffen werden muss (oder null). */
+export function pendingChoice(s, pack) {
+  const ix = indexPack(pack);
+  for (const c of s.pending || []) {
+    const valid = validChoice(s, ix, c);
+    if (valid) return valid;
+  }
+  return null;
+}
+
+function validChoice(s, ix, c) {
+  {
+    if (c.type === 'placeMonster') {
+      const f = findMonster(s, c.muid);
+      if (f && !f.m.defeated && !s.boss.awake && !s.result) {
+        const options = monsterOptions(s, ix, c.muid);
+        if (options.length > 1) return { ...c, options, current: { slot: f.slot.uid, i: f.m.slot } };
+      }
+    } else if (c.type === 'character') {
+      const p = playerById(s, c.pid);
+      if (p && !p.eliminated && p.characterId === c.current && !s.result && s.unusedCharacters.length)
+        return { ...c, options: [c.current, ...s.unusedCharacters] };
+    }
+  }
+  return null;
+}
+
+/** Entfernt erledigte oder hinfällige Entscheidungen. */
+function prunePending(s, ix) {
+  if (s.pending) s.pending = s.pending.filter((c) => validChoice(s, ix, c));
 }
 
 function advanceClock(s, n = 1) {
@@ -572,7 +637,7 @@ export function applyEffects(s, ix, effects, ctx) {
       e.target === 'all' ? living(s) : [playerById(s, ctx.pid)].filter((p) => p && !p.eliminated);
     switch (e.type) {
       case 'gain':
-        if (e.res === 'res_key') gainKeys(s, e.amount);
+        if (e.res === 'res_key') gainKeys(s, e.amount, ctx.pid);
         else if (e.res === 'res_doom') addDoom(s, ix, e.amount, e.noMonster);
         else
           for (const p of targets) {
@@ -611,7 +676,7 @@ export function applyEffects(s, ix, effects, ctx) {
         for (const p of targets) drawItems(s, ix, p, e.deck, e.n || 1);
         break;
       case 'gainKey':
-        gainKeys(s, e.n || 1);
+        gainKeys(s, e.n || 1, ctx.pid);
         break;
       case 'openPortal':
         for (let k = 0; k < (e.n || 1); k++) openPortal(s, ix);
@@ -667,9 +732,10 @@ export function applyEffects(s, ix, effects, ctx) {
   }
 }
 
-function gainKeys(s, n) {
+function gainKeys(s, n, pid) {
   s.keys += n;
   log(s, 'keyGained', { keys: s.keys });
+  if (pid) addFame(s, playerById(s, pid), MEAN_KEY_FAME * n);
 }
 
 // ---------------------------------------------------------------- Ablauf und Abschluss (§9, §10, §12)
@@ -709,6 +775,7 @@ function settle(s, ix) {
 
 function devour(s, ix, p) {
   log(s, 'devoured', { pid: p.id, character: p.characterId });
+  if (opt(s, 'mean')) lootItems(s, ix, p);
   for (const inst of [...p.items]) returnItem(s, ix, p, inst.uid);
   for (const t of p.trophies) returnTrophy(s, t);
   p.trophies = [];
@@ -723,10 +790,10 @@ function devour(s, ix, p) {
     if (causesAwakening || !s.unusedCharacters.length) {
       p.eliminated = true;
     } else {
-      const fresh = newPlayer(ix, s.unusedCharacters.shift(), p.id, p.name);
-      Object.assign(p, fresh);
-      giveStart(s, ix, p);
-      log(s, 'newCharacter', { pid: p.id, character: p.characterId });
+      const choose = opt(s, 'chooseCharacter') && s.unusedCharacters.length > 1;
+      replaceCharacter(s, ix, p, s.unusedCharacters.shift());
+      log(s, 'newCharacter', { pid: p.id, character: p.characterId, choose });
+      if (choose) pendingList(s).push({ type: 'character', pid: p.id, current: p.characterId });
     }
   }
   if (p.eliminated) {
@@ -738,6 +805,58 @@ function devour(s, ix, p) {
     s.turn.mustEnd = true;
     if (s.turn.attempt) s.turn.attempt.done = 'aborted';
   }
+}
+
+/** Neue Figur für einen Spieler (§10.3). Ruhm gehört dem Spieler und bleibt erhalten. */
+function replaceCharacter(s, ix, p, cid) {
+  const fresh = newPlayer(ix, cid, p.id, p.name);
+  fresh.fame = p.fame || 0;
+  fresh.perDay = p.perDay && p.perDay.steal ? { steal: true } : {};
+  Object.assign(p, fresh);
+  giveStart(s, ix, p);
+}
+
+/** Ellenbogen-Modus: Die Habe einer verlorenen Figur wird reihum an die anderen verteilt. */
+function lootItems(s, ix, p) {
+  const others = [];
+  const n = s.players.length;
+  const start = s.players.indexOf(p);
+  for (let k = 1; k < n; k++) {
+    const q = s.players[(start + k) % n];
+    if (!q.eliminated) others.push(q);
+  }
+  if (!others.length) return;
+  p.items.slice().forEach((inst, k) => {
+    const q = others[k % others.length];
+    transferItem(ix, p, q, inst.uid);
+    log(s, 'looted', { pid: q.id, victim: p.id, item: inst.id });
+  });
+}
+
+function passiveMax(ix, p, inst, sign) {
+  const def = ix.items[inst.id];
+  if (!def.passive || def.passive.type !== 'maxBonus') return;
+  const key = def.passive.res === 'res_health' ? 'Health' : 'Sanity';
+  p['max' + key] += sign * def.passive.amount;
+  if (sign > 0) p[key.toLowerCase()] += def.passive.amount;
+  else p[key.toLowerCase()] = Math.min(p[key.toLowerCase()], p['max' + key]);
+}
+
+/** Gegenstand wechselt den Besitzer (Ellenbogen-Modus). */
+function transferItem(ix, from, to, uid) {
+  const inst = from.items.find((i) => i.uid === uid);
+  if (!inst) return null;
+  from.items = from.items.filter((i) => i.uid !== uid);
+  passiveMax(ix, from, inst, -1);
+  to.items.push(inst);
+  passiveMax(ix, to, inst, +1);
+  return inst;
+}
+
+/** Ellenbogen-Modus: Ruhm gutschreiben. */
+function addFame(s, p, n) {
+  if (!opt(s, 'mean') || !p || n <= 0) return;
+  p.fame = (p.fame || 0) + n;
 }
 
 function awaken(s, ix) {
@@ -774,6 +893,7 @@ function collectDefeated(s, ix) {
       releaseLocks(s, muid);
       const mon = ix.monsters[m.id];
       p.trophies.push({ kind: 'monster', id: m.id, value: mon.trophy });
+      addFame(s, p, mon.trophy);
       log(s, 'monsterDefeated', { pid: p.id, monster: m.id });
       applyEffects(s, ix, mon.onDefeat || [], { pid: p.id });
     }
@@ -790,12 +910,28 @@ function attemptSucceeded(s, ix) {
   collectDefeated(s, ix);
   releaseLocks(s, slot.uid);
   p.trophies.push({ kind: 'adventure', id: slot.id, value: card.trophy, portal: !!slot.portal });
+  shareFame(s, p, at.assisters, card.trophy);
   for (const q of s.players) if (q.location === slot.uid) q.location = 'base';
   if (slot.portal) s.board.splice(index, 1);
   else fillSlot(s, ix, index);
   log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
   at.done = 'success';
   applyEffects(s, ix, card.reward, { pid: p.id });
+}
+
+/** Ellenbogen-Modus: Wer geholfen hat, erhält die Hälfte des Ruhms (aufgerundet), der Rest geht an den Spieler. */
+function shareFame(s, p, helpers, value) {
+  if (!opt(s, 'mean')) return;
+  let rest = value;
+  for (const hid of helpers) {
+    const h = playerById(s, hid);
+    if (!h || h.eliminated) continue;
+    const share = Math.ceil(rest / 2);
+    rest -= share;
+    addFame(s, h, share);
+    if (share) log(s, 'fameShare', { pid: h.id, amount: share });
+  }
+  addFame(s, p, rest);
 }
 
 function attemptFailed(s, ix) {
@@ -903,6 +1039,7 @@ function createAttempt(s, target) {
 }
 
 function post(s, ix) {
+  prunePending(s, ix);
   settle(s, ix);
   if (s.result) {
     s.turn.phase = 'over';
@@ -918,6 +1055,7 @@ function post(s, ix) {
     }
   }
   if (s.turn.mustEnd || (at && at.done) || s.turn.baseDone) endTurn(s, ix);
+  prunePending(s, ix);
 }
 
 // ---------------------------------------------------------------- Aktionen
@@ -942,6 +1080,46 @@ function rerollDice(s, ix, at, insts) {
 }
 
 const HANDLERS = {
+  /** Offene Entscheidung treffen: Monsterplatz (§11) oder Ersatzfigur (§10). */
+  choose(s, ix, a) {
+    const c = pendingChoice(s, packFromIx(ix));
+    if (!c) fail('noChoice');
+    s.pending = s.pending.filter((x) => !(x.type === c.type && (x.muid === c.muid && x.pid === c.pid)));
+    if (c.type === 'placeMonster') {
+      const o = c.options.find((x) => x.slot === a.slot && (x.i ?? null) === (a.i ?? null));
+      if (!o) fail('badTarget');
+      const from = findMonster(s, c.muid);
+      const to = findSlot(s, o.slot).slot;
+      from.slot.monsters = from.slot.monsters.filter((m) => m !== from.m);
+      from.m.slot = o.i;
+      to.monsters.push(from.m);
+      log(s, 'monsterPlaced', { monster: from.m.id, adventure: to.id });
+    } else if (c.type === 'character') {
+      if (!c.options.includes(a.character)) fail('badTarget');
+      const p = playerById(s, c.pid);
+      if (a.character !== p.characterId) {
+        for (const inst of [...p.items]) returnItem(s, ix, p, inst.uid);
+        s.unusedCharacters = s.unusedCharacters.filter((id) => id !== a.character);
+        s.unusedCharacters.push(p.characterId);
+        replaceCharacter(s, ix, p, a.character);
+      }
+      log(s, 'characterChosen', { pid: p.id, character: p.characterId });
+    }
+  },
+
+  /** Ellenbogen-Modus: einmal pro Tag zu Zugbeginn einen zufälligen Gegenstand einer anderen Figur nehmen. */
+  steal(s, ix, a) {
+    if (!opt(s, 'mean')) fail('ruleBlocked', 'mean');
+    if (s.turn.phase !== 'move' || s.boss.awake) fail('wrongPhase');
+    const p = activePlayer(s);
+    if (p.perDay.steal) fail('usedToday');
+    const v = playerById(s, a.from);
+    if (!v || v.id === p.id || v.eliminated || !v.items.length) fail('badTarget');
+    const inst = transferItem(ix, v, p, v.items[randInt(s, v.items.length)].uid);
+    p.perDay.steal = true;
+    log(s, 'stole', { pid: p.id, victim: v.id, item: inst.id });
+  },
+
   move(s, ix, a) {
     if (s.turn.phase !== 'move') fail('wrongPhase');
     const p = activePlayer(s);
@@ -990,7 +1168,7 @@ const HANDLERS = {
       const price = Math.max(1, base - (ab.type === 'shopDiscount' ? ab.amount || 1 : 0));
       if (!payTrophies(s, p, price)) fail('notEnoughTrophies');
       if (a.item === 'clue') gainClues(s, ix, p, 1);
-      else if (a.item === 'key') gainKeys(s, 1);
+      else if (a.item === 'key') gainKeys(s, 1, p.id);
       else drawItems(s, ix, p, a.item, 1);
       log(s, 'bought', { pid: p.id, item: a.item });
     } else if (a.action !== 'rest') fail('badOption');
@@ -1301,6 +1479,7 @@ export function apply(state, pack, action) {
   ixToPack.set(ix, pack);
   const handler = HANDLERS[action && action.type];
   if (!handler) fail('unknownAction', action && action.type);
+  if (action.type !== 'choose' && pendingChoice(state, pack)) fail('pendingChoice');
   const s = structuredClone(state);
   handler(s, ix, action);
   post(s, ix);
@@ -1319,3 +1498,8 @@ export function canApply(state, pack, action) {
 }
 
 export { rules as activeRules };
+
+/** Ruhm-Rangliste (Ellenbogen-Modus), absteigend. */
+export function fameRanking(s) {
+  return [...s.players].sort((a, b) => (b.fame || 0) - (a.fame || 0));
+}

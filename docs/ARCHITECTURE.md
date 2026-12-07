@@ -17,5 +17,5 @@ Paketdaten (JSON/CSS) ──► Validator (schemas/) ──► Engine (engine/) 
 
 ## Vereinfachungen gegenüber dem Regeltext (V1)
 
-- Entscheidungen innerhalb von Effekten trifft die Engine automatisch: Bei „Ausdauer oder Seele verlieren“ wird die Ressource mit dem höheren Wert gewählt; Monsterplätze werden zufällig belegt; die Ersatzfigur nach einem Verlust wird zufällig gezogen; Helfen gilt als angenommen; Trophäen werden mit möglichst wenig Überzahlung ausgegeben.
+- Entscheidungen innerhalb von Effekten trifft die Engine automatisch: Bei „Ausdauer oder Seele verlieren“ wird die Ressource mit dem höheren Wert gewählt; Monsterplätze und Ersatzfiguren wählt seit 0.4.0 der Spieler, wenn die jeweilige Option an ist (offene Entscheidung über `pendingChoice()` und Aktion `choose`, siehe RULES.md §18), sonst Zufall; Helfen gilt als angenommen; Trophäen werden mit möglichst wenig Überzahlung ausgegeben.
 - Startausrüstung wird zufällig aus den Stapeln gezogen, nicht als feste Karten vergeben.

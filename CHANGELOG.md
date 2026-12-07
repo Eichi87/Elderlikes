@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-12-07
+
+Mehr Entscheidungen für die Spieler, ein optionaler Ellenbogen-Modus, Statistik über Partien, eine Kurzanleitung und eine aufgeräumte Spielansicht. Balancing ist bewusst unverändert. Spielstände aus 0.3.x laufen weiter (Spielstandformat bleibt 1, neue Optionen gelten dort als aus).
+
+### Hinzugefügt
+- **Monsterplatz selbst wählen** (Option, Standard an): Erscheint ein Monster und gibt es mehr als einen möglichen Platz, fragt die App, an welches Abenteuer es kommt. Angezeigt werden Art des Platzes (zusätzliche Aufgabe, ersetzt Aufgabe N, ersetzt einen Teil, angehängt), die Aufgaben des Abenteuers und wer dort steht. So steht es in `docs/RULES.md` §11; bisher entschied der Zufall.
+- **Ersatzfigur selbst wählen** (Option, Standard an): Geht eine Figur verloren, wählt der Spieler die neue aus den unbenutzten Figuren (mit Werten und Fähigkeit). Entspricht §10.3; bisher Zufall. Die Startfiguren waren schon vorher wählbar.
+- **Ellenbogen-Modus** (Option ab 2 Figuren, Standard aus, neuer Regelabschnitt §18): Ihr gewinnt oder verliert weiter gemeinsam, aber jeder sammelt **Ruhm** (Trophäenwert bestandener Abenteuer und besiegter Monster, 3 je gewonnenem Siegel). Einmal pro Tag zu Zugbeginn **Beute klauen** (zufälliger Gegenstand einer anderen Figur), **Hilfe gegen Anteil** (wer hilft, bekommt bei Erfolg die Hälfte des Ruhms, aufgerundet), **Plündern** (die Habe verlorener Figuren geht reihum an die anderen statt zurück in die Stapel). Rangliste auf dem Endbildschirm.
+- **Statistik** (Hauptmenü, Spielmenü, Endbildschirm): Partien, Siege, Niederlagen, Siegquote, Ø Runden, schnellster Sieg, Serien, Auswertung nach Gegner und nach Figur, Summen und die letzten 10 Partien. Gespeichert nur auf dem Gerät (localStorage), jede Partie genau einmal, löschbar.
+- **Kurzanleitung** in 8 kurzen Seiten mit den Begriffen des gewählten Pakets. Erscheint beim ersten Spiel automatisch, danach über Hauptmenü und Spielmenü.
+- Engine: Aktionen `choose` und `steal`, `pendingChoice()`, `monsterOptions()`, `fameRanking()`, Spieloptionen über `createGame(pack, { options })`. Solange eine Entscheidung offen ist, lehnt die Engine andere Aktionen ab (`pendingChoice`). Die Simulations-Strategie trifft offene Entscheidungen automatisch.
+
+### Geändert
+- Spielansicht: Neue Zugleiste zeigt, wer dran ist und welcher Schritt läuft (1. Ort wählen, 2. Handeln, 3. Uhr), mit einem Satz, was jetzt zu tun ist. Würfel und Knöpfe eines Versuchs bleiben beim Scrollen unten sichtbar. „Neu würfeln“ zeigt die vorhandenen Hinweise. Das Ereignis zeigt an, dass es sich aufklappen lässt.
+- Das Menü ☰ beendet die Partie nicht mehr sofort, sondern öffnet ein Menü: Weiterspielen, Kurzanleitung, Statistik, Zum Hauptmenü.
+- Spielvorbereitung: Bereich „Optionen“ mit Schaltern; die Auswahl wird für die nächste Partie gemerkt.
+- Offline-Cache `elderlikes-0.4.0`.
+
 ## [0.3.1] – 2026-12-07
 
 Fehlerbehebung aus Daniels Test mit einem kleinen Paket.
