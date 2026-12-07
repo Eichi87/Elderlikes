@@ -32,6 +32,8 @@ const ui = {
   undo: [],
   // Echte Würfel: laufende Eingabe der Augen { action, need: [dieId], pips: [] }.
   dice: null,
+  // Ausrüstung als Blatt über dem Spiel (aus der Leiste mit den eigenen Werten).
+  sheet: false,
   // Kurzlebige Rückmeldungen: gelten genau für die nächste Darstellung.
   flash: new Set(),
   rolled: new Set(),
@@ -283,7 +285,31 @@ function hudHtml(s) {
       <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
     </div>
     <div class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></div>
+    ${meBarHtml(s)}
   </header>`;
+}
+
+// Ersatzsymbole, wenn das Paket keine eigenen Symbole für die Werte mitbringt.
+const ME_ICONS = { res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆' };
+
+/** Eigene Werte der aktiven Figur, immer oben sichtbar; die Ausrüstung öffnet sich mit einem Tipp. */
+function meBarHtml(s) {
+  const p = activePl();
+  const d = (ui.deltas && ui.deltas.players[p.id]) || {};
+  const low = (v, max) => (v <= Math.max(1, Math.floor(max / 3)) ? 'low' : '');
+  const stat = (res, cls, val, max) =>
+    `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
+  const count = p.items.length + 1;
+  return `<div class="mebar"><b class="me-name">${artHtml(p.characterId, 'art avatar')}<span>${esc(playerLabel(p))}</span></b>
+    ${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}
+    <button class="small me-items" data-act="openSheet" aria-expanded="${ui.sheet}">🎒 ${count}</button></div>`;
+}
+
+function sheetHtml(s) {
+  const picking = ui.mode && ['target', 'monster'].includes(ui.mode.kind);
+  if (!ui.sheet && !picking) return '';
+  return `<div class="overlay sheet-overlay" data-act="closeSheet"><div class="dialog sheet" data-act="noop">${itemsHtml(s)}
+    <button class="ghost" data-act="closeSheet">${t('game.close')}</button></div></div>`;
 }
 
 function eventHtml(s) {
@@ -305,9 +331,12 @@ function eventHtml(s) {
 }
 
 function playersHtml(s) {
+  // Die aktive Figur steht mit ihren Werten oben in der Kopfleiste, hier nur die anderen.
+  if (s.players.length < 2) return '';
   return `<section class="players">${s.players
     .map((p, i) => {
       const active = i === s.turn.index;
+      if (active) return '';
       const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
       const d = (ui.deltas && ui.deltas.players[p.id]) || {};
       const meter = (res, cls, val, max) => {
@@ -349,6 +378,20 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
   const card = ix().adventures[slot.id];
   const tasks = E.tasksOf(s, ui.pack, slot);
   const open = attempt ? E.openTasks(s, ui.pack).map((x) => x.key) : [];
+  // Freie Monsterplätze (§11) direkt an der Aufgabe markieren: ersetzt sie, einen Teil davon oder kommt hinzu.
+  const freeDefs = (card.monsterSlots || []).map((def, i) => ({ ...def, i })).filter((d) => !slot.monsters.some((m) => m.slot === d.i));
+  const slotMark = (tk) => {
+    const n = Number(tk.key.slice(1));
+    if (tk.monster || tk.key[0] !== 't') return '';
+    const d = freeDefs.find((x) => x.type !== 'extra' && x.task === n);
+    return d ? `<span class="mslot" title="${esc(slotText(card, d.i))}">${esc(t('game.slotMark'))}</span>` : '';
+  };
+  const partialCovers = (tk) => {
+    const n = Number(tk.key.slice(1));
+    const d = !tk.monster && tk.key[0] === 't' && freeDefs.find((x) => x.type === 'partial' && x.task === n);
+    return d ? d.covers : null;
+  };
+  const extraFree = freeDefs.filter((d) => d.type === 'extra').length;
   const taskRows = tasks
     .map((tk) => {
       const solved = attempt && attempt.solved.includes(tk.key);
@@ -356,16 +399,20 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
       const canSolve = attempt && attempt.rolled && open.includes(tk.key);
       const possible = canSolve && solvableNow(tk);
       const state = solved ? 'solved' : canSolve ? (possible ? 'can' : 'cant') : attempt && attempt.rolled ? 'waiting' : '';
-      return `<li class="task ${state} ${ui.solvedNow.has(tk.key) ? 'just-solved' : ''} ${mon ? 'has-monster' : ''}">
-        <span class="conds">${condsHtml(tk.conds)}</span>
+      const covers = partialCovers(tk);
+      const mark = slotMark(tk);
+      const condsMarked = covers
+        ? tk.conds.map((c, ci) => (covers.includes(ci) ? `<span class="mslot-cover">${condsHtml([c])}</span>` : condsHtml([c]))).join('')
+        : condsHtml(tk.conds);
+      return `<li class="task ${state} ${ui.solvedNow.has(tk.key) ? 'just-solved' : ''} ${mon ? 'has-monster' : ''} ${mark && !covers ? 'slot-free' : ''}">
+        <span class="conds">${condsMarked}</span>${mark}
         ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}${monsterSlotNote(card, mon)}</small>` : ''}
         ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
       </li>`;
     })
-    .join('');
+    .join('') + (extraFree ? `<li class="task slot-extra"><span class="mslot">${esc(t('game.slotExtra'))}</span></li>` : '');
   const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
   const expanded = ui.expanded === slot.uid || attempt;
-  const freeSlots = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
@@ -380,7 +427,6 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
       ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
     </dl>
     ${slot.monsters.length && !attempt ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
-    ${freeSlots && expanded ? `<small class="slots">${t('game.monsterSlot')} ×${freeSlots}</small>` : ''}
     ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
     ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}">${activePl().location === slot.uid ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
   </article>`;
@@ -624,7 +670,10 @@ function newsDetail(e) {
     return [ev.flavor, fx.join(' · ')].filter(Boolean);
   }
   if (e.key === 'searched') return [t('game.searchTable')];
-  if (e.key === 'monsterSpawned') return [ix().monsters[e.monster]?.flavor].filter(Boolean);
+  if (e.key === 'monsterSpawned' || e.key === 'monsterPlaced') {
+    const where = !e.choose && 'slot' in e && ix().adventures[e.adventure] ? slotText(ix().adventures[e.adventure], e.slot) : '';
+    return [where && t('mon.where', { where }), e.key === 'monsterSpawned' && ix().monsters[e.monster]?.flavor].filter(Boolean);
+  }
   if (e.key === 'awakened') return [t('game.fightHint')];
   return [];
 }
@@ -685,6 +734,25 @@ function slotText(card, i) {
   return t('slot.extra');
 }
 
+/** Vorschau eines Monsterplatzes: Kartenaufgaben, die betroffene durchgestrichen mit dem Monster daneben. */
+function placementPreview(s, slot, card, preview, muid, i) {
+  const def = i === null || i === undefined ? null : card.monsterSlots[i];
+  const mon = preview.monsters.find((m) => m.uid === muid);
+  const montask = ix().monsters[mon.id].task;
+  return E.tasksOf(s, ui.pack, preview)
+    .map((tk) => {
+      if (tk.monster !== muid) return `<span class="ptask">${condsHtml(tk.conds)}</span>`;
+      if (def && def.type !== 'extra') {
+        const orig = card.tasks[def.task].conds;
+        const gone = def.type === 'partial' ? orig.filter((_, ci) => def.covers.includes(ci)) : orig;
+        const kept = def.type === 'partial' ? orig.filter((_, ci) => !def.covers.includes(ci)) : [];
+        return `<span class="ptask mon">${kept.length ? condsHtml(kept) : ''}<s>${condsHtml(gone)}</s><i class="sep">→</i>${condsHtml(montask)}</span>`;
+      }
+      return `<span class="ptask mon"><i class="sep">+</i>${condsHtml(montask)}</span>`;
+    })
+    .join('');
+}
+
 /** Offene Entscheidung: Monsterplatz oder Ersatzfigur. */
 function choiceHtml(s, c) {
   if (c.type === 'placeMonster') {
@@ -699,8 +767,8 @@ function choiceHtml(s, c) {
         const suggested = c.current.slot === o.slot && (c.current.i ?? null) === (o.i ?? null);
         return `<button class="choice" data-act="placeMonster" data-slot="${o.slot}" data-i="${o.i ?? ''}">
           <b>${esc(card.name)} <span class="trophy">${card.trophy}</span></b>
-          <small>${esc(slotText(card, o.i))}${here.length ? ` · ${esc(t('game.here'))}: ${esc(here.join(', '))}` : ''}</small>
-          <span class="conds">${E.tasksOf(s, ui.pack, preview).map((tk) => `<span class="ptask ${tk.monster === c.muid ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
+          <small><b class="where">${esc(slotText(card, o.i))}</b>${here.length ? ` · ${esc(t('game.here'))}: ${esc(here.join(', '))}` : ''}</small>
+          <span class="conds">${placementPreview(s, slot, card, preview, c.muid, o.i)}</span>
           ${suggested ? `<span class="badge">${esc(t('game.suggested'))}</span>` : ''}</button>`;
       })
       .join('');
@@ -877,7 +945,7 @@ function renderGame() {
     <main class="phase">${turnbarHtml(s)}${main}</main>
     ${itemsHtml(s)}
     ${logHtml(s)}
-    ${overlayHtml(s)}
+    ${overlayHtml(s) || sheetHtml(s)}
   </div>`;
 }
 
@@ -935,6 +1003,7 @@ function act(action, then = null) {
       if (ui.undo.length > UNDO_LIMIT) ui.undo.shift();
     }
     ui.state = next;
+    ui.sheet = false;
     ui.sel.clear();
     ui.mode = null;
     ui.message = null;
@@ -1001,6 +1070,19 @@ function diceEntryHtml() {
 /** Würfelseite mit großer Augenzahl (echte Würfel) und kleinem Symbol. */
 function pipFaceHtml(face) {
   return `<span class="face pipface"><b class="pip">${face.pip}</b><span class="mini">${faceHtml(face)}</span></span>`;
+}
+
+/** Nach der Ortswahl zum Anfang der gewählten Karte (bzw. der Basis) scrollen, unter der festen Kopfleiste. */
+function toCurrentCard() {
+  const el = ['.phase .card.current', '.phase .base-actions', '.phase'].map((q) => document.querySelector(q)).find(Boolean);
+  if (!el) return toTop();
+  const hud = document.querySelector('.hud');
+  const y = el.getBoundingClientRect().top + window.scrollY - (hud ? hud.offsetHeight : 0) - 8;
+  try {
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  } catch {
+    window.scrollTo(0, Math.max(0, y));
+  }
 }
 
 function toTop() {
@@ -1305,7 +1387,7 @@ const handlers = {
   moveTo(d) {
     const before = ui.state?.turn.phase;
     act({ type: 'move', to: d.uid });
-    if (ui.state?.turn.phase !== before) toTop();
+    if (ui.state?.turn.phase !== before) toCurrentCard();
   },
   heal(d) {
     act({ type: 'base', action: 'heal', option: d.option, res: d.res });
@@ -1423,10 +1505,22 @@ const handlers = {
     act({ type: 'giveUp' });
   },
   useItem(d) {
+    ui.sheet = false;
     useItem(d.uid);
   },
   ability() {
+    ui.sheet = false;
     useAbility();
+  },
+  noop() {},
+  openSheet() {
+    ui.sheet = true;
+    render();
+  },
+  closeSheet() {
+    ui.sheet = false;
+    ui.mode = ui.mode && ['target', 'monster'].includes(ui.mode.kind) ? null : ui.mode;
+    render();
   },
   pickTarget(d) {
     const m = ui.mode;
