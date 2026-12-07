@@ -1279,9 +1279,12 @@ const HANDLERS = {
       const card = ix.adventures[findSlot(s, at.target).slot.id];
       const terror = [...(card.terror || [])];
       for (const id of [...(s.event ? [s.event.id] : []), ...s.persistent]) terror.push(...(ix.events[id].terror || []));
-      log(s, 'terror', { pid: p.id });
-      applyEffects(s, ix, terror, { pid: p.id });
-      if (at.forceFail || at.done) return;
+      // Ohne Terror-Effekt auf Karte oder Ereignis passiert nichts, also auch keine Meldung.
+      if (terror.length) {
+        log(s, 'terror', { pid: p.id });
+        applyEffects(s, ix, terror, { pid: p.id });
+        if (at.forceFail || at.done) return;
+      }
     }
     let pool2 = poolDice(at);
     if (!pool2.length) {

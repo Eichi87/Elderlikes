@@ -9,6 +9,9 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 ### Geändert
 - „Aufgeben“ liegt nicht mehr zwischen den Würfelknöpfen, sondern oben in der Zugleiste (⚑ Aufgeben…). Vor dem Aufgeben fragt die App nach und nennt die Strafe; „Weiterspielen“ ist die hervorgehobene Wahl.
 - Nach der Wahl eines Abenteuers (oder der Basis) springt die Ansicht nach oben, sodass Zugleiste und Karte sichtbar sind.
+
+### Behoben
+- Die Meldung „Terror! Effekte treffen …“ erscheint nur noch, wenn auf der Karte oder einem aktiven Ereignis wirklich ein Terror-Effekt steht. Vorher kam sie bei jedem Terror-Würfel, auch ohne Wirkung.
 - Offline-Cache `elderlikes-0.4.3`.
 
 ## [0.4.2] – 2026-12-07
