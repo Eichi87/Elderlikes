@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.9.0] – 2026-12-07
+
+### Neu
+- **Sanduhr als Uhr-Darstellung** (`visuals.json` → `clockFace.style: "hourglass"`): Oben liegt der Sand für die Züge bis Mitternacht, unten der verronnene. Pro Zug rinnt ein Viertel durch, ein feiner Sandstrahl läuft, im letzten Zug wird der Rest rot. Rückt die Uhr vor, wackelt die Sanduhr kurz. Farben über `--clock-sand` und `--clock-frame` in `theme.css`. Pakete mit Sanduhr sollten `minEngine` 0.9.0 setzen.
+- Offline-Cache `elderlikes-0.9.0`.
+
 ## [0.8.0] – 2026-12-07
 
 ### Geändert

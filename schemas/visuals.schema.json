@@ -52,13 +52,14 @@
     },
     "clockFace": {
       "type": "object",
-      "description": "Darstellung der Uhr in der Kopfleiste. style: dial (Zifferblatt mit Zeiger, Standard) oder ring (Segmentring). image: eigenes Zifferblatt, Zeiger kommt von der App.",
+      "description": "Darstellung der Uhr in der Kopfleiste. style: dial (Zifferblatt mit Zeiger, Standard), ring (Segmentring) oder hourglass (Sanduhr). image: eigenes Zifferblatt (nur dial), Zeiger kommt von der App.",
       "additionalProperties": false,
       "properties": {
         "style": {
           "enum": [
             "dial",
-            "ring"
+            "ring",
+            "hourglass"
           ]
         },
         "image": {
