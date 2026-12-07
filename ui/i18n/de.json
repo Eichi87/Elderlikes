@@ -198,6 +198,7 @@
   "log.faceChanged": "Würfel geändert: {face}",
   "log.abilityUsed": "{pid} nutzt die Fähigkeit.",
   "log.deckEmpty": "Der Stapel ist leer.",
+  "log.deckReshuffled": "Der Stapel war aufgebraucht und wird neu gemischt.",
   "log.diceDiscarded": "Würfel werden abgelegt.",
   "log.clockAdvanced": "Die Zeit verrinnt.",
   "help.title": "Kurzregeln",
