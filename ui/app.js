@@ -324,10 +324,18 @@ function monstersHtml(slot) {
   return slot.monsters
     .map((m) => {
       const mon = ix().monsters[m.id];
-      return `<div class="monster ${m.defeated ? 'defeated' : ''}">${artHtml(m.id, 'art avatar', mon.name)}<b>${esc(mon.name)}</b> ${condsHtml(mon.task)} <small>${mon.trophy} ${esc(term('trophies'))}</small>
+      return `<div class="monster ${m.defeated ? 'defeated' : ''}">${artHtml(m.id, 'art avatar', mon.name)}<b>${esc(mon.name)}</b> <small>${mon.trophy} ${esc(term('trophies'))}</small>
         ${mon.lock ? `<small>${t('game.locks')}: ${esc(term(mon.lock))}</small>` : ''}</div>`;
     })
     .join('');
+}
+
+/** Wie die Monsteraufgabe zur Karte steht (§11): ersetzt eine Aufgabe, einen Teil davon oder kommt hinzu. */
+function monsterSlotNote(card, m) {
+  const def = m.slot === null || m.slot === undefined ? null : card.monsterSlots[m.slot];
+  if (def && def.type === 'replace') return `<span class="mon-note">${esc(t('mon.instead'))} <s>${condsHtml(card.tasks[def.task].conds)}</s></span>`;
+  if (def && def.type === 'partial') return `<span class="mon-note">${esc(t('mon.instead'))} <s>${condsHtml(card.tasks[def.task].conds.filter((_, i) => def.covers.includes(i)))}</s></span>`;
+  return `<span class="mon-note">${esc(t('mon.extra'))}</span>`;
 }
 
 function cardHtml(slot, { interactive = true, attempt = null } = {}) {
@@ -344,7 +352,7 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
       const state = solved ? 'solved' : canSolve ? (possible ? 'can' : 'cant') : attempt && attempt.rolled ? 'waiting' : '';
       return `<li class="task ${state} ${ui.solvedNow.has(tk.key) ? 'just-solved' : ''} ${mon ? 'has-monster' : ''}">
         <span class="conds">${condsHtml(tk.conds)}</span>
-        ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}</small>` : ''}
+        ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}${monsterSlotNote(card, mon)}</small>` : ''}
         ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
       </li>`;
     })

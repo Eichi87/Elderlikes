@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.4.2] – 2026-12-07
+
+Klarere Darstellung von Monstern auf Abenteuern (Rückfrage von Daniel). Die Regeln waren schon richtig umgesetzt (RULES.md §11), waren aber schlecht zu erkennen.
+
+### Geändert
+- Jede Monsteraufgabe zeigt jetzt, wie sie zur Karte steht: „statt“ mit der durchgestrichenen gedruckten Aufgabe (bzw. dem ersetzten Teil) oder „zusätzlich zu den Aufgaben der Karte“.
+- Die Monsterzeile unter einer Karte zeigt nur noch Name, Trophäen und Sperre, nicht noch einmal die Aufgabe. Vorher sah das wie eine weitere Aufgabe aus.
+- Offline-Cache `elderlikes-0.4.2`.
+
 ## [0.4.1] – 2026-12-07
 
 Verbesserungen aus Daniels Test von 0.4.0: weniger Klicks beim Würfeln, Uhr und Zugende deutlicher, Ergebnisse an der Basis nachvollziehbar.

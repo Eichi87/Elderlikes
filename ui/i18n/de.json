@@ -351,5 +351,7 @@
   "log.clockTick": "Zug vorbei. {clock}: noch {toMidnight} Züge bis {midnight}.",
   "log.clockTickLast": "Zug vorbei. {clock}: Nach dem nächsten Zug ist {midnight}.",
   "log.clockTickMidnight": "Zug vorbei. {clock}: Es ist {midnight}.",
-  "log.roundStart": "Runde {round} beginnt: Alle waren einmal am Zug."
+  "log.roundStart": "Runde {round} beginnt: Alle waren einmal am Zug.",
+  "mon.instead": "statt",
+  "mon.extra": "zusätzlich zu den Aufgaben der Karte"
 }
