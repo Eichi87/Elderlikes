@@ -119,7 +119,7 @@ Würden die Kosten `res_health` oder `res_sanity` auf 0 oder darunter senken, da
 
 - Ein Wurf, mit dem der Spieler keine Aufgabe löst, ist ein **Fehlwurf**. Das gilt auch, wenn er freiwillig nicht löst, etwa weil die Lösung zu viele Würfel kosten würde.
 - **Terror:** Zeigt bei einem Fehlwurf mindestens ein Würfel `sym_d`, greifen sofort alle Terroreffekte des Abenteuers und des aktuellen Ereignisses. Das geschieht vor dem Ablegen.
-- Danach legt der Spieler einen Würfel seiner Wahl ab.
+- Danach legt der Spieler einen Würfel seiner Wahl ab. In der App geschieht das automatisch (ab 0.4.1): Da alle übrigen Würfel neu geworfen werden, zählt nur die Würfelart. Abgelegt wird ein Standardwürfel, ein Zusatzwürfel erst, wenn kein anderer übrig ist, und nie der Würfel, der gesichert werden soll (Projektentscheidung).
 - Anschließend darf er genau eine der Optionen **Fokussieren** oder **Helfen lassen** nutzen (siehe 6.5).
 - Muss der letzte Würfel abgelegt werden, ist das Abenteuer **gescheitert**.
 - Ein Spieler darf jederzeit freiwillig scheitern.
