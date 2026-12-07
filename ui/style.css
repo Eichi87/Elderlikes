@@ -442,3 +442,27 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .pipkey .val { font-size: .8rem; }
 .dice-entry .row { display: flex; gap: 8px; }
 .dice-entry .row button { flex: 1; }
+/* Freie Monsterplätze (0.5.1) */
+.task.slot-free { outline: 1px dashed color-mix(in srgb, var(--danger) 70%, transparent); outline-offset: -1px; }
+.task.slot-extra { border: 1px dashed color-mix(in srgb, var(--danger) 70%, transparent); background: transparent; min-height: 0; padding: 4px 8px; }
+.mslot { font-size: .72rem; color: var(--danger); white-space: nowrap; }
+.mslot-cover { display: inline-flex; border-radius: 8px; outline: 1px dashed var(--danger); outline-offset: 1px; }
+.choice .where { color: var(--danger); font-weight: 600; }
+.choice .ptask s { display: inline-flex; gap: 2px; opacity: .55; }
+/* Eigene Werte oben, Ausrüstung als Blatt (0.5.1) */
+.mebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid var(--card-edge); font-size: .9rem; }
+.mebar .me-name { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.mebar .me-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mebar .me-name .art.avatar { width: 24px; height: 24px; }
+.me-st { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; position: relative; }
+.me-st .icon, .me-st svg { width: 16px; height: 16px; }
+.me-st small { opacity: .6; font-weight: 400; }
+.me-st.h b { color: #ef9a8a; }
+.me-st.s b { color: #9cc2ec; }
+.me-st.low b { text-decoration: underline; }
+.me-items { flex-shrink: 0; min-height: 34px; padding: 4px 10px; }
+.overlay.sheet-overlay { align-items: flex-end; padding: 0; }
+.dialog.sheet { width: 100%; max-height: 80vh; overflow: auto; border-radius: 16px 16px 0 0; }
+.dialog.sheet .items { margin: 0; }
+.me-ico { font-size: .85rem; }
+.me-st .res-ico { width: 16px; height: 16px; display: inline-flex; }

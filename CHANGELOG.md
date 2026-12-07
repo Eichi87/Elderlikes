@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.5.1] – 2026-12-07
+
+### Geändert
+- **Monsterplätze sichtbar:** Jede Abenteuerkarte zeigt ihre freien Monsterplätze direkt an der Aufgabe. Eine gestrichelte rote Linie markiert, welche Aufgabe (oder welcher Teil davon) ersetzt würde, mit dem Hinweis „Platz für …“. Ein zusätzlicher Platz erscheint als eigene gestrichelte Zeile unter den Aufgaben.
+- **Monster platzieren:** Jede Wahl nennt den Platz (z. B. „ersetzt Aufgabe 1“) und zeigt die betroffene Aufgabe durchgestrichen mit der Monsteraufgabe daneben („→“) bzw. „+“ bei einer zusätzlichen Aufgabe. Bei zufälliger Platzierung nennt die Meldung den Platz ebenfalls.
+- **Nach der Ortswahl** scrollt die Ansicht zum Anfang der gewählten Karte (unter der Kopfleiste), nicht mehr zum Seitenanfang.
+- **Eigene Werte immer sichtbar:** Die Kopfleiste zeigt jetzt die aktive Figur mit Ausdauer, geistiger Gesundheit, Hinweisen und Trophäen. Der Knopf 🎒 öffnet Fähigkeit und Ausrüstung als Blatt von unten, mit „Benutzen“-Knöpfen. Die große Figurenkarte zeigt nur noch die anderen Figuren.
+- Offline-Cache `elderlikes-0.5.1`.
+
 ## [0.5.0] – 2026-12-07
 
 ### Neu

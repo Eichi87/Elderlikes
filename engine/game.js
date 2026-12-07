@@ -566,7 +566,7 @@ function spawnMonster(s, ix) {
   const m = { uid: newUid(s), id: mid, slot: chosen.i, defeated: false };
   target.monsters.push(m);
   const choose = opt(s, 'placeMonsters') && options.length > 1;
-  log(s, 'monsterSpawned', { monster: mid, adventure: target.id, choose });
+  log(s, 'monsterSpawned', { monster: mid, adventure: target.id, slot: chosen.i ?? null, choose });
   if (choose) pendingList(s).push({ type: 'placeMonster', muid: m.uid, monster: mid });
   const mon = ix.monsters[mid];
   if (mon.lock) lockDie(s, mon.lock, m.uid);
@@ -1135,7 +1135,7 @@ const HANDLERS = {
       from.slot.monsters = from.slot.monsters.filter((m) => m !== from.m);
       from.m.slot = o.i;
       to.monsters.push(from.m);
-      log(s, 'monsterPlaced', { monster: from.m.id, adventure: to.id });
+      log(s, 'monsterPlaced', { monster: from.m.id, adventure: to.id, slot: o.i ?? null });
     } else if (c.type === 'character') {
       if (!c.options.includes(a.character)) fail('badTarget');
       const p = playerById(s, c.pid);

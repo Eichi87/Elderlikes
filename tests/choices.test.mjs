@@ -172,3 +172,14 @@ test('Simulation mit allen Optionen: 60 Partien laufen ohne Regelfehler zu Ende'
     }
   }
 });
+
+test('Meldungen nennen den Monsterplatz (für die Anzeige, ab 0.5.1)', () => {
+  let s = spawnViaTerror(boardWithSlots(setup()));
+  const spawned = s.log.filter((e) => e.key === 'monsterSpawned').pop();
+  const placed = s.board.flatMap((sl) => sl.monsters)[0];
+  assert.ok('slot' in spawned);
+  assert.equal(spawned.slot, placed.slot);
+  s = spawnViaTerror(boardWithSlots(setup({ placeMonsters: true })));
+  s = apply(s, pack, { type: 'choose', slot: 'p', i: 0 });
+  assert.equal(s.log.filter((e) => e.key === 'monsterPlaced').pop().slot, 0);
+});
