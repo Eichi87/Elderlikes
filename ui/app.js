@@ -5,7 +5,7 @@ import { listAllPacks, loadAnyPack, importZip, readPackAsset } from './packs.js'
 import * as sound from './sound.js';
 import * as music from './music.js';
 import * as visuals from './visuals.js';
-import { artHtml, coverHtml, iconHtml } from './visuals.js';
+import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesFor, burstFor, shakeFor, animateRolls } from './fx.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
@@ -274,25 +274,65 @@ function clockLine(s) {
   return t(s.boss.awake ? 'game.clockLineBoss' : 'game.clockLineLast');
 }
 
-/** Kopfleiste (0.6.0): Uhr als Ring mit den Zügen bis Mitternacht, daneben die Leisten und das Ereignis. */
-function hudHtml(s) {
-  // Positionen 1, 2, 3 und zuletzt 0 (Mitternacht); gefüllt bis zur aktuellen.
-  const order = [...Array.from({ length: E.CLOCK_STEPS - 1 }, (_, i) => i + 1), 0];
+/** Uhr als Segmentring (0.6.0, per visuals.json → clockFace.style = "ring" wählbar). */
+function clockRingHtml(s, n) {
   // Gefüllt sind die Züge seit der letzten Mitternacht, dieser mitgezählt; das letzte Stück ist Mitternacht.
-  const seg = 360 / order.length;
-  const n = turnsToMidnight(s);
+  const steps = E.CLOCK_STEPS;
+  const seg = 360 / steps;
   const mid = 360 - seg;
-  const fill = Math.min(Math.max(1, order.length - n + 1) * seg, mid);
-  const atMid = n <= 1;
-  const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${atMid ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
+  const fill = Math.min(Math.max(1, steps - n + 1) * seg, mid);
+  const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${n <= 1 ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
+  return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+    <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>`;
+}
+
+/** Arcs im Zifferblatt (Grad im Uhrzeigersinn ab 12 Uhr). */
+function arcPath(r, from, to) {
+  const pt = (a) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)].map((v) => v.toFixed(2)).join(' ');
+  if (to - from <= 0) return '';
+  return `M50 50 L${pt(from)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${pt(to)} Z`;
+}
+
+/**
+ * Uhr als Zifferblatt mit Zeiger (Standard ab 0.8.0). Ein Tag hat CLOCK_STEPS Züge; der Zeiger springt pro Zug
+ * um ein Viertel weiter und erreicht oben (12 Uhr) Mitternacht. Das letzte Viertel vor 12 ist rot getönt.
+ */
+function clockDialHtml(s, n, face) {
+  const steps = E.CLOCK_STEPS;
+  const seg = 360 / steps;
+  const angle = (steps - n) * seg;
+  const ticks = Array.from({ length: 12 }, (_, i) => {
+    const a = i * 30;
+    const major = a % seg === 0;
+    const r1 = major ? 33 : 38;
+    const x = (r) => (50 + r * Math.sin((a * Math.PI) / 180)).toFixed(2);
+    const y = (r) => (50 - r * Math.cos((a * Math.PI) / 180)).toFixed(2);
+    return i === 0 ? '' : `<line class="${major ? 'tick major' : 'tick'}" x1="${x(r1)}" y1="${y(r1)}" x2="${x(42)}" y2="${y(42)}"/>`;
+  }).join('');
+  const base = face
+    ? `<clipPath id="dialclip"><circle cx="50" cy="50" r="46"/></clipPath><image href="${face}" x="4" y="4" width="92" height="92" clip-path="url(#dialclip)" preserveAspectRatio="xMidYMid slice"/>`
+    : `<circle class="face" cx="50" cy="50" r="46"/>
+      <path class="past" d="${arcPath(44, 0, angle)}"/>
+      <path class="night" d="${arcPath(44, 360 - seg, 360)}"/>${ticks}
+      <path class="midmark" d="M50 5 L45.5 14 H54.5 Z"/>`;
+  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+    <svg viewBox="0 0 100 100" aria-hidden="true">${base}
+      <g class="hand" style="--to:${angle}deg;--from:${angle - seg}deg"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
+      <circle class="hub" cx="50" cy="50" r="4.5"/></svg></div>`;
+}
+
+/** Kopfleiste: Uhr, daneben die Leisten und das Ereignis. */
+function hudHtml(s) {
+  const n = turnsToMidnight(s);
+  const cf = clockFace();
+  const clock = cf.style === 'ring' ? clockRingHtml(s, n) : clockDialHtml(s, n, cf.image);
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};
   return `<header class="hud">
-    <div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
-      <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>
+    ${clock}
     <div class="hud-main">
-      <div class="hud-top"><b class="hud-clock">${iconHtml('clock')}${esc(term('clock'))}</b><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
+      <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
       <div class="tracks">
         <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
         <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>

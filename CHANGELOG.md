@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-12-07
+
+### Geändert
+- **Uhr als Zifferblatt:** Oben links steht jetzt eine richtige Uhr mit Zeiger statt des Segmentrings. Pro Zug springt der Zeiger ein Viertel weiter, oben bei 12 (rote Marke) schlägt es Mitternacht. Die vergangene Zeit ist hell getönt, das letzte Viertel vor Mitternacht rot, im letzten Zug wird es kräftiger und der Zeiger rot. Rückt die Uhr vor, dreht sich der Zeiger sichtbar weiter. Daneben steht „noch N bis …“ in Worten.
+
+### Neu
+- **Pakete können die Uhr anpassen** (`visuals.json` → `clockFace`): `style: "ring"` schaltet für Settings, in denen eine Uhr nicht passt, auf den bisherigen Segmentring zurück; `image` setzt ein eigenes Zifferblatt-Bild (der Zeiger kommt von der App). Farben über `--clock-face`, `--clock-rim`, `--clock-tick` und `--clock-hand` in `theme.css`. Beschrieben in docs/PACKS.md, geprüft vom Validator.
+- Offline-Cache `elderlikes-0.8.0`.
+
 ## [0.7.0] – 2026-12-07
 
 ### Neu

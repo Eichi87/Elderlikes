@@ -38,7 +38,7 @@ Alles außer `terms.json` und `dice.json` ist optional. Fehlt etwas, gilt das Au
 
 ## Farben (`theme.css`, optional)
 
-Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--text`, `--text-dim`, `--accent`, `--danger`, `--good`, `--font-head`, `--font-body`, `--font-flavor` (Stimmungstexte, Standard: wie `--font-head`), `--radius`. Externe Adressen (`url(https://…)`) sind nicht vorgesehen; Bilder und Schriften kommen über `visuals.json`.
+Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--text`, `--text-dim`, `--accent`, `--danger`, `--good`, `--font-head`, `--font-body`, `--font-flavor` (Stimmungstexte, Standard: wie `--font-head`), `--radius`, optional `--clock-face`, `--clock-rim`, `--clock-tick`, `--clock-hand` (Zifferblatt, ab 0.8.0). Externe Adressen (`url(https://…)`) sind nicht vorgesehen; Bilder und Schriften kommen über `visuals.json`.
 
 ## Abstrakte IDs
 
@@ -148,6 +148,7 @@ Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kan
     "res_health": { "svg": "<svg …>…</svg>" },
     "res_doom":   { "file": "images/symbole/verhaengnis.png" }
   },
+  "clockFace": { "style": "dial", "image": "images/zifferblatt.svg" },
   "fonts": { "head": "fonts/titel.woff2", "body": "fonts/text.woff2" }
 }
 ```
@@ -155,6 +156,7 @@ Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kan
 - `cover`: Titelbild in der Spielvorbereitung. `background`: Bild hinter der ganzen Oberfläche, `backgroundOpacity` 0 bis 1 (Standard 0,22).
 - `cards`: Bild je Karten-ID aus `characters`, `adventures`, `monsters`, `bosses`, `events`, `items`. Unbekannte IDs meldet der Validator. Die App zeigt sie als Porträt (Figuren), Kopfbild (Abenteuer), Rundbild (Monster, Gegenstände, Figurenleiste) und Breitbild (Erzfeind, Ereignis, Endbildschirm).
 - `icons`: Symbole für `res_health`, `res_sanity`, `res_clue`, `res_victory`, `res_key`, `res_doom` und `clock`, je genau eines von `svg` (wie in `dice.json`, `currentColor` übernimmt die Textfarbe) oder `file`.
+- `clockFace` (ab App 0.8.0): Darstellung der Uhr oben links. `style` ist `dial` (Standard: Zifferblatt, der Zeiger springt pro Zug ein Viertel weiter und erreicht oben Mitternacht) oder `ring` (Segmentring mit der Zahl der Züge bis Mitternacht, für Settings, in denen eine Uhr nicht passt). `image` ersetzt das gezeichnete Zifferblatt durch ein eigenes Bild (quadratisch, wird rund beschnitten), der Zeiger kommt weiter von der App. Farben des gezeichneten Zifferblatts lassen sich in `theme.css` mit `--clock-face`, `--clock-rim`, `--clock-tick` und `--clock-hand` anpassen.
 - `fonts`: `head` für Überschriften, `body` für Text (`woff2`, `woff`, `ttf`, `otf`). Sie werden vor die Schriftliste aus `theme.css` gesetzt.
 - Bildformate: `webp`, `png`, `jpg`, `svg`, `avif`, `gif`; höchstens 2 MB je Bild, Schriften 1 MB.
 - SVG aus Paketen wird bereinigt: keine Skripte, Ereignis-Attribute oder externen Verweise.
