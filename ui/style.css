@@ -419,3 +419,4 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .mon-note s { display: inline-flex; gap: 2px; opacity: .6; }
 .mon-note .cond { min-height: 22px; padding: 1px 4px; }
 .mon-note .cond .sym { width: 14px; height: 14px; }
+.turn-who .giveup { margin-left: 8px; min-height: 32px; padding: 4px 8px; color: var(--danger); }

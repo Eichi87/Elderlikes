@@ -53,3 +53,16 @@ test('Zugende meldet die Uhr, Rundenbeginn wird gemeldet', () => {
   s = apply(s, pack, { type: 'base', action: 'rest' });
   assert.ok(s.log.some((e) => e.key === 'roundStart' && e.round === 2));
 });
+
+test('Terror wird nur gemeldet, wenn Karte oder Ereignis einen Terror-Effekt haben', () => {
+  const D = { sym: 'sym_d', value: 1 };
+  for (const [card, expected] of [['zisterne', false], ['wachturm', true]]) {
+    let s = setup();
+    s.board[0].id = card;
+    s = apply(s, pack, { type: 'move', to: 'slotA' });
+    s = apply(s, pack, { type: 'roll' });
+    setFaces(s, [D, A(1), A(1), A(1), A(1), A(1)]);
+    s = apply(s, pack, { type: 'fail' });
+    assert.equal(s.log.some((e) => e.key === 'terror'), expected, card);
+  }
+});

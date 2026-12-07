@@ -471,14 +471,12 @@ function attemptHtml(s) {
     ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
   let controls;
   if (!at.rolled) {
-    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p><button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>
-      <button class="ghost small" data-act="giveUp">${t('game.giveUp')}</button>`;
+    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p><button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>`;
   } else {
     const r = E.activeRules(s, ix());
     controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : 'game.selectHint'))}</p>
       ${continueHtml(s, at, p, pool)}
-      <div class="row"><button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>
-      <button class="ghost" data-act="giveUp">${t('game.giveUp')}</button></div>`;
+      <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>`;
   }
   return `${head}<div class="dock">${tray}<div class="controls">${controls}</div></div>`;
 }
@@ -644,6 +642,17 @@ function newsStripHtml() {
 }
 
 function overlayHtml(s) {
+  if (ui.mode && ui.mode.kind === 'confirmGiveUp' && s.turn.attempt) {
+    const at = s.turn.attempt;
+    let what;
+    if (at.target === 'boss') what = t('game.giveUpBoss');
+    else {
+      const card = ix().adventures[E.findSlot(s, at.target).slot.id];
+      what = t('game.giveUpPenalty', { name: card.name, penalty: effectsText(card.penalty) });
+    }
+    return `<div class="overlay"><div class="dialog"><h2>${t('game.giveUpTitle')}</h2><p>${esc(what)}</p>
+      <div class="row"><button class="primary" data-act="cancelMode">${t('game.giveUpNo')}</button><button class="warn" data-act="giveUp">${t('game.giveUpYes')}</button></div></div></div>`;
+  }
   if (ui.news && ui.news.big && !s.result) {
     return `<div class="overlay news-overlay"><div class="dialog"><h2>${t('game.whatHappened')}</h2>${newsListHtml(ui.news.entries)}
       <button class="primary big" data-act="newsOk">${t('game.continue')}</button></div></div>`;
@@ -831,7 +840,8 @@ function turnbarHtml(s) {
   const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
   const cur = s.boss.awake ? 0 : step;
   const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && p.location === 'base' ? t('game.hint.base') : '';
-  return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small></div>
+  return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small>
+    ${s.turn.attempt && !s.turn.attempt.done ? `<button class="ghost small giveup" data-act="askGiveUp">⚑ ${t('game.giveUp')}…</button>` : ''}</div>
     <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
     ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}
     <p class="clockline ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${iconHtml('clock')}${esc(clockLine(s))}</p></div>`;
@@ -1232,7 +1242,9 @@ const handlers = {
     render();
   },
   moveTo(d) {
+    const before = ui.state?.turn.phase;
     act({ type: 'move', to: d.uid });
+    if (ui.state?.turn.phase !== before) toTop();
   },
   heal(d) {
     act({ type: 'base', action: 'heal', option: d.option, res: d.res });
@@ -1296,7 +1308,12 @@ const handlers = {
       return nat.dice.some((x) => x.st === 'pool') ? { type: 'roll' } : null;
     });
   },
+  askGiveUp() {
+    ui.mode = { kind: 'confirmGiveUp' };
+    render();
+  },
   giveUp() {
+    if (!ui.mode || ui.mode.kind !== 'confirmGiveUp') return handlers.askGiveUp();
     act({ type: 'giveUp' });
   },
   useItem(d) {
