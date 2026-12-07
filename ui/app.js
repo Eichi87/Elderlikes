@@ -34,6 +34,9 @@ const ui = {
   dice: null,
   // Ausrüstung als Blatt über dem Spiel (aus der Leiste mit den eigenen Werten).
   sheet: false,
+  // Ortswahl (0.6.0): welcher Ort groß gezeigt wird, und ob die Kachelübersicht offen ist.
+  focus: null,
+  map: false,
   // Kurzlebige Rückmeldungen: gelten genau für die nächste Darstellung.
   flash: new Set(),
   rolled: new Set(),
@@ -271,44 +274,76 @@ function clockLine(s) {
   return t(s.boss.awake ? 'game.clockLineBoss' : 'game.clockLineLast');
 }
 
+/** Kopfleiste (0.6.0): Uhr als Ring mit den Zügen bis Mitternacht, daneben die Leisten und das Ereignis. */
 function hudHtml(s) {
-  // Positionen 1, 2, 3 und zuletzt 0 (Mitternacht); die aktuelle ist hervorgehoben.
+  // Positionen 1, 2, 3 und zuletzt 0 (Mitternacht); gefüllt bis zur aktuellen.
   const order = [...Array.from({ length: E.CLOCK_STEPS - 1 }, (_, i) => i + 1), 0];
-  const clock = order.map((i) => `<i class="${i === s.clock ? 'now' : ''} ${i === 0 ? 'mid' : ''}"></i>`).join('');
+  // Gefüllt sind die Züge seit der letzten Mitternacht, dieser mitgezählt; das letzte Stück ist Mitternacht.
+  const seg = 360 / order.length;
+  const n = turnsToMidnight(s);
+  const mid = 360 - seg;
+  const fill = Math.min(Math.max(1, order.length - n + 1) * seg, mid);
+  const atMid = n <= 1;
+  const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${atMid ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};
   return `<header class="hud">
-    <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${iconHtml('clock')}${esc(term('clock'))}</small><small class="tomid ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${esc(t('game.toMidnight', { n: turnsToMidnight(s) }))}</small></div>
-    <div class="tracks">
-      <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
-      <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
+    <div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+      <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>
+    <div class="hud-main">
+      <div class="hud-top"><b class="hud-clock">${iconHtml('clock')}${esc(term('clock'))}</b><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
+      <div class="tracks">
+        <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
+        <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
+      </div>
+      ${eventHtml(s)}
     </div>
-    <div class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></div>
-    ${meBarHtml(s)}
   </header>`;
 }
 
 // Ersatzsymbole, wenn das Paket keine eigenen Symbole für die Werte mitbringt.
 const ME_ICONS = { res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆' };
 
-/** Eigene Werte der aktiven Figur, immer oben sichtbar; die Ausrüstung öffnet sich mit einem Tipp. */
-function meBarHtml(s) {
-  const p = activePl();
-  const d = (ui.deltas && ui.deltas.players[p.id]) || {};
+function initials(p) {
+  return playerLabel(p)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+}
+
+function avatarHtml(p, cls = 'av') {
+  return artHtml(p.characterId, 'art avatar') || `<span class="${cls}" aria-hidden="true">${esc(initials(p))}</span>`;
+}
+
+/** Reiter für alle Figuren (0.6.0): die aktive mit allen Werten, ein Tipp öffnet Ausrüstung und Verlauf. */
+function tabsHtml(s) {
   const low = (v, max) => (v <= Math.max(1, Math.floor(max / 3)) ? 'low' : '');
-  const stat = (res, cls, val, max) =>
-    `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
-  const count = p.items.length + 1;
-  return `<div class="mebar"><b class="me-name">${artHtml(p.characterId, 'art avatar')}<span>${esc(playerLabel(p))}</span></b>
-    ${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}
-    <button class="small me-items" data-act="openSheet" aria-expanded="${ui.sheet}">🎒 ${count}</button></div>`;
+  const tabs = s.players.map((p, i) => {
+    const d = (ui.deltas && ui.deltas.players[p.id]) || {};
+    if (i === s.turn.index) {
+      const stat = (res, cls, val, max) =>
+        `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
+      return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
+        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span></span>
+        <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
+    }
+    const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
+    return `<div class="tab other ${p.eliminated ? 'out' : ''}" title="${esc(playerLabel(p))}${loc ? ` · ${esc(loc)}` : ''}">
+      <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span></span>
+      <span class="tab-stats"><span class="me-st h ${low(p.health, p.maxHealth)}"><b>${Math.max(0, p.health)}</b>${deltaHtml(d.res_health)}</span><span class="me-st s ${low(p.sanity, p.maxSanity)}"><b>${Math.max(0, p.sanity)}</b>${deltaHtml(d.res_sanity)}</span>${mean() ? `<span class="me-st f">★<b>${p.fame || 0}</b></span>` : ''}</span></div>`;
+  });
+  return `<nav class="tabs" aria-label="${esc(term('characters'))}">${tabs.join('')}</nav>`;
 }
 
 function sheetHtml(s) {
   const picking = ui.mode && ['target', 'monster'].includes(ui.mode.kind);
   if (!ui.sheet && !picking) return '';
   return `<div class="overlay sheet-overlay" data-act="closeSheet"><div class="dialog sheet" data-act="noop">${itemsHtml(s)}
+    ${picking ? '' : logHtml(s)}
     <button class="ghost" data-act="closeSheet">${t('game.close')}</button></div></div>`;
 }
 
@@ -330,31 +365,6 @@ function eventHtml(s) {
     ${ui.showEvent ? `${artHtml(ev.id, 'art wide', ev.name)}<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
 }
 
-function playersHtml(s) {
-  // Die aktive Figur steht mit ihren Werten oben in der Kopfleiste, hier nur die anderen.
-  if (s.players.length < 2) return '';
-  return `<section class="players">${s.players
-    .map((p, i) => {
-      const active = i === s.turn.index;
-      if (active) return '';
-      const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
-      const d = (ui.deltas && ui.deltas.players[p.id]) || {};
-      const meter = (res, cls, val, max) => {
-        const v = Math.max(0, val);
-        const low = v <= Math.max(1, Math.floor(max / 3));
-        return `<span class="st meter ${cls} ${low ? 'low' : ''}" title="${esc(term(res))}"><span class="st-label">${iconHtml(res)}${esc(term(res))}</span>${deltaHtml(d[res])}<b>${v}<small>/${max}</small></b><span class="mbar"><span style="width:${Math.round((v / max) * 100)}%"></span></span></span>`;
-      };
-      return `<div class="pl ${active ? 'active' : ''} ${p.eliminated ? 'out' : ''}">
-        <b class="pl-name">${artHtml(p.characterId, 'art avatar')}${esc(playerLabel(p))}</b>
-        <span class="stats">${meter('res_health', 'h', p.health, p.maxHealth)}${meter('res_sanity', 's', p.sanity, p.maxSanity)}
-        <span class="st c" title="${esc(term('res_clue'))}"><span class="st-label">${iconHtml('res_clue')}${esc(term('res_clue'))}</span>${deltaHtml(d.res_clue)}<b>${p.clues}</b></span>
-        <span class="st v" title="${esc(term('trophies'))}"><span class="st-label">${iconHtml('res_victory')}${esc(term('trophies'))}</span>${deltaHtml(d.res_victory)}<b>${E.trophyTotal(p)}</b></span>
-        ${mean() ? `<span class="st f" title="${esc(t('game.fame'))}"><span class="st-label">★ ${esc(t('game.fame'))}</span><b>${p.fame || 0}</b></span>` : ''}</span>
-        <small class="loc">${esc(loc)}</small></div>`;
-    })
-    .join('')}</section>`;
-}
-
 function monstersHtml(slot) {
   return slot.monsters
     .map((m) => {
@@ -373,7 +383,7 @@ function monsterSlotNote(card, m) {
   return `<span class="mon-note">${esc(t('mon.extra'))}</span>`;
 }
 
-function cardHtml(slot, { interactive = true, attempt = null } = {}) {
+function cardHtml(slot, { interactive = true, attempt = null, focus = false } = {}) {
   const s = ui.state;
   const card = ix().adventures[slot.id];
   const tasks = E.tasksOf(s, ui.pack, slot);
@@ -412,9 +422,9 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
     })
     .join('') + (extraFree ? `<li class="task slot-extra"><span class="mslot">${esc(t('game.slotExtra'))}</span></li>` : '');
   const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
-  const expanded = ui.expanded === slot.uid || attempt;
-  return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
-    ${artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
+  const expanded = focus || ui.expanded === slot.uid || attempt;
+  return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
+    ${artHtml(slot.id, `art banner ${expanded && !attempt ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
     ${slot.portal || card.ordered ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${card.ordered ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     <ol class="tasks">${taskRows}</ol>
@@ -435,17 +445,83 @@ function cardHtml(slot, { interactive = true, attempt = null } = {}) {
 const activePl = () => E.activePlayer(ui.state);
 const mean = () => !!(ui.state && ui.state.options && ui.state.options.mean);
 
-function moveHtml(s) {
+/** Reihenfolge der Orte in der Ortsleiste: alle Karten auf dem Tisch, dann die Basis. */
+function locOrder(s) {
+  return [...s.board.filter(Boolean).map((sl) => sl.uid), 'base'];
+}
+
+/** Welcher Ort groß gezeigt wird: der gewählte, sonst der aktuelle Ort der Figur, sonst der erste. */
+function focusUid(s) {
+  const order = locOrder(s);
+  if (order.includes(ui.focus)) return ui.focus;
   const p = activePl();
-  const baseCard = `<article class="card base" data-act="expand" data-uid="base">
-    <header><h3>${esc(term('base'))}</h3></header>
-    <small>${esc(term('base_heal'))} · ${esc(term('base_search'))} · ${esc(term('base_shop'))}</small>
-    ${ui.expanded === 'base' ? `<button class="primary" data-act="moveTo" data-uid="base">${p.location === 'base' ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
-  </article>`;
-  return `<h2>${t('game.move')}</h2>${stealHtml(s)}<div class="locations">${baseCard}${s.board
-    .filter(Boolean)
-    .map((slot) => cardHtml(slot))
-    .join('')}</div>`;
+  return order.includes(p.location) ? p.location : order[0];
+}
+
+function locName(s, uid) {
+  return uid === 'base' ? term('base') : ix().adventures[E.findSlot(s, uid).slot.id].name;
+}
+
+function hereHtml(s, uid) {
+  const here = s.players.filter((p) => p.location === uid).map(playerLabel);
+  return here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : '';
+}
+
+function baseCardHtml(s) {
+  return `<article class="card base focus"><header><h3>${esc(term('base'))}</h3></header>
+    <ul class="base-list"><li>${esc(term('base_heal'))}</li><li>${esc(term('base_search'))}</li><li>${esc(term('base_shop'))}</li></ul>
+    ${hereHtml(s, 'base')}</article>`;
+}
+
+/** Ortswahl: ein Ort groß (Wischen oder ‹ › blättert). */
+function focusHtml(s) {
+  const uid = focusUid(s);
+  if (uid === 'base') return baseCardHtml(s);
+  return cardHtml(E.findSlot(s, uid).slot, { interactive: false, focus: true });
+}
+
+/** Ortswahl: alle Orte als Kacheln mit Aufgaben, Monstern, freien Monsterplätzen und Figuren. */
+function mapHtml(s) {
+  const sel = focusUid(s);
+  const who = (uid) =>
+    s.players
+      .filter((p) => p.location === uid)
+      .map((p) => `<span class="twho" title="${esc(playerLabel(p))}">${avatarHtml(p, 'av sm')}</span>`)
+      .join('');
+  const tiles = s.board.filter(Boolean).map((slot) => {
+    const card = ix().adventures[slot.id];
+    const tasks = E.tasksOf(s, ui.pack, slot);
+    const free = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
+    const mons = slot.monsters.filter((m) => !m.defeated);
+    return `<button class="tile ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''}" data-act="focus" data-uid="${slot.uid}">
+      <span class="tile-head"><b>${esc(card.name)}</b><span class="trophy">${card.trophy}</span></span>
+      <span class="tile-tasks">${tasks.map((tk) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
+      <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
+    </button>`;
+  });
+  tiles.push(`<button class="tile base ${sel === 'base' ? 'sel' : ''}" data-act="focus" data-uid="base"><span class="tile-head"><b>${esc(term('base'))}</b></span>
+    <span class="tile-foot"><small>${esc(term('base_heal'))} · ${esc(term('base_search'))} · ${esc(term('base_shop'))}</small>${who('base')}</span></button>`);
+  return `<div class="tiles">${tiles.join('')}</div>`;
+}
+
+/** Ortsleiste unter der Karte: Übersicht und ein Knopf je Ort. */
+function locbarHtml(s) {
+  const sel = focusUid(s);
+  const pills = locOrder(s).map((uid) => {
+    const slot = uid === 'base' ? null : E.findSlot(s, uid).slot;
+    const mons = slot ? slot.monsters.filter((m) => !m.defeated).length : 0;
+    const here = s.players.some((p) => p.location === uid);
+    return `<button class="${uid === sel && !ui.map ? 'on' : ''}" data-act="focus" data-uid="${uid}" aria-current="${uid === sel}">${mons ? '<span class="pin-mon" aria-hidden="true">☠</span>' : ''}<span class="nm">${esc(locName(s, uid))}</span>${here ? '<span class="pin-who" aria-hidden="true">●</span>' : ''}</button>`;
+  });
+  return `<nav class="locbar" aria-label="${esc(t('game.move'))}"><button class="mapbtn ${ui.map ? 'on' : ''}" data-act="toggleMap" aria-pressed="${ui.map}" aria-label="${esc(t('game.overview'))}" title="${esc(t('game.overview'))}">⊞</button>${pills.join('')}</nav>`;
+}
+
+function moveTrayHtml(s) {
+  const uid = focusUid(s);
+  const p = activePl();
+  return `<div class="move-row"><button class="nav" data-act="focusStep" data-dir="-1" aria-label="${esc(t('game.prevLoc'))}">‹</button>
+    <button class="primary big" data-act="moveTo" data-uid="${uid}">${p.location === uid ? t('game.stayHere') : t('game.goHere')}<small>${esc(locName(s, uid))}</small></button>
+    <button class="nav" data-act="focusStep" data-dir="1" aria-label="${esc(t('game.nextLoc'))}">›</button></div>`;
 }
 
 function stealHtml(s) {
@@ -499,7 +575,7 @@ function dieBtn(d, src, extra = '', i = 0) {
   return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
 }
 
-function attemptHtml(s) {
+function attemptParts(s) {
   const at = s.turn.attempt;
   const p = activePl();
   let head;
@@ -530,7 +606,7 @@ function attemptHtml(s) {
       ${continueHtml(s, at, p, pool)}
       <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>`;
   }
-  return `${head}<div class="dock">${tray}<div class="controls">${controls}</div></div>`;
+  return { head, dock: `<div class="dock">${tray}<div class="controls">${controls}</div></div>` };
 }
 
 /** Möglichkeiten nach einem Wurf ohne Lösung: optional einen Würfel behalten, dann weiterwürfeln. */
@@ -908,43 +984,45 @@ function fameHtml(s) {
     <ol class="end-players">${rank.map((p) => `<li><b>${esc(playerLabel(p))}</b><small>${p.fame || 0} ${esc(t('game.fame'))}</small></li>`).join('')}</ol></section>`;
 }
 
-/** Wer ist dran, welcher Schritt des Zugs läuft gerade (Ort wählen → Handeln → Uhr). */
-function turnbarHtml(s) {
+/** Zugzeile über dem Würfelbereich: Runde, Schritt des Zugs, Zurück und Aufgeben. */
+function turnRowHtml(s) {
   const p = activePl();
   const step = s.turn.phase === 'move' ? 0 : 1;
   const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
   const cur = s.boss.awake ? 0 : step;
   const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && p.location === 'base' ? t('game.hint.base') : '';
-  return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<span class="who-name"><b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small></span>
-    <span class="turn-acts">${ui.undo.length && !s.result ? `<button class="ghost small undo" data-act="undo" title="${esc(t('game.undoTitle'))}">↶ ${t('game.undo')}</button>` : ''}
-    ${s.turn.attempt && !s.turn.attempt.done ? `<button class="ghost small giveup" data-act="askGiveUp">⚑ ${t('game.giveUp')}…</button>` : ''}</span></div>
+  const soon = turnsToMidnight(s) === 1;
+  return `<div class="turnrow"><small class="rnd">${t('game.round', { n: s.round })}</small>
     <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
-    ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}
-    <p class="clockline ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${iconHtml('clock')}${esc(clockLine(s))}</p></div>`;
+    ${ui.undo.length && !s.result ? `<button class="ghost small undo" data-act="undo" title="${esc(t('game.undoTitle'))}" aria-label="${esc(t('game.undo'))}">↶</button>` : ''}
+    ${s.turn.attempt && !s.turn.attempt.done ? `<button class="ghost small giveup" data-act="askGiveUp" title="${esc(t('game.giveUp'))}" aria-label="${esc(t('game.giveUp'))}">⚑</button>` : ''}</div>
+    ${soon ? `<p class="clockline soon">${iconHtml('clock')}${esc(clockLine(s))}</p>` : hint ? `<p class="hint">${esc(hint)}</p>` : ''}`;
 }
 
 function renderGame() {
   const s = ui.state;
   if (s.result) return endHtml(s);
   const p = activePl();
-  let main;
-  if (s.turn.phase === 'move') main = moveHtml(s);
-  else if (s.turn.attempt) main = attemptHtml(s);
-  else if (p.location === 'base') main = baseHtml(s);
-  else main = '';
+  let stage = '';
+  let tray = '';
+  if (s.turn.phase === 'move') {
+    stage = stealHtml(s) + (ui.map ? mapHtml(s) : focusHtml(s));
+    tray = moveTrayHtml(s);
+  } else if (s.turn.attempt) {
+    const parts = attemptParts(s);
+    stage = parts.head;
+    tray = parts.dock;
+  } else if (p.location === 'base') stage = baseHtml(s);
   const burst = ui.burst
     ? `<div class="burst ${ui.burst}" aria-hidden="true"><span class="burst-mark">${ui.burst === 'good' ? '✓' : '✗'}</span><b>${t(ui.burst === 'good' ? 'fx.success' : 'fx.failure')}</b></div>`
     : '';
-  return `<div class="screen game ${ui.shake ? 'shake' : ''}">
+  return `<div class="screen game play ${ui.shake ? 'shake' : ''}">
     ${burst}
     ${hudHtml(s)}
-    ${eventHtml(s)}
-    ${playersHtml(s)}
-    ${messageHtml()}
-    ${newsStripHtml()}
-    <main class="phase">${turnbarHtml(s)}${main}</main>
-    ${itemsHtml(s)}
-    ${logHtml(s)}
+    ${tabsHtml(s)}
+    <main class="stage phase">${messageHtml()}${newsStripHtml()}${stage}</main>
+    ${s.turn.phase === 'move' ? locbarHtml(s) : ''}
+    <footer class="tray-dock">${turnRowHtml(s)}${tray}</footer>
     ${overlayHtml(s) || sheetHtml(s)}
   </div>`;
 }
@@ -1007,7 +1085,10 @@ function act(action, then = null) {
     ui.sel.clear();
     ui.mode = null;
     ui.message = null;
+    ui.info = null;
     ui.expanded = null;
+    ui.map = false;
+    if (next.turn.number !== prev.turn.number) ui.focus = null;
     if (['roll', 'reroll'].includes(action.type) || (action.type === 'useAbility' && action.dice) || (action.type === 'useItem' && action.dice)) {
       const insts = action.type === 'roll' ? next.turn.attempt?.dice.filter((d) => d.st === 'pool').map((d) => d.inst) || [] : action.dice || [];
       ui.rolled = new Set(insts);
@@ -1072,22 +1153,16 @@ function pipFaceHtml(face) {
   return `<span class="face pipface"><b class="pip">${face.pip}</b><span class="mini">${faceHtml(face)}</span></span>`;
 }
 
-/** Nach der Ortswahl zum Anfang der gewählten Karte (bzw. der Basis) scrollen, unter der festen Kopfleiste. */
+/** Nach der Ortswahl zum Anfang der Karte: Die Bühne scrollt für sich, Kopf- und Würfelleiste bleiben stehen. */
 function toCurrentCard() {
-  const el = ['.phase .card.current', '.phase .base-actions', '.phase'].map((q) => document.querySelector(q)).find(Boolean);
-  if (!el) return toTop();
-  const hud = document.querySelector('.hud');
-  const y = el.getBoundingClientRect().top + window.scrollY - (hud ? hud.offsetHeight : 0) - 8;
-  try {
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-  } catch {
-    window.scrollTo(0, Math.max(0, y));
-  }
+  toTop();
 }
 
 function toTop() {
   try {
     window.scrollTo(0, 0);
+    const st = document.querySelector('.stage');
+    if (st) st.scrollTop = 0;
   } catch {
     /* egal */
   }
@@ -1380,6 +1455,27 @@ const handlers = {
     ui.showEvent = !ui.showEvent;
     render();
   },
+  focus(d) {
+    ui.focus = d.uid;
+    ui.map = false;
+    render();
+    toTop();
+  },
+  focusStep(d) {
+    const s = ui.state;
+    if (!s || s.turn.phase !== 'move') return;
+    const order = locOrder(s);
+    const i = order.indexOf(focusUid(s));
+    ui.focus = order[(i + Number(d.dir) + order.length) % order.length];
+    ui.map = false;
+    render();
+    toTop();
+  },
+  toggleMap() {
+    ui.map = !ui.map;
+    render();
+    toTop();
+  },
   expand(d) {
     ui.expanded = ui.expanded === d.uid ? null : d.uid;
     render();
@@ -1556,6 +1652,29 @@ app.addEventListener('click', (e) => {
       render();
     });
 });
+
+// Wischen auf der Karte blättert bei der Ortswahl zum vorigen oder nächsten Ort.
+let touchStart = null;
+app.addEventListener(
+  'touchstart',
+  (e) => {
+    const ok = ui.screen === 'game' && ui.state && !ui.state.result && ui.state.turn.phase === 'move' && !ui.map && e.target.closest('.stage');
+    touchStart = ok && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  },
+  { passive: true },
+);
+app.addEventListener(
+  'touchend',
+  (e) => {
+    if (!touchStart) return;
+    const tt = e.changedTouches[0];
+    const dx = tt.clientX - touchStart.x;
+    const dy = tt.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 45) handlers.focusStep({ dir: dx < 0 ? '1' : '-1' });
+  },
+  { passive: true },
+);
 
 app.addEventListener('change', async (e) => {
   const el = e.target.closest('[data-change]');
