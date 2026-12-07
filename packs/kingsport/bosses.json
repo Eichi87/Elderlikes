@@ -1,0 +1,137 @@
+[
+ {
+  "id": "cthulhu",
+  "name": "Cthulhu",
+  "title": "Der Träumer von R’lyeh",
+  "flavor": "Seit dem Sturm träumt ganz Kingsport dieselbe versunkene Stadt. Und die Stadt träumt zurück.",
+  "doom": 11,
+  "keys": 12,
+  "monsterSpaces": [
+   4,
+   8,
+   11
+  ],
+  "fight": [
+   {
+    "sym": "sym_d"
+   },
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ],
+  "setup": [
+   {
+    "type": "loseMax",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   }
+  ],
+  "attack": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1,
+    "target": "all"
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   },
+   {
+    "type": "addDoom",
+    "n": 1,
+    "noMonster": true
+   }
+  ]
+ },
+ {
+  "id": "dagon",
+  "name": "Vater Dagon",
+  "title": "Herr der Tiefen Wesen",
+  "flavor": "Bei Ebbe liegt draußen am Riff etwas, das bei Flut nicht da war. Jeden Tag ist es größer.",
+  "doom": 10,
+  "keys": 10,
+  "monsterSpaces": [
+   3,
+   6,
+   9
+  ],
+  "fight": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "setup": [],
+  "attack": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2,
+    "target": "all"
+   },
+   {
+    "type": "addDoom",
+    "n": 1,
+    "noMonster": true
+   }
+  ]
+ },
+ {
+  "id": "yog-sothoth",
+  "name": "Yog-Sothoth",
+  "title": "Das Tor und der Schlüssel",
+  "flavor": "Im hohen Haus auf der Klippe stehen alle Türen offen, auch die, die es nicht gibt.",
+  "doom": 12,
+  "keys": 14,
+  "monsterSpaces": [
+   2,
+   5,
+   8,
+   11
+  ],
+  "fight": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "setup": [
+   {
+    "type": "openPortal"
+   }
+  ],
+  "attack": [
+   {
+    "type": "loseMax",
+    "res": "choice",
+    "amount": 1,
+    "target": "all"
+   },
+   {
+    "type": "addDoom",
+    "n": 1,
+    "noMonster": true
+   }
+  ]
+ }
+]

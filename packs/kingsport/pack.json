@@ -1,0 +1,11 @@
+{
+ "id": "kingsport",
+ "name": "Die Flut von Kingsport",
+ "description": "Kingsport, Neuengland, im Herbst 1926. Seit dem großen Sturm träumt die ganze Hafenstadt dieselbe versunkene Stadt, und die Flut steigt jede Nacht ein wenig höher.",
+ "version": "1.0.0",
+ "packFormat": 1,
+ "minEngine": "0.3.0",
+ "language": "de",
+ "author": "Elderlikes-Projekt",
+ "license": "CC BY 4.0 (Texte, Bilder, Klänge); Schriften: SIL Open Font License 1.1"
+}

@@ -1,0 +1,174 @@
+[
+ {
+  "id": "clara",
+  "name": "Clara Whitcombe",
+  "title": "Archivarin",
+  "flavor": "Sie ist aus Arkham gekommen, um ein Logbuch zu katalogisieren. Das Logbuch schreibt inzwischen zurück.",
+  "health": 4,
+  "sanity": 7,
+  "start": [
+   {
+    "deck": "spell"
+   },
+   {
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "ability": {
+   "type": "rerollDice",
+   "per": "day",
+   "n": 2,
+   "name": "Querverweis",
+   "text": "Einmal pro Tag darf sie nach einem Wurf bis zu 2 Würfel kostenlos neu werfen."
+  }
+ },
+ {
+  "id": "desmond",
+  "name": "Desmond Okafor",
+  "title": "Hafenarbeiter",
+  "flavor": "Zwölf Jahre auf den Kais von Kingsport haben ihn gelehrt, nicht wegzusehen, wenn die Netze zu schwer sind.",
+  "health": 7,
+  "sanity": 4,
+  "start": [
+   {
+    "deck": "item_common",
+    "n": 2
+   }
+  ],
+  "ability": {
+   "type": "focusExtra",
+   "name": "Eiserne Geduld",
+   "text": "Er darf in jedem Zug zweimal Würfel festhalten statt einmal."
+  }
+ },
+ {
+  "id": "greta",
+  "name": "Greta Lindqvist",
+  "title": "Fotografin",
+  "flavor": "Auf ihren Platten vom Riff erscheinen Säulen, die bei Ebbe niemand gesehen hat.",
+  "health": 5,
+  "sanity": 5,
+  "start": [
+   {
+    "deck": "item_common"
+   },
+   {
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "ability": {
+   "type": "freeReroll",
+   "per": "roll",
+   "n": 1,
+   "name": "Zweite Belichtung",
+   "text": "Einmal pro Wurf darf sie einen Würfel kostenlos neu werfen."
+  }
+ },
+ {
+  "id": "tobias",
+  "name": "Pater Tobias Kerrigan",
+  "title": "Hafenpfarrer",
+  "flavor": "Er segnet die Boote vor jeder Ausfahrt. Seit dem Sturm segnet er auch das Wasser, und es zischt.",
+  "health": 5,
+  "sanity": 6,
+  "start": [
+   {
+    "deck": "spell"
+   }
+  ],
+  "ability": {
+   "type": "healStart",
+   "per": "day",
+   "res": "res_sanity",
+   "amount": 1,
+   "name": "Seelsorge",
+   "text": "Einmal pro Tag, zu Beginn seines Zugs, erhält ein beliebiger Ermittler 1 Verstand zurück."
+  }
+ },
+ {
+  "id": "vivian",
+  "name": "Vivian Hale",
+  "title": "Postfliegerin",
+  "flavor": "Sie fliegt die Küste ab und hat von oben gesehen, welche Form das Riff wirklich hat.",
+  "health": 6,
+  "sanity": 4,
+  "start": [
+   {
+    "deck": "item_common"
+   }
+  ],
+  "ability": {
+   "type": "extraDie",
+   "per": "day",
+   "die": "die_bonus_1",
+   "name": "Waghalsig",
+   "text": "Einmal pro Tag darf sie bei einem Ort den Seeglaswürfel hinzunehmen, ohne Ausrüstung abzulegen."
+  }
+ },
+ {
+  "id": "ezra",
+  "name": "Ezra Pollock",
+  "title": "Antiquitätenhändler",
+  "flavor": "Er kauft, was die Flut anschwemmt, und weiß bei manchen Stücken, wer sie zurückhaben will.",
+  "health": 5,
+  "sanity": 5,
+  "start": [
+   {
+    "deck": "item_rare"
+   }
+  ],
+  "ability": {
+   "type": "shopDiscount",
+   "amount": 1,
+   "name": "Kennerblick",
+   "text": "Beim Trödler am Kai kostet ihn jeder Kauf 1 Trophäe weniger (mindestens 1)."
+  }
+ },
+ {
+  "id": "bell",
+  "name": "Dr. Ignatius Bell",
+  "title": "Nervenarzt",
+  "flavor": "Seit dem Sturm ist sein Wartezimmer voll. Alle Patienten zeichnen dieselbe Stadt.",
+  "health": 5,
+  "sanity": 6,
+  "start": [
+   {
+    "deck": "item_common"
+   },
+   {
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "ability": {
+   "type": "changeFace",
+   "per": "roll",
+   "from": "sym_d",
+   "to": "sym_c",
+   "name": "Ruhige Hand",
+   "text": "Einmal pro Wurf darf er einen Würfel mit Schrecken auf Wagnis drehen."
+  }
+ },
+ {
+  "id": "june",
+  "name": "June Ashby",
+  "title": "Reporterin",
+  "flavor": "Ihre Artikel über Kingsport werden nie gedruckt. Sie schreibt sie trotzdem, bei Kerzenlicht.",
+  "health": 5,
+  "sanity": 5,
+  "start": [
+   {
+    "res": "res_clue",
+    "amount": 2
+   }
+  ],
+  "ability": {
+   "type": "clueBonus",
+   "amount": 1,
+   "name": "Spürnase",
+   "text": "Immer wenn sie Hinweise erhält, bekommt sie 1 zusätzlichen Hinweis."
+  }
+ }
+]

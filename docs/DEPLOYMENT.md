@@ -25,7 +25,7 @@ Auf allen anderen Branches laufen nur die Tests (`.github/workflows/tests.yml`).
 3. Die App prüft das Paket gegen die Schemas. Bei Fehlern erscheint eine Liste mit Datei, Eintrag und Problem.
 4. Gültige Pakete werden auf dem Gerät gespeichert (IndexedDB), erscheinen in der Paketauswahl und funktionieren offline. Unter „Pakete verwalten“ lassen sie sich wieder löschen.
 
-Eingebaute Paket-IDs (`arkham`, `sample-fantasy`) können nicht überschrieben werden.
+Eingebaute Paket-IDs (`kingsport`, `sample-fantasy`) können nicht überschrieben werden.
 
 ## Pakete als ZIP bauen
 
@@ -44,7 +44,7 @@ Das Skript validiert zuerst und schreibt nur bei gültigem Paket `dist/<id>-<ver
 ```sh
 npm test                 # Engine-, Validator-, ZIP- und Projekttests
 npm run validate         # beide eingebauten Pakete prüfen
-npm run simulate         # Balancing-Simulation (Arkham, 200 Partien je Konfiguration)
+npm run simulate         # Balancing-Simulation (Kingsport, 200 Partien je Konfiguration)
 npm run serve            # lokaler Server auf http://localhost:8080/
 ```
 

@@ -1,0 +1,195 @@
+[
+ {
+  "id": "tiefes-wesen",
+  "name": "Tiefes Wesen",
+  "flavor": "Schuppen, Kiemen und Augen, die nie blinzeln. An Land watschelt es. Bis es springt.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ]
+ },
+ {
+  "id": "ghul",
+  "name": "Ghul",
+  "flavor": "Er wohnt unter dem alten Friedhof und isst nicht gern allein.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_c"
+   }
+  ]
+ },
+ {
+  "id": "nachtgaunt",
+  "name": "Nachtgaunt",
+  "flavor": "Ohne Gesicht, ohne Laut. Nur Schwingen, Hörner und kalte, kitzelnde Hände.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_d"
+   }
+  ],
+  "onDefeat": [
+   {
+    "type": "gain",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "mi-go",
+  "name": "Mi-Go",
+  "flavor": "Sie kommen von jenseits der Sterne und interessieren sich sehr für Gehirne. Nur für die Gehirne.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "lock": "die_bonus_1"
+ },
+ {
+  "id": "ertrunkener",
+  "name": "Der Ertrunkene",
+  "flavor": "Er kehrt mit jeder Flut zurück und will sein Boot wiederhaben.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ]
+ },
+ {
+  "id": "shoggoth",
+  "name": "Shoggoth",
+  "flavor": "Eine Flut aus Augen und Blasen. Tekeli-li!, ruft es, und es kommt näher.",
+  "trophy": 3,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_d"
+   },
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "lock": "die_bonus_2"
+ },
+ {
+  "id": "kultist",
+  "name": "Kultist in Ölhaut",
+  "flavor": "Tagsüber flickt er Netze. Nachts singt er draußen am Riff.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_a",
+    "n": 3
+   }
+  ],
+  "onDefeat": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "farbe",
+  "name": "Die Farbe aus dem All",
+  "flavor": "Sie leuchtet in keinem Ton, den es gibt, und wo sie war, wird das Gras grau.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "sym": "sym_d"
+   }
+  ]
+ },
+ {
+  "id": "hafenratten",
+  "name": "Die Hafenratten",
+  "flavor": "Zu viele, zu klug und mit viel zu menschlichen Händen.",
+  "trophy": 1,
+  "task": [
+   {
+    "any": [
+     "sym_c",
+     "sym_d"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "galionsfigur",
+  "name": "Die Galionsfigur",
+  "flavor": "Sie hat sich vom Bug gelöst und kriecht an Land, ein Knarren bei jedem Schritt.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_a",
+    "n": 5
+   }
+  ]
+ },
+ {
+  "id": "brut-dagons",
+  "name": "Brut Dagons",
+  "flavor": "Nasse Hände greifen aus dem Kielwasser nach jedem, der zu nah am Kai steht.",
+  "trophy": 1,
+  "task": [
+   {
+    "sym": "sym_c"
+   },
+   {
+    "sym": "sym_a",
+    "n": 2
+   }
+  ],
+  "boss": "dagon"
+ },
+ {
+  "id": "diener-des-tors",
+  "name": "Diener des Tors",
+  "flavor": "Ein Wesen aus schillernden Kugeln, gleichzeitig hier und anderswo.",
+  "trophy": 2,
+  "task": [
+   {
+    "sym": "sym_b"
+   },
+   {
+    "any": [
+     "sym_b",
+     "sym_d"
+    ]
+   }
+  ],
+  "boss": "yog-sothoth"
+ }
+]

@@ -113,3 +113,22 @@ test('SVG aus Paketen wird bereinigt', () => {
   const ok = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 1L2 2" stroke="currentColor"/></svg>';
   assert.equal(safeSvg(ok), ok);
 });
+
+test('Standardpaket Kingsport: Bilder, Schrift, Musik und Klänge vollständig und sicher', async () => {
+  const dir = join(ROOT, 'packs', 'kingsport');
+  const res = await loadPackDir(dir);
+  assert.deepEqual(res.errors, []);
+  const { pack } = res;
+  assert.ok(pack.visuals.cover && pack.visuals.background && pack.visuals.fonts.head);
+  // Jede Figur, jeder Ort, jedes Monster, jeder Erzfeind und jedes Ereignis hat ein Bild.
+  const ids = [...pack.characters, ...pack.adventures, ...pack.monsters, ...pack.bosses, ...pack.events].map((x) => x.id);
+  for (const id of ids) assert.ok(pack.visuals.cards[id], `Bild fehlt: ${id}`);
+  for (const scene of SCENES) assert.ok(pack.sounds.music.tracks[scene], `Musik fehlt: ${scene}`);
+  for (const { path } of res.assets) {
+    const data = await readFile(join(dir, path));
+    if (path.endsWith('.svg')) {
+      const text = data.toString('utf8');
+      assert.equal(safeSvg(text), text, `${path} enthält Bereinigbares`);
+    }
+  }
+});

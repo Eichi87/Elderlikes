@@ -1,0 +1,268 @@
+[
+ {
+  "id": "sturmlaterne",
+  "deck": "item_common",
+  "name": "Sturmlaterne",
+  "flavor": "Brennt bei jedem Wetter. Nur nicht bei dem, das jetzt kommt.",
+  "use": {
+   "type": "addDie",
+   "die": "die_bonus_1"
+  }
+ },
+ {
+  "id": "bootshaken",
+  "deck": "item_common",
+  "name": "Bootshaken",
+  "flavor": "Zieht Boote an den Kai, öffnet Kisten und hält Dinge auf Abstand.",
+  "use": {
+   "type": "addDie",
+   "die": "die_bonus_1"
+  }
+ },
+ {
+  "id": "signalpistole",
+  "deck": "item_common",
+  "name": "Signalpistole",
+  "flavor": "Ein roter Stern über der Bucht. Hoffentlich sieht ihn nur die Küstenwache.",
+  "use": {
+   "type": "addDie",
+   "die": "die_bonus_1"
+  }
+ },
+ {
+  "id": "rum",
+  "deck": "item_common",
+  "name": "Eine Flasche Rum",
+  "flavor": "Für die Nerven. Ausschließlich für die Nerven.",
+  "use": {
+   "type": "heal",
+   "res": "res_sanity",
+   "amount": 2,
+   "target": "any"
+  }
+ },
+ {
+  "id": "verbandskasten",
+  "deck": "item_common",
+  "name": "Verbandskasten",
+  "flavor": "Vom Hafenarzt, mit Seemannsknoten verschnürt.",
+  "use": {
+   "type": "heal",
+   "res": "res_health",
+   "amount": 2,
+   "target": "any"
+  }
+ },
+ {
+  "id": "seekarte",
+  "deck": "item_common",
+  "name": "Seekarte mit Randnotizen",
+  "flavor": "Jemand hat ein Riff eingezeichnet, wo keines sein dürfte.",
+  "use": {
+   "type": "gainClues",
+   "amount": 1
+  }
+ },
+ {
+  "id": "walbeinharpune",
+  "deck": "item_rare",
+  "name": "Harpune aus Walbein",
+  "flavor": "Die Spitze ist kalt, egal wie lange man sie hält.",
+  "use": {
+   "type": "addDie",
+   "die": "die_bonus_2"
+  }
+ },
+ {
+  "id": "kompass",
+  "deck": "item_rare",
+  "name": "Kompass, der nach unten zeigt",
+  "flavor": "Er weist nicht nach Norden, sondern dorthin, wo es schläft.",
+  "use": {
+   "type": "addDie",
+   "die": "die_bonus_2"
+  }
+ },
+ {
+  "id": "fernrohr",
+  "deck": "item_rare",
+  "name": "Fernrohr des Kapitäns",
+  "flavor": "Durch seine Linse ergeben die Zeichen am Riff plötzlich Sinn.",
+  "use": {
+   "type": "changeFace",
+   "to": "sym_b"
+  }
+ },
+ {
+  "id": "logbuch",
+  "deck": "item_rare",
+  "name": "Durchnässtes Logbuch",
+  "flavor": "Die letzten Seiten beschreiben eine Insel, die aus dem Meer stieg, und eine Tür.",
+  "use": {
+   "type": "gainClues",
+   "amount": 2
+  }
+ },
+ {
+  "id": "muschelamulett",
+  "deck": "item_rare",
+  "name": "Muschelamulett der Großmutter",
+  "flavor": "Die aus dem Wasser mögen es nicht, hat sie immer gesagt. Sie hatte recht.",
+  "use": {
+   "type": "defeatMonster"
+  }
+ },
+ {
+  "id": "elixier",
+  "deck": "item_rare",
+  "name": "Elixier aus dem hohen Haus",
+  "flavor": "Bitter wie Seewasser und doch so belebend wie ein Sommermorgen.",
+  "use": {
+   "type": "healFull",
+   "res": "both",
+   "target": "any"
+  }
+ },
+ {
+  "id": "zeichen-verharren",
+  "deck": "spell",
+  "name": "Zeichen des Verharrens",
+  "flavor": "Mit zwei Fingern in die Luft gezeichnet hält es einen Augenblick fest.",
+  "use": {
+   "type": "hold",
+   "slots": 1
+  }
+ },
+ {
+  "id": "formel-stille",
+  "deck": "spell",
+  "name": "Formel der Stille",
+  "flavor": "Gesprochen ohne Stimme, gehört ohne Ohren.",
+  "use": {
+   "type": "hold",
+   "slots": 1
+  }
+ },
+ {
+  "id": "salzkreis",
+  "deck": "spell",
+  "name": "Doppelter Salzkreis",
+  "flavor": "Zwei Kreise aus Meersalz, ineinander verschränkt.",
+  "use": {
+   "type": "hold",
+   "slots": 2
+  }
+ },
+ {
+  "id": "bannwort",
+  "deck": "spell",
+  "name": "Das Bannwort",
+  "flavor": "Ein Wort, das nicht für menschliche Kehlen gedacht ist. Danach schmeckt alles nach Blut.",
+  "use": {
+   "type": "defeatMonster"
+  },
+  "cost": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "flut-zurueck",
+  "deck": "spell",
+  "name": "Die Flut zurückdrängen",
+  "flavor": "Ein Ritual am Spülsaum. Das Wasser weicht, aber nie ganz.",
+  "use": {
+   "type": "removeDoom",
+   "amount": 1
+  },
+  "cost": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ]
+ },
+ {
+  "id": "lichtlitanei",
+  "deck": "spell",
+  "name": "Litanei des Leuchtfeuers",
+  "flavor": "Eine alte Formel der Seefahrer, die nach Wachs und Lampenöl klingt.",
+  "use": {
+   "type": "heal",
+   "res": "res_sanity",
+   "amount": 2,
+   "target": "any"
+  }
+ },
+ {
+  "id": "hafenmeister",
+  "deck": "ally",
+  "name": "Abner Pruitt, Hafenmeister",
+  "flavor": "Kennt jede Mole, jeden Schuppen und jede Abkürzung, auch die unter Wasser.",
+  "perDay": true,
+  "use": {
+   "type": "heal",
+   "res": "res_health",
+   "amount": 1,
+   "target": "any"
+  }
+ },
+ {
+  "id": "bibliothekarin",
+  "deck": "ally",
+  "name": "Ruth Abernathy, Bibliothekarin",
+  "flavor": "Sie findet jedes Buch. Manchmal auch Bücher, die es nicht geben sollte.",
+  "perDay": true,
+  "use": {
+   "type": "gainClues",
+   "amount": 1
+  }
+ },
+ {
+  "id": "kapitaen",
+  "deck": "ally",
+  "name": "Silas Crane, Kapitän a. D.",
+  "flavor": "Er hat Dinge auf See gesehen und schweigt darüber mit großem Nachdruck.",
+  "passive": {
+   "type": "maxBonus",
+   "res": "res_health",
+   "amount": 1
+  }
+ },
+ {
+  "id": "medium",
+  "deck": "ally",
+  "name": "Madame Ostrova, Medium",
+  "flavor": "Ihre Séancen sind Schwindel. Bis auf die eine, über die sie nicht spricht.",
+  "passive": {
+   "type": "maxBonus",
+   "res": "res_sanity",
+   "amount": 1
+  }
+ },
+ {
+  "id": "student",
+  "deck": "ally",
+  "name": "Felix Morrow, Student aus Arkham",
+  "flavor": "Übernächtigt, unterbezahlt und erstaunlich mutig.",
+  "perDay": true,
+  "use": {
+   "type": "freeReroll"
+  }
+ },
+ {
+  "id": "konstabler-malloy",
+  "deck": "ally",
+  "name": "Ed Malloy, Konstabler",
+  "flavor": "Glaubt kein Wort, kommt aber trotzdem jedes Mal mit.",
+  "perDay": true,
+  "use": {
+   "type": "addDie",
+   "die": "die_bonus_1"
+  }
+ }
+]

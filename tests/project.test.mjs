@@ -11,7 +11,7 @@ test('Versionsangaben sind konsistent (package.json, Engine, Service Worker, Cha
 });
 
 // Setting-spezifische Begriffe dürfen in Engine, UI-Code, Sprachdatei und Schemas nicht vorkommen.
-const FORBIDDEN = ['cthulhu', 'arkham', 'miskatonic', 'lovecraft', 'dagon', 'yog-sothoth', 'innsmouth', 'mythos', 'ermittler', 'älteres zeichen', 'zeichen', 'großer alter', 'nebelpass', 'morvhal', 'runenstein'];
+const FORBIDDEN = ['cthulhu', 'arkham', 'miskatonic', 'lovecraft', 'dagon', 'yog-sothoth', 'innsmouth', 'mythos', 'ermittler', 'älteres zeichen', 'zeichen', 'großer alter', 'nebelpass', 'morvhal', 'runenstein', 'kingsport', 'r\'lyeh'];
 
 async function filesIn(dir, exts) {
   const out = [];
@@ -31,7 +31,7 @@ test('Engine, UI und Schemas sind setting-neutral', async () => {
     for (const w of FORBIDDEN) if (text.includes(w)) hits.push(`${f}: ${w}`);
   }
   // Ausnahme: Der Service Worker und die Paketliste müssen die IDs der eingebauten Pakete kennen.
-  const allowed = hits.filter((h) => !(h.startsWith('sw.js: arkham')));
+  const allowed = hits.filter((h) => !(h.startsWith('sw.js: kingsport')));
   assert.deepEqual(allowed, []);
 });
 

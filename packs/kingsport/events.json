@@ -1,0 +1,327 @@
+[
+ {
+  "id": "windstille",
+  "name": "Windstille",
+  "flavor": "Nur das Klatschen der Wellen an den Pfählen. Beinahe friedlich.",
+  "immediate": [
+   {
+    "type": "gain",
+    "res": "res_health",
+    "amount": 1,
+    "target": "all"
+   }
+  ]
+ },
+ {
+  "id": "laternen",
+  "name": "Die Laternen verlöschen",
+  "flavor": "Gasse um Gasse wird es dunkel, und im Dunkeln atmet etwas.",
+  "immediate": [
+   {
+    "type": "spawnMonster"
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "funkspruch",
+  "name": "Ein Funkspruch ohne Schiff",
+  "flavor": "Immer dieselben drei Worte, in Morsezeichen: ER IST WACH.",
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "nebel",
+  "name": "Nebel aus der Bucht",
+  "flavor": "Er kriecht die Gassen hinauf, riecht nach Tang und Kupfer und trennt jeden vom anderen.",
+  "nextMidnight": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   }
+  ],
+  "rules": {
+   "noAssist": true
+  },
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "erntedankball",
+  "name": "Der Erntedankball",
+  "flavor": "Ganz Kingsport tanzt im Gemeindehaus. Auch der Trödler, sein Laden bleibt zu.",
+  "rules": {
+   "shopClosed": true
+  },
+  "immediate": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "waerter-vermisst",
+  "name": "Der Leuchtturmwärter wird vermisst",
+  "flavor": "Sein Boot treibt kieloben in der Bucht. Die Ruder fehlen.",
+  "immediate": [
+   {
+    "type": "spawnMonster"
+   }
+  ],
+  "nextMidnight": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1,
+    "target": "all"
+   }
+  ]
+ },
+ {
+  "id": "fussspuren",
+  "name": "Nasse Fußspuren",
+  "flavor": "Sie führen vom Wasser die Treppe hinauf. Zurück führen keine.",
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ],
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "sterne",
+  "name": "Die Sterne stehen noch nicht richtig",
+  "flavor": "Ein alter Seemann liest den Himmel, spuckt aus und nickt: Heute noch nicht.",
+  "immediate": [
+   {
+    "type": "gain",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   }
+  ]
+ },
+ {
+  "id": "konstabler",
+  "name": "Der Konstabler macht seine Runde",
+  "flavor": "Er sieht nichts, und das ist auch besser so. Der Hafenarzt hat heute Dienst bei ihm.",
+  "immediate": [
+   {
+    "type": "gain",
+    "res": "res_health",
+    "amount": 1,
+    "target": "all"
+   }
+  ],
+  "rules": {
+   "noFreeHeal": true
+  }
+ },
+ {
+  "id": "elmsfeuer",
+  "name": "Elmsfeuer",
+  "flavor": "Blaue Flammen tanzen auf Masten und Dachfirsten und spiegeln sich im Seeglas.",
+  "lock": "die_bonus_1",
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "traum",
+  "name": "Der Traum von der versunkenen Stadt",
+  "flavor": "Niemand hat geschlafen, und doch erinnern sich alle an grüne Steinquader und eine Stimme.",
+  "immediate": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   }
+  ],
+  "rules": {
+   "noFocus": true
+  }
+ },
+ {
+  "id": "gesang",
+  "name": "Gesang vom Riff",
+  "flavor": "Eine Melodie ohne Grundton weht übers Wasser. Man summt sie, ohne es zu wollen.",
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "strandgut",
+  "name": "Strandgut",
+  "flavor": "Die Flut bringt eine Kiste voller brauchbarer Dinge. Wem sie gehörte, steht nicht drauf.",
+  "immediate": [
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   }
+  ]
+ },
+ {
+  "id": "brecher",
+  "name": "Brecher über der Kaimauer",
+  "flavor": "Mit jeder Welle kommt etwas mit an Land. Nicht alles davon bleibt liegen.",
+  "nextMidnight": [
+   {
+    "type": "spawnMonster"
+   }
+  ],
+  "lock": "die_bonus_2",
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "fenster",
+  "name": "Das Fenster im hohen Haus",
+  "flavor": "Oben auf der Klippe öffnet sich ein Fenster, hinter dem kein Himmel ist.",
+  "immediate": [
+   {
+    "type": "openPortal"
+   },
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "post-arkham",
+  "name": "Post aus Arkham",
+  "flavor": "Ein Professor schickt seine Notizen und bittet dringend, sie danach zu verbrennen.",
+  "immediate": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "schwarzes-wasser",
+  "name": "Das Wasser wird schwarz",
+  "flavor": "Im Hafenbecken spiegelt sich kein Mond mehr. Nur etwas, das hinaufsieht.",
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "immediate": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "glocke-setzt-aus",
+  "name": "Die Hafenglocke setzt aus",
+  "flavor": "Für einen Moment steht die Zeit still. Dann holt sie alles auf einmal nach.",
+  "immediate": [
+   {
+    "type": "advanceClock",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "springflut",
+  "name": "Springflut",
+  "flavor": "Die Nachbarn schleppen gemeinsam Sandsäcke. Morgen kommt das Wasser trotzdem höher.",
+  "nextMidnight": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ],
+  "immediate": [
+   {
+    "type": "gain",
+    "res": "res_health",
+    "amount": 1,
+    "target": "all"
+   }
+  ]
+ },
+ {
+  "id": "spiegel",
+  "name": "Beschlagene Spiegel",
+  "flavor": "Jemand schreibt von innen Buchstaben in den Dunst.",
+  "terror": [
+   {
+    "type": "loseItem",
+    "n": 1
+   }
+  ],
+  "immediate": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
+   }
+  ]
+ }
+]

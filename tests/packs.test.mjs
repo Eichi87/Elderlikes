@@ -14,8 +14,8 @@ async function rawPack(id) {
   return data;
 }
 
-test('Arkham-Paket ist gültig und hat den vereinbarten Umfang', async () => {
-  const { errors, counts } = await loadPackDir(join(ROOT, 'packs', 'arkham'));
+test('Kingsport-Paket ist gültig und hat den vereinbarten Umfang', async () => {
+  const { errors, counts } = await loadPackDir(join(ROOT, 'packs', 'kingsport'));
   assert.deepEqual(errors, []);
   assert.equal(counts.bosses, 3);
   assert.equal(counts.adventures, 24);
