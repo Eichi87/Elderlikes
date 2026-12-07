@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.4.1] – 2026-12-07
+
+Verbesserungen aus Daniels Test von 0.4.0: weniger Klicks beim Würfeln, Uhr und Zugende deutlicher, Ergebnisse an der Basis nachvollziehbar.
+
+### Geändert
+- **Weiterwürfeln statt „Fehlwurf“:** Passt keine Aufgabe, tippst du höchstens einen Würfel an, den du behalten willst, und dann „Behalten und weiterwürfeln“ (oder eine Figur am selben Ort hält ihn). Der abzulegende Würfel wird automatisch gewählt und es wird sofort weitergewürfelt: ein Klick statt bisher vier. Abgelegt wird immer ein Standardwürfel, Zusatzwürfel zuletzt, nie der behaltene. Da alle übrigen Würfel ohnehin neu geworfen werden, ist das regelkonform (RULES.md §6.3 ergänzt).
+- Hinweis-Neuwurf heißt jetzt „Hinweis: Auswahl neu werfen“ und zeigt, wie viele Hinweise übrig sind.
+- **Uhr deutlicher:** Kopfleiste zeigt „noch N bis Mitternacht“, die Zugleiste einen Satz dazu (rot, wenn nach diesem Zug Mitternacht ist), die Gerätübergabe zeigt Runde und Uhr. Nach jedem Zug meldet die App „Zug vorbei“ mit dem Stand der Uhr, bei neuer Runde „Runde N beginnt“.
+- **Ergebnisse an der Basis:** Suchen zeigt ein Fenster mit dem geworfenen Würfel, der Tabelle der Ergebnisse und dem, was du bekommen oder verloren hast. Kaufen und Bezahlen erscheinen ebenfalls in den Meldungen.
+- Kurzanleitung und Kurzregeln an den neuen Ablauf angepasst; das Wort „Fehlwurf“ kommt in der Oberfläche nicht mehr vor.
+- Offline-Cache `elderlikes-0.4.1`.
+
 ## [0.4.0] – 2026-12-07
 
 Mehr Entscheidungen für die Spieler, ein optionaler Ellenbogen-Modus, Statistik über Partien, eine Kurzanleitung und eine aufgeräumte Spielansicht. Balancing ist bewusst unverändert. Spielstände aus 0.3.x laufen weiter (Spielstandformat bleibt 1, neue Optionen gelten dort als aus).

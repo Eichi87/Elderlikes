@@ -405,3 +405,12 @@ button.danger-text { color: var(--danger); }
 .choice .ptask { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 8px; background: rgba(0,0,0,.22); }
 .choice .ptask.mon { outline: 1px solid var(--danger); }
 .choice .badge { align-self: flex-start; width: auto; }
+
+/* 0.4.1: Uhr deutlicher, Suchergebnis sichtbar */
+.clock .tomid { font-size: .7rem; white-space: nowrap; }
+.clock .tomid.soon, .clockline.soon { color: var(--danger); font-weight: 700; }
+.clockline { margin: 0; font-size: .85rem; color: var(--text-dim); display: flex; align-items: center; gap: 4px; }
+.news-die { display: inline-flex; width: 48px; height: 48px; margin: 6px 0 2px; pointer-events: none; }
+.news-die .sym { width: 26px; height: 26px; }
+.controls button small { font-weight: 400; font-size: .8rem; }
+button.primary small, .button.primary small { color: inherit; opacity: .8; }

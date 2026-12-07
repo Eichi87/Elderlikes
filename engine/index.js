@@ -17,6 +17,7 @@ export {
   isDieAvailable,
   activeRules,
   pendingChoice,
+  autoDiscard,
   monsterOptions,
   fameRanking,
   DEFAULT_OPTIONS,

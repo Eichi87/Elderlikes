@@ -997,6 +997,7 @@ function endTurn(s, ix) {
     s.turn.attempt = null;
     if (clockPhase) {
       advanceClock(s, 1);
+      log(s, 'clockTick', { pos: s.clock, toMidnight: s.clock === 0 ? CLOCK_STEPS : CLOCK_STEPS - s.clock });
       if (s.turn.crossed) midnight(s, ix);
       settle(s, ix);
       if (s.result) {
@@ -1005,7 +1006,10 @@ function endTurn(s, ix) {
       }
     }
     const next = (s.turn.index + 1) % s.players.length;
-    if (next === 0) s.round++;
+    if (next === 0) {
+      s.round++;
+      log(s, 'roundStart', { round: s.round });
+    }
     const number = s.turn.number + 1;
     s.turn = newTurn(next);
     s.turn.number = number;
@@ -1077,6 +1081,14 @@ function rerollDice(s, ix, at, insts) {
     d.face = rollFace(s, ix, d.die);
   }
   log(s, 'rerolled', { faces: at.dice.filter((d) => d.st === 'pool').map((d) => d.face) });
+}
+
+/** Würfel, der bei einem misslungenen Wurf automatisch abgelegt wird. */
+export function autoDiscard(ix, pool, keep) {
+  const order = Object.keys(ix.dice);
+  const rank = (d) => (ix.dice[d.die].role === 'standard' ? 0 : 1000) + order.indexOf(d.die);
+  const cand = pool.filter((d) => d.inst !== keep);
+  return (cand.length ? cand : pool).slice().sort((x, y) => rank(x) - rank(y))[0];
 }
 
 const HANDLERS = {
@@ -1278,7 +1290,9 @@ const HANDLERS = {
     }
     // Hat der Terror Würfel entfernt, wird eine ungültig gewordene Wahl ersetzt bzw. ignoriert.
     const keepWanted = a.focus || (a.assist && a.assist.die);
-    let disc = pool2.find((d) => d.inst === a.discard) || pool2.find((d) => d.inst !== keepWanted) || pool2[0];
+    // Ohne Angabe wird automatisch abgelegt (§6.3): Da alle übrigen Würfel neu geworfen werden, zählt nur die
+    // Würfelart. Zuerst ein Standardwürfel, Zusatzwürfel zuletzt, nie der Würfel, der gesichert werden soll.
+    let disc = pool2.find((d) => d.inst === a.discard) || autoDiscard(ix, pool2, keepWanted);
     if (terrorHit) {
       const left = pool2.filter((d) => d !== disc);
       if (a.focus && !left.some((d) => d.inst === a.focus)) a = { ...a, focus: undefined };

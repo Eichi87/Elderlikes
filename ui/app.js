@@ -254,6 +254,15 @@ function optionsHtml(s) {
 
 // ---------------------------------------------------------------- Spielbildschirm
 
+/** Züge bis Mitternacht, den laufenden mitgezählt (Uhr rückt am Zugende vor, §5, §9). */
+const turnsToMidnight = (s) => E.CLOCK_STEPS - s.clock;
+
+function clockLine(s) {
+  const n = turnsToMidnight(s);
+  if (n > 1) return t('game.clockLine', { n });
+  return t(s.boss.awake ? 'game.clockLineBoss' : 'game.clockLineLast');
+}
+
 function hudHtml(s) {
   // Positionen 1, 2, 3 und zuletzt 0 (Mitternacht); die aktuelle ist hervorgehoben.
   const order = [...Array.from({ length: E.CLOCK_STEPS - 1 }, (_, i) => i + 1), 0];
@@ -262,7 +271,7 @@ function hudHtml(s) {
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};
   return `<header class="hud">
-    <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${iconHtml('clock')}${esc(term('clock'))}</small></div>
+    <div class="clock ${ui.flash.has('clock') ? 'flash' : ''}" title="${esc(term('clock'))}"><span class="dial">${clock}</span><small>${iconHtml('clock')}${esc(term('clock'))}</small><small class="tomid ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${esc(t('game.toMidnight', { n: turnsToMidnight(s) }))}</small></div>
     <div class="tracks">
       <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
       <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
@@ -453,32 +462,45 @@ function attemptHtml(s) {
     ${held.length ? `<div class="tray-row"><small>${t('game.held')}</small>${held.map((d) => dieBtn(d, 'held', `<em>${esc(ix().items[d.spell].name)}</em>`)).join('')}</div>` : ''}
     ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
   let controls;
-  if (ui.mode && ui.mode.kind === 'discard') {
-    controls = `<p class="hint">${t('game.pickDiscard')}</p><button class="ghost" data-act="cancelMode">${t('game.cancel')}</button>`;
-  } else if (ui.mode && ui.mode.kind === 'extra') {
-    const r = E.activeRules(s, ix());
-    const ab = ix().characters[p.characterId].ability;
-    const focusLimit = ab.type === 'focusExtra' ? 2 : 1;
-    const opts = [];
-    if (!r.noFocus && s.turn.focusCount < focusLimit) opts.push(`<button data-act="pickFocus">${esc(t('game.focusPick'))}</button>`);
-    if (!r.noAssist)
-      for (const h of s.players)
-        if (h.id !== p.id && !h.eliminated && h.location === p.location && !s.turn.assisters.includes(h.id))
-          opts.push(`<button data-act="pickAssist" data-pid="${h.id}">${esc(t('game.assistPick', { name: playerLabel(h) }))}</button>`);
-    controls = `<p class="hint">${t('game.afterDiscard')}</p>${opts.join('')}<button class="primary" data-act="failNow">${t('game.noExtra')}</button>`;
-  } else if (ui.mode && (ui.mode.kind === 'focus' || ui.mode.kind === 'assist')) {
-    controls = `<p class="hint">${t('game.pickDie')}</p><button class="ghost" data-act="cancelMode">${t('game.cancel')}</button>`;
-  } else if (!at.rolled) {
+  if (!at.rolled) {
     controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p><button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>
       <button class="ghost small" data-act="giveUp">${t('game.giveUp')}</button>`;
   } else {
     const r = E.activeRules(s, ix());
-    controls = `<p class="hint">${t('game.selectHint')}</p>
+    controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : 'game.selectHint'))}</p>
+      ${continueHtml(s, at, p, pool)}
       <div class="row"><button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>
-      <button class="warn" data-act="failRoll">${t('game.failRoll')}</button></div>
-      <button class="ghost small" data-act="giveUp">${t('game.giveUp')}</button>`;
+      <button class="ghost" data-act="giveUp">${t('game.giveUp')}</button></div>`;
   }
   return `${head}<div class="dock">${tray}<div class="controls">${controls}</div></div>`;
+}
+
+/** Möglichkeiten nach einem Wurf ohne Lösung: optional einen Würfel behalten, dann weiterwürfeln. */
+function keepOptions(s, at, p) {
+  if (at.target === 'boss') return { focus: false, helpers: [] };
+  const r = E.activeRules(s, ix());
+  const ab = ix().characters[p.characterId].ability;
+  const focusLimit = ab.type === 'focusExtra' ? 2 : 1;
+  const focus = !r.noFocus && s.turn.focusCount < focusLimit;
+  const helpers = r.noAssist ? [] : s.players.filter((h) => h.id !== p.id && !h.eliminated && h.location === p.location && !s.turn.assisters.includes(h.id));
+  return { focus, helpers };
+}
+
+function continueHtml(s, at, p, pool) {
+  const sel = selectedInsts('pool');
+  const last = pool.length <= 1 || (sel.length === 1 && pool.length <= 2);
+  const { focus, helpers } = keepOptions(s, at, p);
+  if (pool.length <= 1) return `<button class="warn big" data-act="continueRoll">${esc(t('game.lastDie'))}</button>`;
+  const lose = t('game.loseOne');
+  if (sel.length === 1 && (focus || helpers.length)) {
+    const btns = [];
+    if (focus) btns.push(`<button class="primary big" data-act="continueRoll" data-keep="self">${esc(t('game.keepRoll'))}<small>${esc(focus ? term('focus') : '')} · ${esc(lose)}</small></button>`);
+    for (const h of helpers) btns.push(`<button class="${focus ? '' : 'primary big'}" data-act="continueRoll" data-keep="${h.id}">${esc(t('game.helpRoll', { name: playerLabel(h) }))}<small>${esc(term('assist'))} · ${esc(lose)}</small></button>`);
+    btns.push(`<button class="ghost small" data-act="continueRoll" data-keep="none">${esc(t('game.rollNoKeep'))}</button>`);
+    return btns.join('');
+  }
+  const note = sel.length > 1 && (focus || helpers.length) ? `<small class="hint">${esc(t('game.keepOnlyOne'))}</small>` : sel.length === 1 ? `<small class="hint">${esc(t('game.keepNotAllowed'))}</small>` : '';
+  return `${note}<button class="primary big" data-act="continueRoll" data-keep="none">${esc(t(last ? 'game.lastDie' : 'game.continueRoll'))}<small>${esc(lose)}</small></button>`;
 }
 
 function itemsHtml(s) {
@@ -544,16 +566,18 @@ function logText(e) {
     face: e.face ? faceText(e.face) : '',
     sym: e.sym ? term(e.sym) : '',
   };
-  const key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
+  let key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
+  if (e.key === 'clockTick') key = e.pos === 0 ? 'clockTickMidnight' : e.toMidnight === 1 ? 'clockTickLast' : 'clockTick';
+  if (e.key === 'bought') params.item = { key: term('res_key'), clue: term('res_clue') }[e.item] || term(e.item);
   return t(`log.${key}`, params);
 }
 
 // ---------------------------------------------------------------- Rückmeldungen
 
 // Verlaufseinträge ohne eigene Meldung (sind am Tisch ohnehin sichtbar).
-const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'searched', 'bought', 'trophiesSpent', 'abilityUsed', 'itemUsed', 'diceHeld', 'holdReleased', 'dieAdded', 'clockAdvanced', 'setup', 'focused']);
+const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'abilityUsed', 'itemUsed', 'diceHeld', 'holdReleased', 'dieAdded', 'clockAdvanced', 'setup', 'focused']);
 // Einträge, die als eigenes Fenster bestätigt werden müssen.
-const NEWS_BIG = new Set(['event', 'monsterSpawned', 'midnight', 'bossAttack', 'devoured', 'newCharacter', 'eliminated', 'awakened', 'portalOpened', 'terror', 'monsterPoolEmpty']);
+const NEWS_BIG = new Set(['searched', 'event', 'monsterSpawned', 'midnight', 'bossAttack', 'devoured', 'newCharacter', 'eliminated', 'awakened', 'portalOpened', 'terror', 'monsterPoolEmpty']);
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
@@ -587,6 +611,7 @@ function newsDetail(e) {
     for (const r of Object.keys(ev.rules || {})) fx.push(t(`rule.${r}`));
     return [ev.flavor, fx.join(' · ')].filter(Boolean);
   }
+  if (e.key === 'searched') return [t('game.searchTable')];
   if (e.key === 'monsterSpawned') return [ix().monsters[e.monster]?.flavor].filter(Boolean);
   if (e.key === 'awakened') return [t('game.fightHint')];
   return [];
@@ -598,7 +623,8 @@ function newsListHtml(entries) {
       const kind = NEWS_KIND[e.key] || 'neutral';
       const big = NEWS_BIG.has(e.key);
       const detail = big ? newsDetail(e) : [];
-      return `<li class="${kind} ${big ? 'big' : ''}"><span class="ico" aria-hidden="true">${NEWS_ICON[kind]}</span><span>${esc(newsText(e))}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></li>`;
+      const die = e.key === 'searched' && e.face ? `<span class="die news-die" style="--die:${dieColor(ui.state.diceSet.find((x) => x.role === 'standard').die)}">${faceHtml(e.face)}</span>` : '';
+      return `<li class="${kind} ${big ? 'big' : ''}"><span class="ico" aria-hidden="true">${NEWS_ICON[kind]}</span><span>${esc(newsText(e))}${die}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></li>`;
     })
     .join('')}</ul>`;
 }
@@ -620,6 +646,7 @@ function overlayHtml(s) {
   if (ui.handoff) {
     const p = activePl();
     return `<div class="overlay"><div class="dialog"><p>${t('game.passDevice')}</p><h2>${esc(playerLabel(p))}</h2>
+      <p class="clockline ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${esc(t('game.round', { n: s.round }))} · ${esc(clockLine(s))}</p>
       <button class="primary big" data-act="ready">${t('game.ready')}</button></div></div>`;
   }
   return '';
@@ -798,7 +825,8 @@ function turnbarHtml(s) {
   const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && p.location === 'base' ? t('game.hint.base') : '';
   return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small></div>
     <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
-    ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}</div>`;
+    ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}
+    <p class="clockline ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${iconHtml('clock')}${esc(clockLine(s))}</p></div>`;
 }
 
 function renderGame() {
@@ -848,10 +876,23 @@ function errorText(err) {
   return txt === key ? t('err.default') : txt;
 }
 
-function act(action) {
+/**
+ * Führt eine Aktion aus. `then(state)` darf eine Folgeaktion liefern, die im selben Schritt
+ * ausgeführt wird (z. B. nach einem misslungenen Wurf sofort weiterwürfeln).
+ */
+function act(action, then = null) {
   const prev = ui.state;
   try {
-    const next = E.apply(prev, ui.pack, action);
+    let next = E.apply(prev, ui.pack, action);
+    const follow = then && then(next);
+    if (follow) {
+      try {
+        next = E.apply(next, ui.pack, follow);
+        action = follow;
+      } catch (err) {
+        if (!(err instanceof E.RuleError)) throw err;
+      }
+    }
     ui.state = next;
     ui.sel.clear();
     ui.mode = null;
@@ -1209,20 +1250,6 @@ const handlers = {
     const s = ui.state;
     const at = s.turn.attempt;
     const key = `${d.src}:${d.inst}`;
-    if (ui.mode && ui.mode.kind === 'discard') {
-      if (d.src !== 'pool') return;
-      ui.mode = { kind: 'extra', discard: d.inst };
-      if (at.target === 'boss') return act({ type: 'fail', discard: d.inst });
-      return render();
-    }
-    if (ui.mode && ui.mode.kind === 'focus') {
-      if (d.src !== 'pool' || d.inst === ui.mode.discard) return;
-      return act({ type: 'fail', discard: ui.mode.discard, focus: d.inst });
-    }
-    if (ui.mode && ui.mode.kind === 'assist') {
-      if (d.src !== 'pool' || d.inst === ui.mode.discard) return;
-      return act({ type: 'fail', discard: ui.mode.discard, assist: { pid: ui.mode.pid, die: d.inst } });
-    }
     if (d.src === 'held' && !at.rolled) return act({ type: 'releaseHold', die: d.inst });
     if (!at.rolled) return;
     if (ui.sel.has(key)) {
@@ -1242,29 +1269,24 @@ const handlers = {
     }
     act({ type: 'solve', task: d.task, ...sel });
   },
-  failRoll() {
-    const pool = selectedInsts('pool');
-    if (pool.length === 1) {
-      ui.mode = { kind: 'extra', discard: pool[0] };
-      if (ui.state.turn.attempt.target === 'boss') return act({ type: 'fail', discard: pool[0] });
-    } else ui.mode = { kind: 'discard' };
-    ui.sel.clear();
-    render();
-  },
-  pickFocus() {
-    ui.mode = { kind: 'focus', discard: ui.mode.discard };
-    render();
-  },
-  pickAssist(d) {
-    ui.mode = { kind: 'assist', discard: ui.mode.discard, pid: d.pid };
-    render();
-  },
-  failNow() {
-    act({ type: 'fail', discard: ui.mode.discard });
-  },
   cancelMode() {
     ui.mode = null;
     render();
+  },
+  continueRoll(d) {
+    const s = ui.state;
+    const at = s.turn.attempt;
+    const sel = selectedInsts('pool');
+    const a = { type: 'fail' };
+    if (sel.length === 1 && d.keep === 'self') a.focus = sel[0];
+    else if (sel.length === 1 && d.keep && d.keep !== 'none') a.assist = { pid: d.keep, die: sel[0] };
+    const uid = at.target;
+    // Nach dem Ablegen sofort weiterwürfeln, solange der Versuch läuft und nichts zu entscheiden ist.
+    act(a, (n) => {
+      const nat = n.turn.attempt;
+      if (!nat || nat.done || nat.rolled || nat.target !== uid || n.result || E.pendingChoice(n, ui.pack)) return null;
+      return nat.dice.some((x) => x.st === 'pool') ? { type: 'roll' } : null;
+    });
   },
   giveUp() {
     act({ type: 'giveUp' });

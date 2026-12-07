@@ -1,6 +1,6 @@
 {
   "name": "elderlikes",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Kooperatives Würfelspiel als PWA mit setting-neutraler Engine und austauschbaren Paketen",
   "type": "module",
