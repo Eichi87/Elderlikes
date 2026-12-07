@@ -321,11 +321,38 @@ function clockDialHtml(s, n, face) {
       <circle class="hub" cx="50" cy="50" r="4.5"/></svg></div>`;
 }
 
+/**
+ * Uhr als Sanduhr (ab 0.9.0, visuals.json → clockFace.style = "hourglass"). Oben liegt der Sand für die Züge bis
+ * Mitternacht, unten der verronnene; pro Zug rinnt ein Viertel durch. Im letzten Zug wird der Rest rot.
+ */
+function clockHourglassHtml(s, n) {
+  const steps = E.CLOCK_STEPS;
+  const left = Math.max(0, Math.min(steps, n)) / steps;
+  const done = 1 - left;
+  // Obere Kammer y 15–49, untere 51–85; der Sand liegt jeweils unten in der Kammer.
+  const topY = (49 - 30 * left).toFixed(1);
+  const botY = (85 - 30 * done).toFixed(1);
+  const glass = 'M30 15 H70 C70 33 55 42 52 50 C55 58 70 67 70 85 H30 C30 67 45 58 48 50 C45 42 30 33 30 15 Z';
+  return `<div class="hourglass ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <clipPath id="hgclip"><path d="${glass}"/></clipPath>
+      <path class="glass" d="${glass}"/>
+      <g clip-path="url(#hgclip)">
+        <rect class="sand top" x="20" y="${topY}" width="60" height="${(50 - Number(topY)).toFixed(1)}"/>
+        ${done > 0 ? `<path class="sand" d="M20 ${botY} Q50 ${(Number(botY) - 7).toFixed(1)} 80 ${botY} V90 H20 Z"/>` : ''}
+        ${left > 0 ? `<line class="stream" x1="50" y1="49" x2="50" y2="${botY}"/>` : ''}
+      </g>
+      <path class="glass-edge" d="${glass}"/>
+      <rect class="frame" x="20" y="7" width="60" height="8" rx="2.5"/><rect class="frame" x="20" y="85" width="60" height="8" rx="2.5"/>
+      <line class="post" x1="24" y1="15" x2="24" y2="85"/><line class="post" x1="76" y1="15" x2="76" y2="85"/>
+    </svg></div>`;
+}
+
 /** Kopfleiste: Uhr, daneben die Leisten und das Ereignis. */
 function hudHtml(s) {
   const n = turnsToMidnight(s);
   const cf = clockFace();
-  const clock = cf.style === 'ring' ? clockRingHtml(s, n) : clockDialHtml(s, n, cf.image);
+  const clock = cf.style === 'ring' ? clockRingHtml(s, n) : cf.style === 'hourglass' ? clockHourglassHtml(s, n) : clockDialHtml(s, n, cf.image);
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};

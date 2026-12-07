@@ -110,10 +110,10 @@ export function coverHtml(alt = '') {
   return u ? `<img class="cover" src="${u}" alt="${esc(alt)}" decoding="async">` : '';
 }
 
-/** Darstellung der Uhr: Stil ('dial' Zifferblatt mit Zeiger, Standard; 'ring' Segmentring) und optional ein eigenes Zifferblatt-Bild. */
+/** Darstellung der Uhr: Stil ('dial' Zifferblatt mit Zeiger, Standard; 'ring' Segmentring; 'hourglass' Sanduhr) und optional ein eigenes Zifferblatt-Bild. */
 export function clockFace() {
   const cf = (def && def.clockFace) || {};
-  return { style: cf.style === 'ring' ? 'ring' : 'dial', image: (cf.image && urls.get(cf.image)) || null };
+  return { style: ['ring', 'hourglass'].includes(cf.style) ? cf.style : 'dial', image: (cf.image && urls.get(cf.image)) || null };
 }
 
 /** Symbol für eine Ressource (res_*, clock) oder leer. */
