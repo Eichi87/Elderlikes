@@ -485,7 +485,9 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 @keyframes ring-pop { 30% { transform: scale(1.08); box-shadow: 0 0 18px var(--accent); } }
 .hud-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .hud-top { display: flex; align-items: center; gap: 6px; }
-.hud-clock { flex: 1; min-width: 0; font-family: var(--font-head); font-size: 1.05rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-clock { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.hud-clock b { font-family: var(--font-head); font-size: 1.05rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-clock .tomid { font-size: .75rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .play .hud-btns { gap: 4px; }
 .play .hud-btns .icon { min-width: 38px; min-height: 38px; font-size: 1.05rem; }
 .play .tracks { gap: 3px; }
@@ -573,3 +575,23 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .play .dock .tray { padding: 4px 0 2px; }
 .screen.game.shake .tabs { animation: shake .45s ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .ring.flash, .screen.game.shake .tabs { animation: none; } }
+
+/* Uhr als Zifferblatt mit Zeiger (0.8.0, Standard). Farben über --clock-face, --clock-hand, --clock-tick aus theme.css. */
+.clockdial { flex: none; width: 84px; height: 84px; }
+.clockdial svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.clockdial .face { fill: var(--clock-face, var(--bg-elev)); stroke: var(--clock-rim, var(--accent)); stroke-width: 2.5; }
+.clockdial .past { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+.clockdial .night { fill: color-mix(in srgb, var(--danger) 18%, transparent); }
+.clockdial.soon .night { fill: color-mix(in srgb, var(--danger) 42%, transparent); }
+.clockdial .tick { stroke: var(--clock-tick, var(--text-dim)); stroke-width: 1.4; stroke-linecap: round; }
+.clockdial .tick.major { stroke: var(--clock-tick, var(--text)); stroke-width: 3; }
+.clockdial .midmark { fill: var(--danger); }
+.clockdial .hand { transform-box: view-box; transform-origin: 50px 50px; transform: rotate(var(--to)); color: var(--clock-hand, var(--text)); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.55)); }
+.clockdial .hand line { stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }
+.clockdial .hand path { fill: currentColor; }
+.clockdial .hub { fill: var(--accent); stroke: var(--clock-face, var(--bg-elev)); stroke-width: 1.5; }
+.clockdial.soon .hand { color: var(--danger); }
+.clockdial.flash .hand { animation: hand-move .9s cubic-bezier(.3,1.5,.5,1); }
+@keyframes hand-move { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
+.hud-clock .tomid.soon { color: var(--danger); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .clockdial.flash .hand { animation: none; } }

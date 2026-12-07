@@ -132,3 +132,13 @@ test('Standardpaket Kingsport: Bilder, Schrift, Musik und Klänge vollständig u
     }
   }
 });
+
+test('visuals.json: Uhr-Darstellung (clockFace) wählbar, Bild wird mitgenommen', async () => {
+  const data = await rawPack('sample-fantasy');
+  const check = (v) => validatePackData({ ...data, 'visuals.json': v }, schemas, { packFormat: PACK_FORMAT }).errors;
+  assert.deepEqual(check({ clockFace: { style: 'dial', image: 'images/zifferblatt.svg' } }), []);
+  assert.deepEqual(check({ clockFace: { style: 'ring' } }), []);
+  assert.ok(check({ clockFace: { style: 'sanduhr' } }).length > 0);
+  assert.ok(check({ clockFace: { image: 'zifferblatt.svg' } }).some((e) => e.includes('Format')));
+  assert.deepEqual(assetList({ visuals: { clockFace: { image: 'images/zifferblatt.svg' } } }), [{ path: 'images/zifferblatt.svg', kind: 'image' }]);
+});

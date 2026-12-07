@@ -123,6 +123,7 @@ export function assetList(pack) {
     add(vis.background, 'image');
     for (const f of Object.values(vis.cards || {})) add(f, 'image');
     for (const ic of Object.values(vis.icons || {})) add(ic && ic.file, 'image');
+    add(vis.clockFace && vis.clockFace.image, 'image');
     for (const f of Object.values(vis.fonts || {})) add(f, 'font');
   }
   return [...out].map(([path, kind]) => ({ path, kind }));

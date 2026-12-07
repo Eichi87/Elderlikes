@@ -42,7 +42,7 @@ export async function configure(visuals, readAsset) {
   const gen = generation;
   def = visuals || null;
   if (!def) return { loaded: 0, failed: [] };
-  const paths = new Set([def.cover, def.background, ...Object.values(def.cards || {}), ...Object.values(def.icons || {}).map((i) => i && i.file)].filter(Boolean));
+  const paths = new Set([def.cover, def.background, ...Object.values(def.cards || {}), ...Object.values(def.icons || {}).map((i) => i && i.file), def.clockFace && def.clockFace.image].filter(Boolean));
   const failed = [];
   let loaded = 0;
   await Promise.all(
@@ -108,6 +108,12 @@ export function artHtml(id, cls = 'art', alt = '') {
 export function coverHtml(alt = '') {
   const u = def && def.cover && urls.get(def.cover);
   return u ? `<img class="cover" src="${u}" alt="${esc(alt)}" decoding="async">` : '';
+}
+
+/** Darstellung der Uhr: Stil ('dial' Zifferblatt mit Zeiger, Standard; 'ring' Segmentring) und optional ein eigenes Zifferblatt-Bild. */
+export function clockFace() {
+  const cf = (def && def.clockFace) || {};
+  return { style: cf.style === 'ring' ? 'ring' : 'dial', image: (cf.image && urls.get(cf.image)) || null };
 }
 
 /** Symbol für eine Ressource (res_*, clock) oder leer. */
