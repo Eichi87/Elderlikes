@@ -354,3 +354,12 @@ Das Spiel bleibt kooperativ: Sieg und Niederlage gelten weiterhin für alle. Zus
 - **Beute klauen:** Einmal pro Tag (frei ab Mitternacht), zu Beginn des eigenen Zugs vor der Bewegung: Der Spieler nimmt einen zufälligen Gegenstand (auch Zauber oder Verbündeten) einer anderen Figur. Ein dauerhafter Bonus auf ein Maximum wechselt mit. Nicht im Endkampf.
 - **Plündern:** Geht eine Figur verloren, verteilen sich ihre Gegenstände reihum auf die anderen Figuren, beginnend mit der nächsten in Zugreihenfolge, statt in die Stapel zurückzukehren. Trophäen und Hinweise gehen wie gewohnt zurück.
 - **Wertung:** Am Ende zeigt die App eine Rangliste nach Ruhm. Wer vorn liegt, ist die ruhmreichste Figur der Partie, auch wenn die Gruppe verloren hat.
+
+## 19. Schritt zurück (App-Funktion, ab Version 0.5.0)
+
+Kein Teil der Spielregeln, sondern eine Hilfe gegen Fehlgriffe.
+
+- Zurücknehmen lassen sich nur Schritte des laufenden Zugs. Endet der Zug oder die Partie, wird der Verlauf geleert.
+- Der Zufall wird mit zurückgesetzt. Ein erneuter Wurf in derselben Lage zeigt dieselben Augen, ein Zurücknehmen bringt also keinen neuen Wurf.
+- Wer einen Wurf zurücknimmt und dann woanders würfelt, kennt die nächsten Augen schon. Das lässt sich nicht ganz verhindern. Deshalb zählt die Statistik jedes Zurücknehmen offen mit.
+- Der Verlauf lebt nur im Speicher. Nach dem Neuladen der App ist er leer.

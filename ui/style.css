@@ -420,3 +420,8 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .mon-note .cond { min-height: 22px; padding: 1px 4px; }
 .mon-note .cond .sym { width: 14px; height: 14px; }
 .turn-who .giveup { margin-left: 8px; min-height: 32px; padding: 4px 8px; color: var(--danger); }
+.turn-who .who-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.turn-who .who-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn-who .who-name small { margin-left: 0; }
+.turn-who .turn-acts { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
+.turn-who .turn-acts button { margin-left: 0; min-height: 32px; padding: 4px 8px; }

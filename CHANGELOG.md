@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.5.0] – 2026-12-07
+
+### Neu
+- **Schritt zurück:** In der Zugleiste nimmt „↶ Zurück“ den letzten Schritt des laufenden Zugs zurück, auch mehrmals hintereinander (bis zu 30 Schritte). Gedacht für Fehlgriffe, etwa einen versehentlichen Wurf.
+- Fair bleibt es, weil der Zufall mit zurückgesetzt wird: Wer nach dem Zurücknehmen noch einmal würfelt, bekommt dieselben Augen. Über das Ende des eigenen Zugs hinaus geht es nicht zurück, und nach Spielende gar nicht mehr.
+- Die Statistik zählt die zurückgenommenen Schritte („Schritte zurück“).
+
+### Geändert
+- Offline-Cache `elderlikes-0.5.0`.
+
 ## [0.4.3] – 2026-12-07
 
 ### Geändert

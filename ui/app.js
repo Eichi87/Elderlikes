@@ -28,6 +28,8 @@ const ui = {
   showEvent: false,
   handoff: false,
   news: null,
+  // Schritt zurück: frühere Zustände des laufenden Zugs (nur im Speicher, nicht im Spielstand).
+  undo: [],
   // Kurzlebige Rückmeldungen: gelten genau für die nächste Darstellung.
   flash: new Set(),
   rolled: new Set(),
@@ -769,7 +771,7 @@ function renderStats() {
         .slice(0, 12)
         .map((g) => `<li><span><b>${esc(g.name)}</b></span><small>${esc(t('stats.row', g))}</small>${bar(g.wins, g.games)}</li>`)
         .join('')}</ul></section>
-      <section><h3>${t('stats.totals')}</h3><div class="end-stats">${tile(t('stats.adventures'), st.adventures)}${tile(t('stats.monsters'), st.monsters)}${tile(t('stats.lost'), st.lost)}</div></section>
+      <section><h3>${t('stats.totals')}</h3><div class="end-stats">${tile(t('stats.adventures'), st.adventures)}${tile(t('stats.monsters'), st.monsters)}${tile(t('stats.lost'), st.lost)}${tile(t('stats.undos'), st.undos)}</div></section>
       <section><h3>${t('stats.recent')}</h3><ul class="stat-rows recent">${st.recent
         .map(
           (r) => `<li class="${r.result}"><span><b>${r.result === 'won' ? '✦' : '☠'} ${esc(r.bossName)}</b><small>${esc(new Date(r.date).toLocaleDateString('de-DE'))} · ${esc(r.packName)}</small></span>
@@ -840,8 +842,9 @@ function turnbarHtml(s) {
   const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
   const cur = s.boss.awake ? 0 : step;
   const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && p.location === 'base' ? t('game.hint.base') : '';
-  return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small>
-    ${s.turn.attempt && !s.turn.attempt.done ? `<button class="ghost small giveup" data-act="askGiveUp">⚑ ${t('game.giveUp')}…</button>` : ''}</div>
+  return `<div class="turnbar"><div class="turn-who">${artHtml(p.characterId, 'art avatar')}<span class="who-name"><b>${esc(playerLabel(p))}</b><small>${t('game.round', { n: s.round })}</small></span>
+    <span class="turn-acts">${ui.undo.length && !s.result ? `<button class="ghost small undo" data-act="undo" title="${esc(t('game.undoTitle'))}">↶ ${t('game.undo')}</button>` : ''}
+    ${s.turn.attempt && !s.turn.attempt.done ? `<button class="ghost small giveup" data-act="askGiveUp">⚑ ${t('game.giveUp')}…</button>` : ''}</span></div>
     <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
     ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}
     <p class="clockline ${turnsToMidnight(s) === 1 ? 'soon' : ''}">${iconHtml('clock')}${esc(clockLine(s))}</p></div>`;
@@ -898,6 +901,8 @@ function errorText(err) {
  * Führt eine Aktion aus. `then(state)` darf eine Folgeaktion liefern, die im selben Schritt
  * ausgeführt wird (z. B. nach einem misslungenen Wurf sofort weiterwürfeln).
  */
+const UNDO_LIMIT = 30;
+
 function act(action, then = null) {
   const prev = ui.state;
   try {
@@ -910,6 +915,12 @@ function act(action, then = null) {
       } catch (err) {
         if (!(err instanceof E.RuleError)) throw err;
       }
+    }
+    // Schritt zurück gilt nur innerhalb des eigenen Zugs; ein neuer Zug oder das Spielende leert den Verlauf.
+    if (next.result || next.turn.number !== prev.turn.number) ui.undo = [];
+    else {
+      ui.undo.push(prev);
+      if (ui.undo.length > UNDO_LIMIT) ui.undo.shift();
     }
     ui.state = next;
     ui.sel.clear();
@@ -1084,6 +1095,7 @@ const handlers = {
     }
     if (save.packVersion !== ui.pack.meta.version) ui.info = t('menu.packChanged', { old: save.packVersion, new: ui.pack.meta.version });
     ui.state = save.state;
+    ui.undo = [];
     ui.screen = 'game';
     ui.news = null;
     ui.recorded = false;
@@ -1135,6 +1147,7 @@ const handlers = {
       return render();
     }
     ui.screen = 'game';
+    ui.undo = [];
     ui.news = null;
     ui.recorded = false;
     ui.menu = false;
@@ -1307,6 +1320,28 @@ const handlers = {
       if (!nat || nat.done || nat.rolled || nat.target !== uid || n.result || E.pendingChoice(n, ui.pack)) return null;
       return nat.dice.some((x) => x.st === 'pool') ? { type: 'roll' } : null;
     });
+  },
+  undo() {
+    const prev = ui.undo.pop();
+    if (!prev || ui.state.result) return;
+    // Der Zufallsgenerator steckt im Zustand: Er wird mit zurückgesetzt, ein neuer Wurf zeigt dieselben Augen.
+    const restored = JSON.parse(JSON.stringify(prev));
+    restored.stats = { ...(restored.stats || {}), undos: (ui.state.stats?.undos || 0) + 1 };
+    ui.state = restored;
+    ui.sel.clear();
+    ui.mode = null;
+    ui.message = null;
+    ui.expanded = null;
+    ui.news = null;
+    ui.rolled = new Set();
+    ui.deltas = null;
+    ui.solvedNow = new Set();
+    ui.burst = null;
+    ui.shake = false;
+    ui.info = t('game.undone');
+    sound.play('tap');
+    persist();
+    render();
   },
   askGiveUp() {
     ui.mode = { kind: 'confirmGiveUp' };

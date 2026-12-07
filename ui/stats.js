@@ -114,6 +114,7 @@ export function summarize(list) {
     adventures: sum((r) => r.stats?.adventureWon),
     monsters: sum((r) => r.stats?.monsterDefeated),
     lost: sum((r) => r.stats?.devoured),
+    undos: sum((r) => r.stats?.undos),
     byBoss: [...groups.values()].sort((a, b) => b.games - a.games),
     byCharacter: [...chars.values()].sort((a, b) => b.games - a.games || b.wins - a.wins),
     recent: list.slice(-10).reverse(),
