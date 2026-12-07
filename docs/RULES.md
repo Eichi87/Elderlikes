@@ -329,5 +329,6 @@ Weitere Regeln im Endkampf:
 
 ## 17. Leere Stapel (Projektentscheidung)
 
-- Ist ein Gegenstands- oder Abenteuerstapel leer, wird nichts gezogen.
-- Ein Abenteuerplatz, der nicht nachgefüllt werden kann, bleibt leer.
+- Ist ein Gegenstandsstapel leer, wird nichts gezogen.
+- Ist der Abenteuer- oder Portalstapel aufgebraucht, werden alle Karten dieser Art, die gerade nicht ausliegen, neu gemischt, auch bereits bestandene (die Trophäen der Figuren bleiben davon unberührt). So bleiben immer 6 Abenteuer ausgelegt, auch bei kleinen Paketen (ab Version 0.3.1).
+- Dasselbe Abenteuer liegt nie zweimal gleichzeitig aus. Ein Abenteuerplatz bleibt nur leer, wenn es keine Karte gibt, die nicht schon ausliegt.

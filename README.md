@@ -44,7 +44,7 @@ Die Versionierung ist in [docs/VERSIONING.md](docs/VERSIONING.md) beschrieben, d
 
 ## Stand
 
-Version 0.3.0: spielbar, mit Animationen und Klängen; Pakete können Bilder, Symbole, Schriften und Musik mitbringen. Änderungen siehe [CHANGELOG.md](CHANGELOG.md).
+Version 0.3.1: spielbar, mit Animationen und Klängen; Pakete können Bilder, Symbole, Schriften und Musik mitbringen. Änderungen siehe [CHANGELOG.md](CHANGELOG.md).
 
 ## Lizenz
 

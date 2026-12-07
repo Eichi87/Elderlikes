@@ -301,3 +301,30 @@ test('Statistik für den Endbildschirm zählt mit, unabhängig von der Verlaufsl
   if (s.logCount === s.log.length) for (const k of ['adventureWon', 'adventureFailed', 'devoured']) assert.equal(st[k] || 0, count(k));
   else for (const k of ['adventureWon', 'adventureFailed']) assert.ok((st[k] || 0) >= count(k));
 });
+
+test('Abenteuerstapel: aufgebraucht wird neu gemischt, es liegen immer 6 verschiedene Abenteuer aus', () => {
+  // Das Testpaket hat genau 6 normale Abenteuer: Der Stapel ist schon nach dem Aufbau leer.
+  let reshuffled = 0;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    let s = createGame(pack, { seed, characters: [null, null] });
+    assert.equal(s.decks.adventure.length, 0);
+    for (let i = 0; i < 2000 && !s.result; i++) {
+      s = apply(s, pack, chooseAction(s, pack));
+      const normal = s.board.filter((sl) => sl && !sl.portal);
+      assert.equal(normal.length, 6, `Seed ${seed}, Schritt ${i}: ${normal.length} Abenteuer ausgelegt`);
+      const ids = s.board.filter(Boolean).map((sl) => sl.id);
+      assert.equal(new Set(ids).size, ids.length, `Seed ${seed}, Schritt ${i}: doppeltes Abenteuer ${ids}`);
+      for (const deck of ['adventure', 'portal']) assert.equal(new Set(s.decks[deck]).size, s.decks[deck].length, `Stapel ${deck} enthält Doppelte`);
+    }
+    reshuffled += s.log.filter((e) => e.key === 'deckReshuffled').length;
+  }
+  assert.ok(reshuffled > 0, 'Der Stapel wurde nie neu gemischt');
+});
+
+test('Leere Abenteuerplätze aus alten Spielständen werden zu Zugbeginn aufgefüllt', () => {
+  let s = createGame(pack, { seed: 9, characters: [null] });
+  s.board[2] = null;
+  s.board[4] = null;
+  for (let i = 0; i < 400 && !s.result && s.board.slice(0, 6).some((x) => !x); i++) s = apply(s, pack, chooseAction(s, pack));
+  assert.ok(s.board.slice(0, 6).every(Boolean), 'Plätze wurden nicht aufgefüllt');
+});

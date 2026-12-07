@@ -262,8 +262,34 @@ export function createGame(pack, opts = {}) {
   return s;
 }
 
+/**
+ * Zieht die nächste Abenteuerkarte (deck: 'adventure' oder 'portal'), die nicht schon ausliegt.
+ * Ist der Stapel aufgebraucht, werden alle Karten dieser Art, die nicht ausliegen, neu gemischt
+ * (auch bereits bestandene). Siehe RULES.md, Abschnitt 17.
+ */
+function drawAdventure(s, ix, deck, avoid = null) {
+  const onBoard = new Set(s.board.filter(Boolean).map((sl) => sl.id));
+  let i = s.decks[deck].findIndex((id) => !onBoard.has(id));
+  if (i < 0) {
+    const portal = deck === 'portal';
+    const fresh = Object.values(ix.adventures)
+      .filter((a) => !!a.portal === portal && !onBoard.has(a.id))
+      .map((a) => a.id);
+    if (!fresh.length) return null;
+    s.decks[deck] = shuffle(s, fresh);
+    // Das eben bestandene Abenteuer nicht sofort wieder auslegen, wenn es andere gibt.
+    const d = s.decks[deck];
+    if (d.length > 1 && d[0] === avoid) d.push(d.shift());
+    log(s, 'deckReshuffled', { deck });
+    i = 0;
+  }
+  return s.decks[deck].splice(i, 1)[0];
+}
+
 function fillSlot(s, ix, i) {
-  const id = s.decks.adventure.shift();
+  const avoid = s.board[i] ? s.board[i].id : null;
+  s.board[i] = null;
+  const id = drawAdventure(s, ix, 'adventure', avoid);
   if (!id) {
     s.board[i] = null;
     return;
@@ -275,7 +301,7 @@ function fillSlot(s, ix, i) {
 }
 
 function openPortal(s, ix) {
-  const id = s.decks.portal.shift();
+  const id = drawAdventure(s, ix, 'portal');
   if (!id) {
     log(s, 'deckEmpty', { deck: 'portal' });
     return;
@@ -465,7 +491,10 @@ function payTrophies(s, p, amount, partial = false) {
 }
 
 function returnTrophy(s, t) {
-  if (t.kind === 'adventure') s.decks[t.portal ? 'portal' : 'adventure'].push(t.id);
+  if (t.kind === 'adventure') {
+    const deck = s.decks[t.portal ? 'portal' : 'adventure'];
+    if (!deck.includes(t.id)) deck.push(t.id);
+  }
   else s.monsterPool.push(t.id);
 }
 
@@ -813,6 +842,8 @@ function startTurn(s, ix) {
     s.turn.phase = 'over';
     return;
   }
+  // Leere Abenteuerplätze (z. B. aus Spielständen vor 0.3.1) wieder auffüllen.
+  if (!s.boss.awake) for (let i = 0; i < BOARD_SIZE; i++) if (!s.board[i]) fillSlot(s, ix, i);
   const p = activePlayer(s);
   if (s.boss.awake) {
     s.turn.phase = 'action';

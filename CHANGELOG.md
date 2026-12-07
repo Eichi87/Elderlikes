@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.3.1] – 2026-12-07
+
+Fehlerbehebung aus Daniels Test mit einem kleinen Paket.
+
+### Behoben
+- Abenteuer wurden nicht mehr nachgezogen, sobald der Stapel aufgebraucht war: Plätze blieben leer, bis jemand Trophäen ausgab und dadurch ein schon gespieltes Abenteuer zurück in den Stapel kam. Jetzt wird der Abenteuer- bzw. Portalstapel neu gemischt, sobald er leer ist (alle Karten, die gerade nicht ausliegen, auch bereits bestandene). Es liegen immer 6 verschiedene Abenteuer aus, und das eben bestandene kommt nicht sofort wieder, wenn es andere gibt. Regel angepasst in `docs/RULES.md`, Abschnitt 17.
+- Leere Abenteuerplätze in gespeicherten Partien werden zu Beginn des nächsten Zugs aufgefüllt.
+- Ausgegebene Abenteuer-Trophäen landen nicht doppelt im Stapel.
+
+### Geändert
+- Offline-Cache `elderlikes-0.3.1`.
+
 ## [0.3.0] – 2026-12-07
 
 Atmosphäre-Rahmen für Pakete: Bilder, Symbole, Schriften und Hintergrundmusik. Alles optional und setting-neutral; das Paketformat bleibt 1, ältere Pakete laufen unverändert.
