@@ -414,3 +414,8 @@ button.danger-text { color: var(--danger); }
 .news-die .sym { width: 26px; height: 26px; }
 .controls button small { font-weight: 400; font-size: .8rem; }
 button.primary small, .button.primary small { color: inherit; opacity: .8; }
+.task .mon { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.mon-note { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; font-size: .75rem; color: var(--text-dim); }
+.mon-note s { display: inline-flex; gap: 2px; opacity: .6; }
+.mon-note .cond { min-height: 22px; padding: 1px 4px; }
+.mon-note .cond .sym { width: 14px; height: 14px; }
