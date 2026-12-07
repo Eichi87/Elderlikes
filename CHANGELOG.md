@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ### Geändert
 - „Aufgeben“ liegt nicht mehr zwischen den Würfelknöpfen, sondern oben in der Zugleiste (⚑ Aufgeben…). Vor dem Aufgeben fragt die App nach und nennt die Strafe; „Weiterspielen“ ist die hervorgehobene Wahl.
+- Nach der Wahl eines Abenteuers (oder der Basis) springt die Ansicht nach oben, sodass Zugleiste und Karte sichtbar sind.
 - Offline-Cache `elderlikes-0.4.3`.
 
 ## [0.4.2] – 2026-12-07

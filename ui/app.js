@@ -1242,7 +1242,9 @@ const handlers = {
     render();
   },
   moveTo(d) {
+    const before = ui.state?.turn.phase;
     act({ type: 'move', to: d.uid });
+    if (ui.state?.turn.phase !== before) toTop();
   },
   heal(d) {
     act({ type: 'base', action: 'heal', option: d.option, res: d.res });
