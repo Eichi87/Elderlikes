@@ -289,7 +289,7 @@ function hudHtml(s) {
   </header>`;
 }
 
-// Ersatzzeichen, wenn das Paket keine eigenen Symbole für die Werte mitbringt.
+// Ersatzsymbole, wenn das Paket keine eigenen Symbole für die Werte mitbringt.
 const ME_ICONS = { res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆' };
 
 /** Eigene Werte der aktiven Figur, immer oben sichtbar; die Ausrüstung öffnet sich mit einem Tipp. */
