@@ -2,6 +2,7 @@
 // Die UI enthält keine festen Spieltexte; alles kommt von hier.
 
 import { safeSvg } from './svg.js';
+import { iconHtml } from './visuals.js';
 
 let strings = {};
 let terms = {};
@@ -104,4 +105,66 @@ export function itemUseText(def) {
   if (def.cost && def.cost.length) parts.push(t('use.cost', { text: effectsText(def.cost) }));
   if (def.perDay) parts.push(t('use.perDay'));
   return parts.join(' · ');
+}
+
+// ---- Effekte als Marken (Symbol + Zahl), damit Belohnung und Strafe auf einen Blick lesbar sind ----
+
+// Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
+const FALLBACK = {
+  res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
+  item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
+  portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
+};
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal']);
+
+/** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
+function fxIcon(key) {
+  return iconHtml(key) || `<span class="fx-ico" aria-hidden="true">${FALLBACK[key] || '•'}</span>`;
+}
+
+function resIcons(res) {
+  if (res === 'choice') return `${fxIcon('res_health')}<i class="fx-or">/</i>${fxIcon('res_sanity')}`;
+  if (res === 'both') return `${fxIcon('res_health')}<i class="fx-or">+</i>${fxIcon('res_sanity')}`;
+  return fxIcon(res);
+}
+
+/** Ob ein Effekt für die Spieler gut ist (grün) oder schlecht (rot). */
+export const effectGood = (e) => GOOD.has(e.type);
+
+/**
+ * Ein Effekt als Marke: Symbol und Zahl, grün oder rot. `short` lässt den Namen weg (Kacheln der Übersicht).
+ * Der volle Text steht immer in title/aria-label.
+ */
+export function effectChip(e, { short = false } = {}) {
+  const n = e.amount ?? e.n ?? 1;
+  let ico = '';
+  let num = '';
+  let label = '';
+  switch (e.type) {
+    case 'gain': ico = resIcons(e.res); num = `+${n}`; label = resName(e.res); break;
+    case 'lose': ico = resIcons(e.res); num = `−${n}`; label = resName(e.res); break;
+    case 'loseMax': ico = resIcons(e.res); num = `−${n}`; label = t('fx.max', { res: resName(e.res) }); break;
+    case 'healFull': ico = resIcons(e.res); num = fxIcon('heal'); label = t('fx.full'); break;
+    case 'drawItem': ico = fxIcon(e.deck); num = `+${n}`; label = term(e.deck); break;
+    case 'gainKey': ico = fxIcon('res_key'); num = `+${n}`; label = term('res_key'); break;
+    case 'addDoom': ico = fxIcon('res_doom'); num = `+${n}`; label = term('res_doom'); break;
+    case 'removeDoom': ico = fxIcon('res_doom'); num = `−${n}`; label = term('res_doom'); break;
+    case 'advanceClock': ico = fxIcon('clock'); num = `+${n}`; label = term('clock'); break;
+    case 'addDie': ico = fxIcon('die'); num = '+1'; label = term(e.die); break;
+    case 'loseItem': ico = fxIcon('item'); num = `−${n}`; label = t('fx.item'); break;
+    case 'openPortal': ico = fxIcon('portal'); label = term('portal'); break;
+    case 'spawnMonster': ico = fxIcon('monster'); label = term('monster'); break;
+    case 'failAdventure': ico = fxIcon('fail'); label = t('fx.fail'); break;
+    case 'discardDice': ico = symIcon(e.sym, 'sym fx-sym'); num = '✖'; label = t('fx.discard'); break;
+    default: ico = fxIcon(''); label = effectText(e);
+  }
+  const all = e.target === 'all' ? `<span class="fx-all" aria-hidden="true">${FALLBACK.all}</span>` : '';
+  const full = effectText(e);
+  const name = short && num ? '' : `<span class="fx-name">${esc(label)}</span>`;
+  return `<span class="chip ${effectGood(e) ? 'good' : 'bad'}" title="${esc(full)}" aria-label="${esc(full)}" role="img">${all}${ico}${num ? `<b class="fx-n">${num}</b>` : ''}${name}</span>`;
+}
+
+/** Liste von Effekten als Marken; leer → Gedankenstrich. */
+export function effectChips(list, opts) {
+  return list && list.length ? list.map((e) => effectChip(e, opts)).join('') : `<span class="chip none">${esc(t('eff.none'))}</span>`;
 }
