@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.10.0] – 2026-12-12
+
+### Geändert
+- **Belohnung und Strafe auf einen Blick:** Statt Fließtext zeigen Orte ihre Folgen jetzt als Marken mit Symbol und Zahl, z. B. „🔎 +2“ oder „Verstand −1“. Gutes ist grün, Schlechtes rot, unabhängig davon, wo es steht (auch beim Schrecken und um Mitternacht).
+  - **Übersicht (⊞):** Jede Kachel hat zwei Zeilen: ✓ was es beim Schaffen gibt, ✗ was beim Scheitern droht.
+  - **Ortskarte:** Belohnung, Strafe, Schrecken und Mitternacht stehen als Marken mit Namen direkt unter den Aufgaben, der Stimmungstext rückt darunter.
+  - Symbole kommen aus dem Paket (`visuals.json` → `icons`), sonst nimmt die App Ersatzsymbole. Der volle Text bleibt als Beschriftung für Vorlesehilfen erhalten.
+- Offline-Cache `elderlikes-0.10.0`.
+
 ## [0.9.0] – 2026-12-07
 
 ### Neu

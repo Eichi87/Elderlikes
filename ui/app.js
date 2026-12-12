@@ -7,7 +7,7 @@ import * as music from './music.js';
 import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesFor, burstFor, shakeFor, animateRolls } from './fx.js';
-import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, itemUseText } from './text.js';
+import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
 
@@ -495,14 +495,14 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
     ${slot.portal || card.ordered ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${card.ordered ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     <ol class="tasks">${taskRows}</ol>
-    ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
     <dl class="fx">
-      <dt class="good">${t('game.reward')}</dt><dd>${esc(effectsText(card.reward))}</dd>
-      <dt class="bad">${t('game.penalty')}</dt><dd>${esc(effectsText(card.penalty))}</dd>
-      ${card.terror && card.terror.length ? `<dt class="bad">${esc(term('terror'))}</dt><dd>${esc(effectsText(card.terror))}</dd>` : ''}
-      ${card.midnight && card.midnight.length ? `<dt>${esc(term('midnight'))}</dt><dd>${esc(effectsText(card.midnight))}</dd>` : ''}
+      <dt class="good"><span class="fx-mark" aria-hidden="true">✓</span>${t('game.reward')}</dt><dd class="chips">${effectChips(card.reward)}</dd>
+      <dt class="bad"><span class="fx-mark" aria-hidden="true">✗</span>${t('game.penalty')}</dt><dd class="chips">${effectChips(card.penalty)}</dd>
+      ${card.terror && card.terror.length ? `<dt class="bad">${symIcon('sym_d', 'sym fx-sym')}${esc(term('terror'))}</dt><dd class="chips">${effectChips(card.terror)}</dd>` : ''}
+      ${card.midnight && card.midnight.length ? `<dt>${iconHtml('clock')}${esc(term('midnight'))}</dt><dd class="chips">${effectChips(card.midnight)}</dd>` : ''}
       ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
     </dl>
+    ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
     ${slot.monsters.length && !attempt ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
     ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
     ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}">${activePl().location === slot.uid ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
@@ -563,6 +563,7 @@ function mapHtml(s) {
     return `<button class="tile ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''}" data-act="focus" data-uid="${slot.uid}">
       <span class="tile-head"><b>${esc(card.name)}</b><span class="trophy">${card.trophy}</span></span>
       <span class="tile-tasks">${tasks.map((tk) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
+      <span class="tile-fx"><span class="fx-row good" title="${esc(t('fx.onWin'))}"><span class="fx-mark" aria-label="${esc(t('fx.onWin'))}">✓</span>${effectChips(card.reward, { short: true })}</span><span class="fx-row bad" title="${esc(t('fx.onLose'))}"><span class="fx-mark" aria-label="${esc(t('fx.onLose'))}">✗</span>${effectChips(card.penalty, { short: true })}</span></span>
       <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
     </button>`;
   });
