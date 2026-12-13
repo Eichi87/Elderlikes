@@ -656,7 +656,8 @@ function baseHtml(s) {
 function dieBtn(d, src, extra = '', i = 0) {
   const selected = ui.sel.has(`${src}:${d.inst}`);
   const rolling = ui.rolled.has(d.inst) ? 'rolling' : '';
-  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
+  const hinted = src === 'pool' && ui.hintDice && ui.hintDice.has(d.inst) ? 'hinted' : '';
+  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${hinted} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
 }
 
 function attemptParts(s) {
@@ -674,6 +675,7 @@ function attemptParts(s) {
     head = cardHtml(E.findSlot(s, at.target).slot, { interactive: false, attempt: at });
   }
   const pool = at.dice.filter((d) => d.st === 'pool');
+  const sugg = suggestionsHtml(s);
   const kept = at.kept;
   const held = s.holds.flatMap((h) => h.dice.map((d) => ({ ...d, spell: h.spellId })));
   const locked = s.diceSet.filter((d) => (s.locks[d.inst] || []).length);
@@ -683,12 +685,13 @@ function attemptParts(s) {
     ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
   let controls;
   if (!at.rolled) {
-    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p><button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>`;
+    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p>${sugg}<button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>`;
   } else {
     const r = E.activeRules(s, ix());
     controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : 'game.selectHint'))}</p>
+      ${sugg}
       ${continueHtml(s, at, p, pool)}
-      <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t('game.reroll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>`;
+      <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t(selectedInsts('pool').length ? 'game.reroll' : 'game.rerollAll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>`;
   }
   return { head, dock: `<div class="dock">${tray}<div class="controls">${controls}</div></div>` };
 }
@@ -702,6 +705,35 @@ function keepOptions(s, at, p) {
   const focus = !r.noFocus && s.turn.focusCount < focusLimit;
   const helpers = r.noAssist ? [] : s.players.filter((h) => h.id !== p.id && !h.eliminated && h.location === p.location && !s.turn.assisters.includes(h.id));
   return { focus, helpers };
+}
+
+/**
+ * Vorschläge (ab 0.11.1): Gegenstände oder Fähigkeit, die jetzt helfen. Die Engine prüft jeden Vorschlag
+ * per Probelauf; ein Tipp führt ihn aus. Betroffene Würfel werden im Wurf markiert.
+ */
+function suggestionsHtml(s) {
+  ui.suggest = E.suggestUses(s, ui.pack);
+  ui.hintDice = new Set();
+  if (!ui.suggest.length) return '';
+  const p = activePl();
+  const btns = ui.suggest.map((g, i) => {
+    const a = g.action;
+    if (g.reason === 'reroll') for (const inst of a.dice) ui.hintDice.add(inst);
+    const def = g.source === 'item' ? ix().items[p.items.find((it) => it.uid === g.uid).id] : null;
+    const name = def ? def.name : ix().characters[p.characterId].ability.name;
+    const params = {};
+    if (g.reason === 'reroll') params.n = (a.dice || []).length;
+    if (g.reason === 'monster') {
+      const m = ui.state.board.filter(Boolean).flatMap((sl) => sl.monsters).find((x) => x.uid === a.monster);
+      params.monster = m ? ix().monsters[m.id].name : '';
+    }
+    if (g.reason === 'heal') params.res = term(g.res);
+    if (g.reason === 'solve') Object.assign(params, { from: '\u0001', to: '\u0002' });
+    const once = def && !def.perDay ? ` · ${t('game.suggest.once')}` : '';
+    const text = esc(t('game.suggest.' + g.reason, params) + once).replace('\u0001', faceHtml(g.from)).replace('\u0002', faceHtml(g.to));
+    return `<button class="suggest" data-act="suggest" data-i="${i}"><span class="bulb" aria-hidden="true">💡</span><span class="txt"><b>${esc(name)}</b><small>${text}</small></span></button>`;
+  });
+  return `<div class="suggestions" aria-label="${esc(t('game.suggest.title'))}">${btns.join('')}</div>`;
 }
 
 function continueHtml(s, at, p, pool) {
@@ -1243,7 +1275,7 @@ function act(action, then = null) {
     ui.map = false;
     if (next.turn.number !== prev.turn.number) ui.focus = null;
     if (['roll', 'reroll'].includes(action.type) || (action.type === 'useAbility' && action.dice) || (action.type === 'useItem' && action.dice)) {
-      const insts = action.type === 'roll' ? next.turn.attempt?.dice.filter((d) => d.st === 'pool').map((d) => d.inst) || [] : action.dice || [];
+      const insts = action.type === 'roll' || action.all ? next.turn.attempt?.dice.filter((d) => d.st === 'pool').map((d) => d.inst) || [] : action.dice || [];
       ui.rolled = new Set(insts);
     }
     if (!next.result && next.players.length > 1 && next.turn.number !== prev.turn.number) ui.handoff = true;
@@ -1745,10 +1777,16 @@ const handlers = {
   roll() {
     act({ type: 'roll' });
   },
+  suggest(d) {
+    const g = ui.suggest && ui.suggest[+d.i];
+    if (!g) return;
+    ui.sel.clear();
+    act(g.action);
+  },
   reroll() {
+    // Nichts ausgewählt: alle Würfel des Wurfs neu werfen (§6.4).
     const dice = selectedInsts('pool');
-    if (!dice.length) return (ui.message = t('game.diceFor')), render();
-    act({ type: 'reroll', dice });
+    act(dice.length ? { type: 'reroll', dice } : { type: 'reroll', all: true });
   },
   die(d) {
     const s = ui.state;

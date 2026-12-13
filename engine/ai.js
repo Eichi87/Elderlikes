@@ -2,7 +2,7 @@
 // Sie spielt regelkonform, aber nicht optimal. Keine DOM-Abhängigkeit.
 
 import { SYM, minimalSubset, countValue, matchesSym, countNeeded, diceConds, costConds } from './dice.js';
-import { indexPack, activePlayer, openTasks, remainingTasks, trophyTotal, tasksOf, activeRules, pendingChoice, SHOP_PRICES } from './game.js';
+import { indexPack, activePlayer, openTasks, remainingTasks, trophyTotal, tasksOf, activeRules, pendingChoice, SHOP_PRICES, canApply, apply as applyFn } from './game.js';
 
 const EXPECTED_COUNT_PER_DIE = 1.2; // grob: Erwartungswert Zählsymbol pro Grundwürfel
 
@@ -193,3 +193,107 @@ export function chooseAction(s, pack) {
   return null;
 }
 
+
+// ---------------------------------------------------------------- Vorschläge (ab 0.11.1)
+
+/** Welche offene Aufgabe ist mit den Würfeln des Wurfs (plus behaltene und gesicherte) lösbar? */
+function solvableTask(s, pack, p) {
+  const at = s.turn.attempt;
+  const faces = [
+    ...at.dice.filter((d) => d.st === 'pool' && d.face).map((d) => d.face),
+    ...at.kept.map((k) => k.face),
+    ...s.holds.flatMap((h) => h.dice.map((d) => d.face)),
+  ];
+  for (const t of openTasks(s, pack)) {
+    const costs = costConds(t.conds);
+    if (costs.some((c) => (c.cost === 'res_health' && p.health - c.n <= 0) || (c.cost === 'res_sanity' && p.sanity - c.n <= 0))) continue;
+    if (minimalSubset(t.conds, faces)) return t;
+  }
+  return null;
+}
+
+/**
+ * Schlägt dem aktiven Spieler vor, welche Gegenstände oder welche Fähigkeit jetzt helfen (nur Vorschläge,
+ * nichts wird automatisch ausgeführt). Jeder Vorschlag ist eine fertige, gültige Aktion:
+ * { action, source: 'item'|'ability', uid?, reason, task?, die? }. Gründe:
+ * - moreDice: vor dem Wurf einen Zusatzwürfel holen (Einweg-Gegenstände nur, wenn die Aufgabe schwer ist),
+ * - solve: Seite ändern macht eine Aufgabe sofort lösbar,
+ * - reroll: kostenloser Neuwurf der Würfel, die gerade nichts nützen (nur, wenn keine Aufgabe lösbar ist),
+ * - monster: Monster am Ort sofort besiegen,
+ * - heal: Gesundheit/Verstand ist auf 1 gefallen.
+ * Vorschläge werden per Probelauf (canApply) geprüft.
+ */
+export function suggestUses(s, pack) {
+  const at = s.turn && s.turn.attempt;
+  if (!at || s.result || pendingChoice(s, pack)) return [];
+  const ix = indexPack(pack);
+  const p = activePlayer(s);
+  const out = [];
+  const add = (sug) => {
+    if (out.some((o) => o.source === sug.source && o.uid === sug.uid)) return;
+    if (canApply(s, pack, sug.action)) out.push(sug);
+  };
+  const items = p.items.map((it) => ({ it, def: ix.items[it.id] })).filter(({ it, def }) => def.use && !(def.perDay && p.perDay[it.uid]));
+  const ab = ix.characters[p.characterId].ability || {};
+  const abUsed = (ab.per === 'day' && p.perDay.ability) || (ab.per === 'roll' && at.perRoll.ability);
+  const remaining = remainingTasks(s, pack);
+
+  if (!at.rolled) {
+    const diff = remaining.reduce((sum, t) => sum + taskDifficulty(t.conds), 0);
+    const pool = at.dice.filter((d) => d.st === 'pool').length;
+    const hard = at.target === 'boss' || diff > pool * 0.8;
+    if (ab.type === 'extraDie' && !abUsed) add({ source: 'ability', action: { type: 'useAbility' }, reason: 'moreDice' });
+    for (const { it, def } of items)
+      if (def.use.type === 'addDie' && (def.perDay || hard)) add({ source: 'item', uid: it.uid, action: { type: 'useItem', uid: it.uid }, reason: 'moreDice' });
+  } else {
+    const pool = at.dice.filter((d) => d.st === 'pool' && d.face);
+    const canSolve = !!solvableTask(s, pack, p);
+    if (!canSolve) {
+      // Seite ändern: probieren, ob danach eine Aufgabe lösbar ist.
+      const changers = [];
+      if (ab.type === 'changeFace' && !abUsed) changers.push({ source: 'ability', make: (die) => ({ type: 'useAbility', die }) });
+      for (const { it, def } of items) if (def.use.type === 'changeFace') changers.push({ source: 'item', uid: it.uid, make: (die) => ({ type: 'useItem', uid: it.uid, die }) });
+      for (const c of changers) {
+        for (const d of pool) {
+          const action = c.make(d.inst);
+          if (!canApply(s, pack, action)) continue;
+          const next = applyQuiet(s, pack, action);
+          const t = next && next.turn.attempt && solvableTask(next, pack, activePlayer(next));
+          if (t) {
+            add({ source: c.source, uid: c.uid, action, reason: 'solve', task: t.key, die: d.inst, from: d.face, to: next.turn.attempt.dice.find((x) => x.inst === d.inst).face });
+            break;
+          }
+        }
+      }
+      // Kostenloser Neuwurf der Würfel, die zu keiner Aufgabe passen.
+      const useless = pool.map((d) => ({ d, u: dieUsefulness(d.face, remaining) })).filter((x) => x.u === 0).map((x) => x.d.inst);
+      if (useless.length) {
+        if ((ab.type === 'freeReroll' || ab.type === 'rerollDice') && !abUsed)
+          add({ source: 'ability', action: { type: 'useAbility', dice: useless.slice(0, ab.n || 1) }, reason: 'reroll' });
+        for (const { it, def } of items)
+          if (def.use.type === 'freeReroll' && !(def.cost || []).length) add({ source: 'item', uid: it.uid, action: { type: 'useItem', uid: it.uid, dice: useless }, reason: 'reroll' });
+      }
+    }
+  }
+  // Monster am Ort sofort besiegen (vor und nach dem Wurf), wenn es eine offene Aufgabe stellt.
+  const monTask = at.target !== 'boss' && remaining.find((t) => t.monster);
+  if (monTask)
+    for (const { it, def } of items)
+      if (def.use.type === 'defeatMonster') add({ source: 'item', uid: it.uid, action: { type: 'useItem', uid: it.uid, monster: monTask.monster }, reason: 'monster' });
+  // Heilen, wenn Gesundheit oder Verstand auf 1 steht.
+  for (const { it, def } of items) {
+    if (def.use.type !== 'heal' && def.use.type !== 'healFull') continue;
+    const res = def.use.res;
+    const low = ['res_health', 'res_sanity'].find((r) => (res === r || res === 'both') && (r === 'res_health' ? p.health <= 1 && p.maxHealth > 1 : p.sanity <= 1 && p.maxSanity > 1));
+    if (low) add({ source: 'item', uid: it.uid, action: { type: 'useItem', uid: it.uid, target: p.id }, reason: 'heal', res: low });
+  }
+  return out;
+}
+
+function applyQuiet(s, pack, action) {
+  try {
+    return applyFn(s, pack, action);
+  } catch {
+    return null;
+  }
+}
