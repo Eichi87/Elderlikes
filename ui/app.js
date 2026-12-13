@@ -275,7 +275,7 @@ function optionsHtml(s) {
   const expert = (ui.pack.events || []).some((e) => e.expert);
   // Module (§23) nur, wenn das Paket Karten dafür hat.
   const mods = ui.pack.modules || {};
-  const modRows = [['phobias', 'phobias'], ['epitaphs', 'epitaphs'], ['epicBattle', 'battles']].map(([k, f]) => ((mods[f] || []).length ? row(k) : '')).join('');
+  const modRows = [['phobias', 'phobias'], ['epitaphs', 'epitaphs'], ['epicBattle', 'battles']].map(([k, f]) => ((mods[f] || []).length ? row(k) : '')).join('') + (mods.exhibit ? row('exhibit') : '');
   return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</fieldset>`;
 }
 
@@ -593,8 +593,9 @@ function hiddenCardHtml(slot, { interactive = true, focus = false } = {}) {
   const expanded = focus || ui.expanded === slot.uid;
   return `<article class="card hidden-card ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     <header><h3>${esc(back.name || t('card.hidden'))}</h3>${back.difficulty ? `<span class="badge diff ${back.difficulty}">${esc(t('diff.' + back.difficulty))}</span>` : ''}</header>
-    <p class="hint">${esc(t('card.hiddenHint'))}</p>
+    <p class="hint">${esc(t(ix().adventures[slot.id].chamber && !slot.unlocked ? 'chamber.hint' : 'card.hiddenHint'))}</p>
     <dl class="fx">
+      ${ix().adventures[slot.id].chamber ? `<dt>🗝 ${esc(t('chamber.unlock'))}</dt><dd class="conds">${condsHtml(ix().adventures[slot.id].chamber.conds)}</dd>` : ''}
       ${back.onReveal && back.onReveal.length ? `<dt class="bad">${esc(t('card.onReveal'))}</dt><dd class="chips">${effectChips(back.onReveal)}</dd>` : ''}
       ${back.midnight && back.midnight.length ? `<dt>${iconHtml('clock')}${esc(term('midnight'))}</dt><dd class="chips">${effectChips(back.midnight)}</dd>` : ''}
     </dl>
@@ -737,7 +738,7 @@ function baseCardHtml(s, uid = 'base') {
     ${hereHtml(s, 'base')}</article>`;
   }
   const list = [...(v.base ? [term('base_heal'), term('base_search'), term('base_shop')] : []), ...v.actions.map(entranceActionText)];
-  return `<article class="card base focus ${v.closed ? 'closed' : ''}"><header><h3>${esc(v.name)}</h3>${v.closed ? `<span class="badge">${esc(t('ent.closed'))}</span>` : ''}</header>
+  return `<article class="card base focus ${v.closed ? 'closed' : ''}"><header><h3>${esc(v.name || term('base'))}</h3>${v.closed ? `<span class="badge">${esc(t('ent.closed'))}</span>` : ''}</header>
     <p class="flavor">${esc(v.flavor)}</p>
     ${list.length ? `<ul class="base-list">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="hint">${esc(t(v.closed ? 'ent.closedHint' : 'ent.none'))}</p>`}
     ${v.mandatory && !v.closed ? `<small>${esc(t('ent.mandatory'))}</small>` : ''}
@@ -746,6 +747,7 @@ function baseCardHtml(s, uid = 'base') {
 
 /** Eine Aktion eines Eingangs als Text: Kosten → Wirkung. */
 function entranceActionText(a) {
+  if (a.exhibit && ix().exhibit) a = { ...a, label: `${ix().exhibit.name} · ${a.label || ''}` };
   const cost = [];
   if (a.cost && a.cost.trophies) cost.push(`${a.cost.trophies} ${term('trophies')}`);
   if (a.cost && a.cost.clues) cost.push(`${a.cost.clues} ${term('res_clue')}`);
@@ -844,10 +846,34 @@ function locbarHtml(s) {
 function moveTrayHtml(s) {
   const uid = focusUid(s);
   const p = activePl();
-  const blocked = !E.isEntranceLoc(uid) && E.findSlot(s, uid)?.slot?.gate;
+  const slot = !E.isEntranceLoc(uid) && E.findSlot(s, uid)?.slot;
+  const blocked = slot && slot.gate;
+  // Verborgene Kammer (§30.3): erst aufschließen.
+  if (slot && slot.hidden && ix().adventures[slot.id].chamber && !slot.unlocked) {
+    const tried = s.turn.unlockTried;
+    return `<div class="move-row"><button class="nav" data-act="focusStep" data-dir="-1" aria-label="${esc(t('game.prevLoc'))}">‹</button>
+    <button class="primary big" data-act="unlock" data-uid="${uid}" ${tried ? 'disabled' : ''}>${esc(t(tried ? 'chamber.tried' : 'chamber.unlockBtn'))}<small>${esc(locName(s, uid))}</small></button>
+    <button class="nav" data-act="focusStep" data-dir="1" aria-label="${esc(t('game.nextLoc'))}">›</button></div>`;
+  }
   return `<div class="move-row"><button class="nav" data-act="focusStep" data-dir="-1" aria-label="${esc(t('game.prevLoc'))}">‹</button>
     <button class="primary big" data-act="moveTo" data-uid="${uid}" ${blocked ? 'disabled' : ''}>${blocked ? esc(t('gate.open')) : p.location === uid ? t('game.stayHere') : t('game.goHere')}<small>${esc(locName(s, uid))}</small></button>
     <button class="nav" data-act="focusStep" data-dir="1" aria-label="${esc(t('game.nextLoc'))}">›</button></div>`;
+}
+
+/** Expedition (§30.1): Felder mit Marke nutzen (Marke abgeben oder einmal pro Tag). */
+function expeditionHtml(s) {
+  if (!s.expedition || s.boss.awake) return '';
+  const spaces = Object.values(ix().expeditions);
+  return `<section class="mean-box expedition"><h3>⛺ ${esc(term('expedition'))} <small>${esc(t('expedition.supply', { n: s.expedition.supply }))}</small></h3><small>${esc(t('expedition.hint'))}</small>
+    <div class="row-wrap">${spaces
+      .filter((sp) => s.expedition.spaces.includes(sp.id))
+      .map((sp) => {
+        const used = sp.keep && (s.expedition.used || []).includes(sp.id);
+        const tag = sp.keep ? t('expedition.keep') : t('expedition.discard');
+        return `<button class="small ${used ? 'ghost' : 'primary'}" data-act="useExpedition" data-space="${sp.id}" ${used ? 'disabled' : ''} title="${esc(tag)}">● ${esc(sp.name)}: ${esc(effectsText(sp.effects))}</button>`;
+      })
+      .join('')}</div>
+    <small class="exp-empty">○ ${esc(spaces.filter((sp) => !s.expedition.spaces.includes(sp.id)).map((sp) => sp.name).join(' · '))}</small></section>`;
 }
 
 /** Aufträge der aktiven Figur (§29.4): zu Beginn der Bewegungsphase gegen Trophäen erfüllen. */
@@ -880,7 +906,7 @@ function entranceHtml(s, v) {
     .map((a, i) => `<button data-act="entranceAct" data-i="${i}" ${E.canApply(s, ui.pack, { type: 'base', action: 'entrance', index: i }) ? '' : 'disabled'}>${esc(entranceActionText(a))}</button>`)
     .join('');
   const canRest = E.canApply(s, ui.pack, { type: 'base', action: 'rest' });
-  return `<h2>${esc(v.name)}</h2><p class="flavor">${esc(v.flavor)}</p>
+  return `<h2>${esc(v.name || term('base'))}</h2><p class="flavor">${esc(v.flavor)}</p>
   ${v.closed ? `<p class="hint">${esc(t('ent.closedHint'))}</p>` : ''}
   ${acts ? `<section class="base-actions"><h3>${esc(t('ent.actions'))}</h3><div class="grid1">${acts}</div>${v.mandatory ? `<small>${esc(t('ent.mandatory'))}</small>` : ''}</section>` : ''}
   ${v.base ? '' : `<button class="ghost" data-act="rest" ${canRest ? '' : 'disabled'}>${t('game.nothingToDo')}</button>`}`;
@@ -1112,12 +1138,15 @@ function logText(e) {
     portal: e.portal ? ix().adventures[e.portal]?.name : '',
     storm: e.storm ? ix().storms[e.storm]?.name : '',
     fragment: e.fragment ? ix().fragments[e.fragment]?.name : '',
+    space: e.space ? ix().expeditions[e.space]?.name : '',
+    exhibit: ix().exhibit ? ix().exhibit.name : '',
     fragment_t: term('fragment'),
     storm_t: term('storm'),
     supply_t: term('supply'),
   };
   let key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
   if (e.key === 'clockTick') key = e.pos === 0 ? 'clockTickMidnight' : e.toMidnight === 1 ? 'clockTickLast' : 'clockTick';
+  if (e.key === 'unlockRoll') key = e.ok ? 'unlockOk' : 'unlockFail';
   if (e.key === 'bought') params.item = { key: term('res_key'), clue: term('res_clue') }[e.item] || term(e.item);
   return t(`log.${key}`, params);
 }
@@ -1127,9 +1156,9 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad', poolThreshold: 'bad', monsterRespawns: 'bad', fragmentLost: 'bad', amuletActive: 'bad',
+  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad', poolThreshold: 'bad', monsterRespawns: 'bad', fragmentLost: 'bad', amuletActive: 'bad', specialsExhausted: 'bad', expeditionRemoved: 'bad',
   adventureWon: 'good', adventurePlaced: 'good', stageChanged: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
-  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', stormsRemoved: 'good', stormCalm: 'good', contractTaken: 'good', contractDone: 'good', fragmentGained: 'good', supplyGained: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
+  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', stormsRemoved: 'good', stormCalm: 'good', contractTaken: 'good', contractDone: 'good', fragmentGained: 'good', expeditionPlaced: 'good', chamberOpened: 'good', supplyGained: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
 const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', storm: '🌨', stormDoom: '🌨', searched: '🔎', stole: '✋' };
@@ -1573,7 +1602,7 @@ function renderGame() {
   let stage = '';
   let tray = '';
   if (s.turn.phase === 'move') {
-    stage = contractsHtml(s) + stealHtml(s) + (ui.map ? mapHtml(s) : focusHtml(s));
+    stage = contractsHtml(s) + expeditionHtml(s) + stealHtml(s) + (ui.map ? mapHtml(s) : focusHtml(s));
     tray = moveTrayHtml(s);
   } else if (s.turn.attempt) {
     const parts = attemptParts(s);
@@ -2082,6 +2111,12 @@ const handlers = {
   },
   contract(d) {
     act({ type: 'contract', uid: Number(d.uid) });
+  },
+  unlock(d) {
+    act({ type: 'unlock', to: d.uid });
+  },
+  useExpedition(d) {
+    act({ type: 'expedition', space: d.space });
   },
   newsOk() {
     if (ui.queue[0] && ui.queue[0].kind === 'news') nextStep();

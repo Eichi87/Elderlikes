@@ -36,7 +36,8 @@
             "placeAdventure", "nextStage", "revealAdventure", "discardAdventure",
             "openGate", "closeGate", "joinGroup", "leaveGroup", "drawEncounter",
             "placeStorms", "removeStorms", "gainSupply", "loseSupply", "loseGame",
-            "gainFragment", "loseFragment", "activateAmulet", "flipTrack"
+            "gainFragment", "loseFragment", "activateAmulet", "flipTrack",
+            "placeSpecial", "gainExpedition", "loseExpedition"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },
@@ -50,6 +51,7 @@
         "entrance": { "$ref": "#/$defs/id" },
         "track": { "$ref": "#/$defs/id" },
         "pool": { "$ref": "#/$defs/id" },
+        "specialGroup": { "$ref": "#/$defs/id" },
         "adventure": { "$ref": "#/$defs/id" },
         "advDeck": { "$ref": "#/$defs/id" },
         "eventDeck": { "$ref": "#/$defs/id" },

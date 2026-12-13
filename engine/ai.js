@@ -53,9 +53,13 @@ function chooseMove(s, pack, p) {
     return { type: 'move', to: homeLoc(s, ix) };
   }
   const dice = availableStd(s);
+  // Verborgene Kammer (§30.3): einmal pro Zug versuchen aufzuschließen, gesperrte sonst überspringen.
+  const locked = (sl) => sl.hidden && ix.adventures[sl.id].chamber && !sl.unlocked;
+  const chamber = s.board.find((sl) => sl && locked(sl));
+  if (chamber && !s.turn.unlockTried && dice >= 4) return { type: 'unlock', to: chamber.uid };
   let best = null;
   let bestScore = -Infinity;
-  for (const slot of s.board.filter((sl) => sl && !sl.gate)) {
+  for (const slot of s.board.filter((sl) => sl && !sl.gate && !locked(sl))) {
     const card = ix.adventures[slot.id];
     const tasks = tasksOf(s, pack, slot);
     let diff = tasks.reduce((sum, t) => sum + taskDifficulty(t.conds), 0);

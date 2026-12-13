@@ -48,6 +48,14 @@
       "deck": { "$ref": "common.schema.json#/$defs/id" },
       "special": { "type": "boolean" },
       "encounter": { "type": "boolean" },
+      "specialGroup": { "$ref": "common.schema.json#/$defs/id" },
+      "noTrophy": { "type": "boolean" },
+      "chamber": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["conds"],
+        "properties": { "conds": { "$ref": "common.schema.json#/$defs/conds" }, "effects": { "$ref": "common.schema.json#/$defs/effects" } }
+      },
       "groupReward": {
         "type": "object",
         "additionalProperties": false,

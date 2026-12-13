@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.22.0] – 2026-12-13
+
+Neunte und letzte Stufe des Erweiterungsplans: Expedition, Spezialabenteuer-Gruppen, verborgene Kammern, Eingang mit Stapelwechsel und Ausstellung (docs/RULES.md §30). Damit sind die Regeln aller sechs Erweiterungen im Framework abgebildet.
+
+### Neu
+- **Expedition:** Marken auf Feldern eines Szenarioblatts; Felder geben Effekte gegen Abgabe der Marke oder einmal pro Tag.
+- **Spezialabenteuer-Gruppen:** `placeSpecial` bringt verdeckte Spezialabenteuer ins Spiel; sind alle schon da, erwacht der Erzfeind. `noTrophy` für Karten ohne Trophäe.
+- **Verborgene Kammern:** erst mit einem eigenen Wurf aufschließen, dann betreten; Kammerbonus für die aufschließende Figur.
+- **Eingang mit Stapelwechsel:** Jede Eingangsseite kann ihren eigenen Abenteuerstapel haben.
+- **Ausstellung:** optionales Modul mit zusätzlichen Basis-Aktionen in jedem Spiel; `allBossMonsters` im Format.
+- Formate brauchen für Splitter jetzt `fragments: true`.
+- Anzeige: Expeditionsfeld in der Bewegungsphase, Knopf „Kammer aufschließen“, Kammeraufgabe auf der Rückseite.
+- Testpaket 1.12.0 mit dem Format „Die Gruft des Schattenkönigs“ (Oase/Totental, 6 Gruft-Abenteuer mit 2 Kammern, 3 Schattenkönig-Abenteuer, 6 Expeditionsfelder) und dem Modul „Die Ausstellung“.
+
+### Geändert
+- Offline-Cache `elderlikes-0.22.0`.
+
 ## [0.21.0] – 2026-12-13
 
 Achte Stufe des Erweiterungsplans: Omenleiste, eigene Monstervorräte mit Lösegeld, Splitter und Amulett, Aufträge (docs/RULES.md §29).

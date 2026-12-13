@@ -90,6 +90,8 @@ export function effectText(e) {
     group: e.group ? modName('groups', e.group) : '',
     storm_t: term('storm'),
     fragment_t: term('fragment'),
+    expedition_t: term('expedition'),
+    space: e.space ? modName('expeditions', e.space) : '',
     monster: e.monster ? ((pack && pack.monsters.find((x) => x.id === e.monster)) || {}).name || e.monster : '',
     supply_t: term('supply'),
     adventure: e.adventure ? ((pack && pack.adventures.find((x) => x.id === e.adventure)) || {}).name || e.adventure : '',
@@ -131,11 +133,11 @@ export function itemUseText(def) {
 // Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
 const FALLBACK = {
   res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
-  choose: '⇄', any: '☝', stage: '⛰', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', gate: '⛩', group: '⚑', encounter: '❖', storm: '🌨', supply: '🥫', lost: '☠', fragment: '◈', amulet: '🔒', skill: '★', relic: '⚱',
+  choose: '⇄', any: '☝', stage: '⛰', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', gate: '⛩', group: '⚑', encounter: '❖', storm: '🌨', supply: '🥫', lost: '☠', fragment: '◈', amulet: '🔒', expedition: '⛺', special: '☥', skill: '★', relic: '⚱',
   item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
   portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
 };
-const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless', 'placeAdventure', 'nextStage', 'revealAdventure', 'closeGate', 'joinGroup', 'drawEncounter', 'removeStorms', 'gainSupply', 'gainFragment']);
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless', 'placeAdventure', 'nextStage', 'revealAdventure', 'closeGate', 'joinGroup', 'drawEncounter', 'removeStorms', 'gainSupply', 'gainFragment', 'gainExpedition', 'placeExpedition']);
 
 /** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
 function fxIcon(key) {
@@ -188,6 +190,10 @@ export function effectChip(e, { short = false } = {}) {
     case 'removeStorms': ico = fxIcon('storm'); num = `−${n}`; label = term('storm'); break;
     case 'gainSupply': ico = fxIcon('supply'); num = `+${n}`; label = term('supply'); break;
     case 'loseSupply': ico = fxIcon('supply'); num = `−${n}`; label = term('supply'); break;
+    case 'gainExpedition': ico = fxIcon('expedition'); num = `+${n}`; label = term('expedition'); break;
+    case 'loseExpedition': ico = fxIcon('expedition'); num = `−${n}`; label = term('expedition'); break;
+    case 'placeExpedition': case 'removeExpedition': ico = fxIcon('expedition'); label = effectText(e); break;
+    case 'placeSpecial': ico = fxIcon('special'); label = effectText(e); break;
     case 'gainFragment': ico = fxIcon('fragment'); num = `+${n}`; label = term('fragment'); break;
     case 'loseFragment': ico = fxIcon('fragment'); num = `−${n}`; label = term('fragment'); break;
     case 'activateAmulet': ico = fxIcon('amulet'); label = effectText(e); break;
