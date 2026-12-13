@@ -1,6 +1,6 @@
 # Elderlikes – Spielregeln (abstrakt)
 
-Status: freigegeben am 2026-12-06 (Regelstand 1.0). Ergänzt mit App-Version 0.4.0: Spieloptionen (Abschnitt 18).
+Status: freigegeben am 2026-12-06 (Regelstand 1.0). Ergänzt mit App-Version 0.4.0: Spieloptionen (Abschnitt 18). Mit dem Regelheft abgeglichen am 2026-12-13 (App 0.12.1, Abschnitt 21).
 
 Diese Datei beschreibt die Spielmechanik der Engine setting-neutral. Alle Namen in `code`-Schreibweise sind abstrakte IDs. Wie sie im Spiel heißen, legt das jeweilige Paket in `terms.json` fest. Die Mechanik ist inspiriert vom Spielprinzip kooperativer Würfelspiele. Texte, Karten und Grafiken stammen ausschließlich aus diesem Projekt.
 
@@ -184,19 +184,23 @@ Belohnungen und Strafen sind Listen von Effekten. Effekttypen der Engine:
 | `openPortal` | Portal-Abenteuer ziehen und zusätzlich auslegen. Es gibt keine Obergrenze. |
 | `spawnMonster` | Monster erscheint (siehe 11) |
 | `addDoom` | Verhängnis hinzufügen (siehe 12) |
+| `removeDoom` | Verhängnis entfernen |
 | `addDie` | Zusatzwürfel erhalten |
-| `lockDie` | Würfel sperren |
 | `failAdventure` | Abenteuer scheitert sofort |
 | `discardDice` | Würfel bestimmter Symbole ablegen |
 | `advanceClock` | Uhr vorstellen |
+| `loseMax` | Maximum von `res_health` oder `res_sanity` senken |
+| `healFull` | Ressource(n) voll auffüllen |
+| `loseItem` | zufälligen Gegenstand verlieren |
 
-Weitere Effekttypen werden im Schritt „Datenmodell“ festgelegt.
+Würfel sperren ist kein Effekt, sondern ein Feld `lock` an Abenteuer, Ereignis oder Monster (siehe 7).
 
 Eine Belohnung, die ein Monster erscheinen lässt, darf es auch auf das gerade neu ausgelegte Abenteuer setzen.
 
 ## 7. Gesperrte Würfel
 
 - Ein Sperrsymbol an Abenteuer, Ereignis oder Monster bindet sofort einen Würfel des genannten Typs. Das gilt auch dann, wenn der Würfel gerade gesichert ist.
+- Welcher Würfel es trifft, wählt im Original der Spieler. Die App nimmt den günstigsten: einen im Versuch verbrauchten, dann einen unbenutzten, dann einen aus dem Wurf, zuletzt einen fokussierten oder per Zauber gesicherten (Projektentscheidung, ab 0.12.1).
 - Gesperrte Würfel sind nicht verfügbar.
 - Die Sperre endet, wenn ihre Quelle abgehandelt ist:
   - Abenteuer: wenn es erledigt ist
@@ -256,7 +260,7 @@ Fällt `res_health` oder `res_sanity` auf 0:
 2. Die Habe der Figur geht zurück in die Stapel bzw. den Pool: Gegenstände, Verbündete, Abenteuer-Trophäen, Monster-Trophäen und Hinweise.
 3. Der Spieler wählt eine neue Figur aus den unbenutzten. Sie startet mit vollen Werten und Startausrüstung und spielt ab der nächsten Runde. In der App nur mit der Option „Ersatzfigur selbst wählen“ (Standard an), sonst zufällig (siehe 18).
 4. Gibt es keine unbenutzte Figur mehr, scheidet der Spieler aus.
-5. Geschieht der Verlust im eigenen Zug, geht der Spieler direkt in die Uhrphase.
+5. Geschieht der Verlust im eigenen Zug, geht der Spieler direkt in die Uhrphase. Monster, die die Figur in diesem Zug besiegt hat, gehen zurück in den Pool.
 6. Löst der Verlust das Erwachen aus, scheidet der Spieler aus, ohne Ersatz.
 
 ## 11. Monster
@@ -374,3 +378,21 @@ Vor Spielbeginn wählbar, Standard: aus. Nur möglich, wenn jede Würfelart des 
 - Das gilt für alle Würfe: Versuche, Weiterwürfeln, Neuwürfeln durch Fähigkeiten oder Gegenstände und das Suchen in der Basis.
 - Für einzelne Würfe kann man stattdessen die App würfeln lassen.
 - Technisch: Die Aktion trägt die Augen (`faces`). Ohne Augen würfelt die Engine wie gewohnt per Zufall, so bleibt die KI unverändert.
+
+## 21. Abgleich mit dem Regelheft (2026-12-13, App 0.12.1)
+
+Die Engine wurde Abschnitt für Abschnitt mit dem Regelheft der Grundlage (deutsche Neuauflage) verglichen.
+
+**Behoben in 0.12.1:**
+
+- Erwachen während der Mitternachtsabwicklung: Der Erzfeind greift sofort an (§13).
+- Wahl des gesperrten Würfels (§7).
+- Monster einer im eigenen Zug verlorenen Figur gehen nicht an die Ersatzfigur (§10).
+- `ignoresLock` umgesetzt (§7).
+
+**Bewusste Abweichungen und Automatiken (unverändert):**
+
+- Entscheidungen innerhalb von Effekten trifft die App selbst: Verlust von `res_health` oder `res_sanity` nach Wahl (es trifft die Ressource mit mehr Rest), welche Trophäen beim Bezahlen abgegeben werden (möglichst wenig Überzahlung), welcher Würfel nach einem Fehlwurf abgelegt wird (§6.3).
+- 1 bis 4 Figuren statt 1 bis 8 (§16), leere Stapel (§17), Spieloptionen und Ellenbogen-Modus (§18), Schritt zurück (§19), echte Würfel (§20), Sonderfelder der Verhängnisleiste (§12).
+- Die Hilfe-Strafe trifft die Helferin, wenn das Abenteuer scheitert, nicht schon beim Scheitern einer einzelnen Aufgabe.
+- Fähigkeiten, die im Original auch im Zug anderer Spieler wirken, nutzt die App nur im eigenen Zug.

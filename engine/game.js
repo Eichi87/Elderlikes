@@ -172,10 +172,25 @@ function pullDie(s, inst) {
   }
 }
 
+// Welchen Würfel der Spieler für eine Sperre hergibt (Regelheft: er legt „einen Würfel der Farbe“ darauf,
+// notfalls auch einen gesicherten). Automatisch der für ihn günstigste: zuerst einer, der im laufenden
+// Versuch ohnehin verbraucht ist, dann ein unbenutzter, dann einer im Wurf, zuletzt fokussierte und
+// per Zauber gesicherte Würfel (ab 0.12.1; vorher wurde stur der erste freie genommen).
+function lockCost(s, inst) {
+  if (isHeld(s, inst)) return 4;
+  const at = s.turn && s.turn.attempt;
+  const d = at && at.dice.find((x) => x.inst === inst);
+  if (!d) return 1;
+  if (d.st === 'used' || d.st === 'gone') return 0;
+  if (d.st === 'kept') return 3;
+  return 2;
+}
+
 function lockDie(s, dieId, src) {
   const insts = s.diceSet.filter((d) => d.die === dieId && !s.removedDice.includes(d.inst));
   if (!insts.length) return;
-  const target = insts.find((d) => !(s.locks[d.inst] && s.locks[d.inst].length)) || insts[0];
+  const free = insts.filter((d) => !(s.locks[d.inst] && s.locks[d.inst].length));
+  const target = free.sort((a, b) => lockCost(s, a.inst) - lockCost(s, b.inst))[0] || insts[0];
   (s.locks[target.inst] ||= []).push(src);
   pullDie(s, target.inst);
   log(s, 'dieLocked', { die: dieId });
@@ -661,13 +676,15 @@ function advanceClock(s, n = 1) {
   }
 }
 
-function addBonusDie(s, dieId) {
+function addBonusDie(s, dieId, ignoresLock = false) {
   const at = s.turn.attempt;
   if (!at) fail('noAttempt');
+  // ignoresLock (§7): Nur eine Fähigkeit, die es ausdrücklich erlaubt, nutzt auch einen gesperrten Würfel.
+  const usable = (inst) => (ignoresLock ? !s.removedDice.includes(inst) && !isHeld(s, inst) : isDieAvailable(s, inst));
   const inst = s.diceSet.find(
     (d) =>
       d.die === dieId &&
-      isDieAvailable(s, d.inst) &&
+      usable(d.inst) &&
       !s.turn.usedBonus.includes(d.inst) &&
       !at.dice.some((x) => x.inst === d.inst && x.st !== 'used'),
   );
@@ -827,6 +844,18 @@ function devour(s, ix, p) {
   p.trophies = [];
   p.clues = 0;
   const isActive = s.turn && activePlayer(s).id === p.id;
+  // In diesem Zug besiegte Monster hätte die Figur erst am Ende der Aktionsphase bekommen. Als Trophäen einer
+  // verlorenen Figur gehen sie zurück in den Pool, statt der Ersatzfigur zuzufallen (ab 0.12.1).
+  if (isActive && s.turn.defeated.length) {
+    for (const slot of s.board.filter(Boolean)) {
+      for (const m of slot.monsters.filter((x) => s.turn.defeated.includes(x.uid))) {
+        slot.monsters = slot.monsters.filter((x) => x !== m);
+        releaseLocks(s, m.uid);
+        s.monsterPool.push(m.id);
+      }
+    }
+    s.turn.defeated = [];
+  }
   if (s.boss.awake) {
     p.eliminated = true;
     s.doom = Math.min(s.boss.doomMax, s.doom + 1);
@@ -1014,6 +1043,13 @@ function midnight(s, ix) {
         s.event = null;
       }
       drawEvent(s, ix);
+      settle(s, ix);
+    }
+    // Erwacht der Erzfeind mitten in der Mitternachtsabwicklung (Mitternachtseffekt oder neues Ereignis),
+    // greift er sofort an (§13, Regelheft „Schlacht gegen den Großen Alten“, ab 0.12.1).
+    if (s.boss.awake && !s.result) {
+      log(s, 'bossAttack', { boss: s.boss.id });
+      applyEffects(s, ix, ix.bosses[s.boss.id].attack, { pid });
     }
   }
   for (const p of s.players) p.perDay = {};
@@ -1520,7 +1556,7 @@ const HANDLERS = {
       }
       case 'extraDie':
         requireAttempt(s);
-        addBonusDie(s, ab.die);
+        addBonusDie(s, ab.die, !!ab.ignoresLock);
         break;
       default:
         fail('passiveAbility');

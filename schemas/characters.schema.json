@@ -44,7 +44,8 @@
           "value": { "type": "integer", "minimum": 1, "maximum": 4 },
           "res": { "$ref": "common.schema.json#/$defs/playerRes" },
           "amount": { "type": "integer", "minimum": 1, "maximum": 3 },
-          "die": { "$ref": "common.schema.json#/$defs/dieId" }
+          "die": { "$ref": "common.schema.json#/$defs/dieId" },
+          "ignoresLock": { "type": "boolean" }
         }
       }
     }
