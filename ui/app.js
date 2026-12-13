@@ -1095,7 +1095,7 @@ function choiceHtml(s, c) {
         return `<button class="choice ${dies ? 'warn' : ''}" data-act="chooseLoss" data-res="${res}">
           <b>${esc(term(res))}</b><small>${esc(t(c.max ? 'choice.lossMaxAfter' : 'choice.lossAfter', { v: now.v, m: now.m }))}</small>
           ${dies ? `<small>${esc(t('choice.lossDies'))}</small>` : ''}
-          ${res === c.res ? `<span class="badge">${esc(t('game.suggested'))}</span>` : ''}</button>`;
+          ${res === c.res ? `<span class="badge">${esc(t('choice.lossSuggested'))}</span>` : ''}</button>`;
       })
       .join('');
     return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(t(c.max ? 'choice.lossMaxTitle' : 'choice.lossTitle', { name, n: c.amount }))}</h2>

@@ -295,6 +295,7 @@
   "choice.lossHint": "Du entscheidest, welcher der beiden Werte sinkt. Vorschlag: der höhere.",
   "choice.lossAfter": "danach {v} von {m}",
   "choice.lossMaxAfter": "danach {v} von höchstens {m}",
+  "choice.lossSuggested": "Vorschlag",
   "choice.lossDies": "Die Figur geht dabei verloren.",
   "slot.extra": "zusätzliche Aufgabe",
   "slot.replace": "ersetzt Aufgabe {n}",
