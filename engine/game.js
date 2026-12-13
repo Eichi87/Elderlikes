@@ -84,6 +84,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   phobias: false, // Modul Phobien (§23.1, ab 0.15.0): Verstand 0 vor dem Erwachen → Phobie statt Verlust der Figur
   epitaphs: false, // Modul Grabinschriften (§23.2): Geht eine Figur verloren, wird eine gezogen und abgehandelt
   epicBattle: false, // Modul Epischer Endkampf (§23.3): Kampfkarten bestimmen Angriffsreihenfolge und Zusatzeffekte
+  placeStorms: false, // Sturmmarken selbst verteilen (§28.1, ab 0.23.0), sonst auf das Abenteuer mit den wenigsten
   exhibit: false, // Modul Ausstellung (§30.5, ab 0.22.0): zusätzliche Aktionen an der Basis bzw. am ersten Eingang
   format: null, // Spielformat aus modules.json (§24, ab 0.16.0): Eingänge, Leisten, Aufbau
 });
@@ -561,23 +562,35 @@ function loseExpedition(s, ix, pid) {
 }
 
 /**
- * Verborgene Kammer aufschließen (§30.3): ein einzelner Wurf mit bis zu 6 Standardwürfeln gegen die Aufgabe der
- * Rückseite. Hinweise werden automatisch für Neuwürfe der unbrauchbaren Würfel eingesetzt.
+ * Verborgene Kammer aufschließen (§30.3): ein eigener, einzelner Wurf mit bis zu 6 Standardwürfeln gegen die
+ * Aufgabe der Rückseite. Wie bei Abenteuern dürfen Hinweise (Neuwurf), Gegenstände und Fähigkeiten den Wurf
+ * verändern oder Würfel hinzufügen; es gibt aber kein Ablegen und Weiterwürfeln, keine Segen-/Fluchwürfel,
+ * Fokus oder Helfen. Hinzugefügte Würfel sind danach für diesen Zug verbraucht, egal wie der Wurf ausgeht.
  */
-function unlockRoll(s, ix, p, conds) {
-  const std = s.diceSet.filter((d) => d.role === 'standard' && !s.removedDice.includes(d.inst)).slice(0, 6);
-  let faces = std.map((d) => rollFace(s, ix, d.die));
-  const useful = (f) => countNeeded(conds) > 0 && countValue(f) > 0 || diceConds(conds).some((c) => c.sym !== SYM.COUNT && (c.any || [c.sym]).some((x) => matchesSym(f, x)));
-  let ok = satisfies(conds, faces);
-  while (!ok && p.clues > 0) {
-    const idx = faces.map((f, i) => (useful(f) ? -1 : i)).filter((i) => i >= 0);
-    if (!idx.length) break;
-    p.clues--;
-    for (const i of idx) faces[i] = rollFace(s, ix, std[i].die);
-    ok = satisfies(conds, faces);
-  }
+function startUnlock(s, ix, uid) {
+  const dice = s.diceSet
+    .filter((d) => d.role === 'standard' && isDieAvailable(s, d.inst))
+    .slice(0, 6)
+    .map((d) => ({ inst: d.inst, die: d.die, face: null, st: 'pool' }));
+  s.turn.attempt = { target: uid, unlock: true, dice, kept: [], solved: [], rolled: false, roll: 0, perRoll: {}, assistedRoll: false, assisters: [], forceFail: false, done: null };
+  s.turn.phase = 'action';
+  log(s, 'unlockStart', { pid: activePlayer(s).id });
+}
+
+/** Kammerwurf beenden: Zusatzwürfel verbraucht, zurück in die Bewegungsphase; bei Erfolg hineinziehen. */
+function endUnlock(s, ix, ok, faces) {
+  const at = s.turn.attempt;
+  const p = activePlayer(s);
+  for (const d of at.dice) if (ix.dice[d.die].role === 'bonus' && !s.turn.usedBonus.includes(d.inst)) s.turn.usedBonus.push(d.inst);
   log(s, 'unlockRoll', { pid: p.id, faces, ok });
-  return ok;
+  s.turn.attempt = null;
+  s.turn.phase = 'move';
+  if (!ok) return;
+  const f = findSlot(s, at.target);
+  if (!f) return;
+  f.slot.unlocked = true;
+  f.slot.unlockedBy = p.id;
+  HANDLERS.move(s, ix, { type: 'move', to: at.target });
 }
 
 /** Ein normales Abenteuer ohne Monster, Figuren und Sperre ablegen und ersetzen (z. B. Eingangsaktion). */
@@ -673,29 +686,35 @@ const stormMax = (s, ix) => (formatOf(s, ix) && formatOf(s, ix).stormMax) || 4;
 /** Höchstzahl Sturmmarken je Abenteuer (für die Anzeige). */
 export const stormLimit = (s, ix) => stormMax(s, ix);
 
-/** Abenteuer, auf die Sturmmarken dürfen: normale ausliegende Abenteuer, keine Portal- oder Spezialabenteuer. */
-function stormSlots(s, ix) {
-  return s.board.slice(0, BOARD_SIZE).filter((sl) => sl && !sl.portal && !sl.special && (sl.storms || []).length < stormMax(s, ix));
+/** Erlaubte Abenteuer für eine Sturmmarke: nicht voll, in der eigenen Abenteuerphase nicht das eigene (außer alle anderen sind voll). */
+function stormCandidates(s, ix, own, current = null) {
+  let cand = s.board
+    .slice(0, BOARD_SIZE)
+    .filter((sl) => sl && !sl.portal && !sl.special && ((sl.storms || []).length < stormMax(s, ix) || sl.uid === current));
+  if (cand.some((sl) => sl.uid !== own)) cand = cand.filter((sl) => sl.uid !== own);
+  return cand;
 }
 
 /**
- * Sturmmarken verdeckt verteilen (§28.1). Die App legt jede Marke auf das Abenteuer mit den wenigsten Marken;
- * in der eigenen Abenteuerphase nicht auf das eigene, außer alle anderen sind voll. Ist der Vorrat leer, passiert nichts.
+ * Sturmmarken verdeckt verteilen (§28.1). Jede Marke kommt zunächst auf das Abenteuer mit den wenigsten Marken
+ * (Gleichstand: Zufall). Mit der Option `placeStorms` ist das nur ein Vorschlag: Die Spieler legen jede Marke
+ * selbst (offene Entscheidung `placeStorm`). Ist der Vorrat leer, passiert nichts.
  */
 function placeStorms(s, ix, n) {
   if (!s.stormPool) return;
-  const own = s.turn && s.turn.attempt && s.turn.attempt.target !== 'boss' ? s.turn.attempt.target : null;
+  const own = s.turn && s.turn.attempt && s.turn.attempt.target !== 'boss' && !s.turn.attempt.unlock ? s.turn.attempt.target : null;
   let placed = 0;
   for (let k = 0; k < n; k++) {
     if (!s.stormPool.length) break;
-    let cand = stormSlots(s, ix);
-    if (cand.some((sl) => sl.uid !== own)) cand = cand.filter((sl) => sl.uid !== own);
+    const cand = stormCandidates(s, ix, own);
     if (!cand.length) break;
     const min = Math.min(...cand.map((sl) => (sl.storms || []).length));
     const best = cand.filter((sl) => (sl.storms || []).length === min);
     const sl = best[randInt(s, best.length)];
-    (sl.storms = sl.storms || []).push(s.stormPool.shift());
+    const id = s.stormPool.shift();
+    (sl.storms = sl.storms || []).push(id);
     placed++;
+    if (opt(s, 'placeStorms') && cand.length > 1) pendingList(s).push({ type: 'placeStorm', id: 'st' + newUid(s), slot: sl.uid, storm: id, own });
   }
   log(s, 'stormsPlaced', { n: placed });
 }
@@ -843,6 +862,7 @@ export function openTasks(s, pack) {
   }
   const found = findSlot(s, at.target);
   if (!found) return [];
+  if (at.unlock) return [{ key: 'unlock', conds: indexPack(pack).adventures[found.slot.id].chamber.conds, monster: null }];
   const card = indexPack(pack).adventures[found.slot.id];
   const remaining = tasksOf(s, pack, found.slot).filter((t) => !at.solved.includes(t.key));
   return isOrdered(indexPack(pack), found.slot) ? remaining.slice(0, 1) : remaining;
@@ -856,7 +876,7 @@ export function isOrdered(ix, slot) {
 
 export function remainingTasks(s, pack) {
   const at = s.turn.attempt;
-  if (!at || at.target === 'boss') return openTasks(s, pack);
+  if (!at || at.target === 'boss' || at.unlock) return openTasks(s, pack);
   const found = findSlot(s, at.target);
   if (!found) return [];
   return tasksOf(s, pack, found.slot).filter((t) => !at.solved.includes(t.key));
@@ -1135,6 +1155,13 @@ function validChoice(s, ix, c) {
       if (f && !f.m.defeated && !s.boss.awake && !s.result) {
         const options = monsterOptions(s, ix, c.muid);
         if (options.length > 1) return { ...c, options, current: { slot: f.slot.uid, i: f.m.slot } };
+      }
+    } else if (c.type === 'placeStorm') {
+      // Sturmmarke selbst legen (§28.1): Sie liegt vorläufig auf `slot`; Auswahl unter allen erlaubten Abenteuern.
+      const at = findSlot(s, c.slot);
+      if (at && (at.slot.storms || []).includes(c.storm) && !s.result) {
+        const options = stormCandidates(s, ix, c.own, c.slot).map((sl) => sl.uid);
+        if (options.length > 1) return { ...c, options, current: c.slot };
       }
     } else if (c.type === 'loss') {
       const p = playerById(s, c.pid);
@@ -2266,7 +2293,8 @@ function post(s, ix) {
     return;
   }
   const at = s.turn.attempt;
-  if (at && at.forceFail && !at.done) {
+  if (at && at.forceFail && !at.done && at.unlock) endUnlock(s, ix, false, []);
+  else if (at && at.forceFail && !at.done) {
     attemptFailed(s, ix);
     settle(s, ix);
     if (s.result) {
@@ -2323,6 +2351,14 @@ const HANDLERS = {
       from.m.slot = o.i;
       to.monsters.push(from.m);
       log(s, 'monsterPlaced', { monster: from.m.id, adventure: to.id, slot: o.i ?? null });
+    } else if (c.type === 'placeStorm') {
+      if (!c.options.includes(a.slot)) fail('badTarget');
+      if (a.slot !== c.slot) {
+        const from = findSlot(s, c.slot).slot;
+        from.storms.splice(from.storms.indexOf(c.storm), 1);
+        const to = findSlot(s, a.slot).slot;
+        (to.storms = to.storms || []).push(c.storm);
+      }
     } else if (c.type === 'pick') {
       resolvePick(s, ix, c, a.index ?? 0);
     } else if (c.type === 'loss') {
@@ -2383,16 +2419,12 @@ const HANDLERS = {
   /** Verborgene Kammer aufschließen (§30.3): einmal pro Zug vor dem Ziehen; gelingt es, zieht die Figur hin. */
   unlock(s, ix, a) {
     if (s.turn.phase !== 'move') fail('wrongPhase');
-    const p = activePlayer(s);
     const f = findSlot(s, a.to);
     const card = f && ix.adventures[f.slot.id];
     if (!f || !card.chamber || !f.slot.hidden || f.slot.unlocked) fail('badTarget', a.to);
     if (s.turn.unlockTried) fail('usedThisTurn');
     s.turn.unlockTried = true;
-    if (!unlockRoll(s, ix, p, card.chamber.conds)) return;
-    f.slot.unlocked = true;
-    f.slot.unlockedBy = p.id;
-    HANDLERS.move(s, ix, { type: 'move', to: a.to });
+    startUnlock(s, ix, a.to);
   },
 
   /** Expeditionsfeld nutzen (§30.1): Marke abgeben (oder einmal pro Tag bei `keep`) und Effekte abhandeln. */
@@ -2553,6 +2585,7 @@ const HANDLERS = {
       else if (c.cost === 'curse') cursePlayer(s, ix, p);
       else loseRes(s, p, c.cost, c.n);
     }
+    if (at.unlock) return endUnlock(s, ix, true, faces);
     at.rolled = false;
     for (const d of poolDice(at)) d.face = null;
     if (at.target === 'boss') {
@@ -2577,6 +2610,8 @@ const HANDLERS = {
 
   fail(s, ix, a) {
     const at = requireAttempt(s, true);
+    // Kammerwurf (§30.3): nur ein Wurf, kein Ablegen und Weiterwürfeln.
+    if (at.unlock) return endUnlock(s, ix, false, poolDice(at).map((d) => d.face).filter(Boolean));
     const p = activePlayer(s);
     const r = rules(s, ix);
     const pool = poolDice(at);
@@ -2648,6 +2683,7 @@ const HANDLERS = {
 
   giveUp(s, ix) {
     const at = requireAttempt(s);
+    if (at.unlock) return endUnlock(s, ix, false, poolDice(at).map((d) => d.face).filter(Boolean));
     if (at.target === 'boss') at.done = 'exhausted';
     else attemptFailed(s, ix);
   },
