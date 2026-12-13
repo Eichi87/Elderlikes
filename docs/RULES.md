@@ -554,3 +554,28 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 - Mit `midnightFirst` im Format wirken die Mitternachtseffekte des Formats (z. B. Tagesleiste +1) zuerst, dann zählen volle Sturmfelder, danach Erzfeind, Monster, Abenteuer und Ereignis wie in §22. Ohne `midnightFirst` gilt die Reihenfolge aus §24, die Sturmfelder zählen direkt nach dem Format.
 - Eine Tagesleiste ist eine Leiste mit Feldeffekten (z. B. `placeStorms`). Das letzte Feld kann „Sommer“ sein (+2 Verhängnis und `retreatTrack`, das vorletzte Feld wirkt dabei erneut) oder „Winter“ (`loseGame`).
 - `loseGame` beendet die Partie sofort als Niederlage.
+
+## 29. Omenleiste, eigene Monstervorräte, Splitter und Aufträge (ab App 0.21.0)
+
+### 29.1 Leisten mit Rückseite und Schieben an beiden Enden
+
+- Ein Feld mit `push` wirkt, wenn die Marke über das Ende hinaus geschoben würde: am letzten Feld beim Vorrücken, an Feld 0 beim Zurücksetzen. So entsteht eine Omenleiste mit zwei Auslösern.
+- Eine Leiste kann eine Rückseite haben (`back`: Name, Felder). `flipTrack` dreht sie um; die Position bleibt.
+
+### 29.2 Eigene Monstervorräte
+
+- Monster mit `pool` liegen nicht im allgemeinen Vorrat, sondern in einem eigenen. `spawnMonster` mit `pool` zieht von dort; ist er leer, passiert nichts.
+- Wird ein solches Monster besiegt, gibt es keine Trophäe. Hat es `ransom`, wählt die Figur: Lösegeld zahlen (dann zurück in den Vorrat) oder es erscheint sofort auf einem anderen Abenteuer wieder. Ohne `ransom` geht es zurück in den Vorrat.
+- `poolThresholds` im Format: Sobald mindestens n Monster eines Vorrats ausliegen, wirken einmalig Effekte (z. B. `flipEntrance`).
+- Monster mit `formats` gibt es nur in diesen Spielformaten.
+
+### 29.3 Splitter und Amulett
+
+- `modules.json` → `fragments` (je Splitter ein Würfel). In einem Format mit Splittern liegen sie gemischt bereit; die Gruppe besitzt sie gemeinsam. `gainFragment` zieht einen, `loseFragment` legt einen zufälligen zurück.
+- `activateAmulet` (meist beim Etappenwechsel): Jeder fehlende Splitter sperrt einen Würfel seiner Art. Ein gefundener Splitter gibt ihn frei, ein verlorener sperrt ihn wieder. Erwacht der Erzfeind, sind gesperrte Würfel wie immer aus dem Spiel.
+
+### 29.4 Aufträge
+
+- Monster mit `contract` (`cost`, `reward`) sind Aufträge. Sie liegen im Monstervorrat und werden wie Monster gelöst, lassen sich aber nicht durch Gegenstände oder Effekte besiegen oder wegschicken.
+- Ein gelöster Auftrag ist keine Trophäe; die Figur behält ihn. Zu Beginn ihrer Bewegungsphase kann sie Trophäen im Wert von `cost` ausgeben und erhält `reward`. (Die Uhrphase läuft in der App automatisch, daher nur zu Beginn der Bewegung.)
+- Geht die Figur verloren, kommen ihre Aufträge zurück in den Vorrat.

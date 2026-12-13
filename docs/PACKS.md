@@ -181,6 +181,10 @@ Formate optional: `gates` (1–6, höchstens so viele offene Tore; dann wird aus
 
 `modules.json` optional: `storms` (`id`, `name`, `effects` – leer erlaubt –, `count` 1–20). Formate optional: `storms` (true), `stormMax` (Standard 4), `supplies` (Startvorrat), `noSupply` (Effekte zu Mitternacht bei Vorrat 0), `midnightFirst` (Formateffekte vor dem Erzfeind). Effekte: `placeStorms` (`n`), `removeStorms` (`n`), `gainSupply` (`n`), `loseSupply` (`n`), `loseGame`. Eine Tagesleiste baut man als Leiste mit Feldeffekten und `advanceTrack` in `midnight` des Formats. Regeln: RULES.md §28.
 
+### Omenleiste, eigene Monstervorräte, Splitter, Aufträge (ab App 0.21.0)
+
+Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 wirken beim Zurücksetzen über den Anfang. Monster optional: `pool` (eigener Vorrat), `ransom` (Effekte, nur mit `pool`), `formats` (nur in diesen Formaten), `contract` (`cost` Trophäenwert, `reward`). `modules.json` optional: `fragments` (`id`, `name`, `die`). Formate optional: `poolThresholds` (`pool`, `n`, `effects`). Effekte: `spawnMonster` mit `pool`, `gainFragment`, `loseFragment`, `activateAmulet`, `flipTrack` (`track`). Regeln: RULES.md §29.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

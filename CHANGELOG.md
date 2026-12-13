@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.21.0] – 2026-12-13
+
+Achte Stufe des Erweiterungsplans: Omenleiste, eigene Monstervorräte mit Lösegeld, Splitter und Amulett, Aufträge (docs/RULES.md §29).
+
+### Neu
+- **Omenleiste:** Leisten lösen an beiden Enden aus und können umgedreht werden (`flipTrack`, Rückseite `back`).
+- **Eigene Monstervorräte:** `pool` an Monstern, `spawnMonster` mit `pool`, Lösegeld oder Wiedererscheinen beim Besiegen, Schwellen im Format (z. B. ab 4 ausliegenden dreht sich der Eingang um).
+- **Splitter und Amulett:** gemeinsame Splitter; mit dem Amulett sperrt jeder fehlende Splitter einen Würfel.
+- **Aufträge:** Monster mit `contract` werden nicht zur Trophäe, sondern gegen Trophäen zu Beginn der Bewegung erfüllt.
+- Monster mit `formats` nur in bestimmten Spielformaten.
+- Anzeige: Splitter in der Kopfleiste, Auftragsfeld in der Bewegungsphase, Lösegeld-Auswahl.
+- Testpaket 1.11.0 mit dem Format „Die Flussfahrt“ (Fähre mit Wrack-Rückseite, Leiste „Dunkles Wasser“, 5 Flussvolk-Gegner, 3 Splitter, 2 Aufträge, 2 Spezialabenteuer).
+
+### Geändert
+- Offline-Cache `elderlikes-0.21.0`.
+
 ## [0.20.0] – 2026-12-13
 
 Siebte Stufe des Erweiterungsplans: Stürme, gemeinsamer Vorrat und Tagesleiste (docs/RULES.md §28).

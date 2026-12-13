@@ -757,10 +757,12 @@ function entranceActionText(a) {
 function scenarioTracksHtml(s) {
   // Gemeinsamer Vorrat (§28.2) als eigene Zeile über den Leisten.
   const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
-  if (!s.tracks) return sup;
-  return sup + Object.entries(s.tracks)
+  // Amulett-Fragmente (§29.3): gefundene hell, fehlende gedimmt; mit Amulett sperrt jedes fehlende einen Würfel.
+  const fr = s.fragments ? `<div class="track scen fragments" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
+  if (!s.tracks) return sup + fr;
+  return sup + fr + Object.entries(s.tracks)
     .map(([id, pos]) => {
-      const def = ix().tracks[id];
+      const def = E.trackDef(s, ix(), id);
       if (!def) return '';
       const cells = Array.from({ length: def.length + 1 }, (_, i) => {
         const sp = (def.spaces || []).filter((x) => x.at === i);
@@ -846,6 +848,21 @@ function moveTrayHtml(s) {
   return `<div class="move-row"><button class="nav" data-act="focusStep" data-dir="-1" aria-label="${esc(t('game.prevLoc'))}">‹</button>
     <button class="primary big" data-act="moveTo" data-uid="${uid}" ${blocked ? 'disabled' : ''}>${blocked ? esc(t('gate.open')) : p.location === uid ? t('game.stayHere') : t('game.goHere')}<small>${esc(locName(s, uid))}</small></button>
     <button class="nav" data-act="focusStep" data-dir="1" aria-label="${esc(t('game.nextLoc'))}">›</button></div>`;
+}
+
+/** Aufträge der aktiven Figur (§29.4): zu Beginn der Bewegungsphase gegen Trophäen erfüllen. */
+function contractsHtml(s) {
+  const p = activePl();
+  if (!(p.contracts || []).length || s.boss.awake) return '';
+  const have = E.trophyTotal(p);
+  return `<section class="mean-box contracts"><h3>📜 ${esc(t('contract.title'))}</h3><small>${esc(t('contract.hint'))}</small>
+    <div class="row-wrap">${p.contracts
+      .map((c) => {
+        const def = ix().monsters[c.id];
+        const ok = have >= def.contract.cost;
+        return `<button class="small ${ok ? 'primary' : ''}" data-act="contract" data-uid="${c.uid}" ${ok ? '' : 'disabled'}>${esc(def.name)} · ${esc(t('contract.cost', { n: def.contract.cost }))} → ${esc(effectsText(def.contract.reward))}</button>`;
+      })
+      .join('')}</div></section>`;
 }
 
 function stealHtml(s) {
@@ -1033,7 +1050,7 @@ function itemsHtml(s) {
       .join('')}<button class="ghost" data-act="cancelMode">${t('game.cancel')}</button></div>`;
   }
   if (ui.mode && ui.mode.kind === 'monster') {
-    const mons = s.board.filter(Boolean).flatMap((sl) => sl.monsters.filter((m) => !m.defeated).map((m) => ({ m, sl })));
+    const mons = s.board.filter(Boolean).flatMap((sl) => sl.monsters.filter((m) => !m.defeated && !ix().monsters[m.id].contract).map((m) => ({ m, sl })));
     picker = `<div class="picker"><p>${esc(t('game.chooseMonster'))}</p>${mons
       .map(({ m, sl }) => `<button data-act="pickMonster" data-uid="${m.uid}">${esc(ix().monsters[m.id].name)} <small>${esc(ix().adventures[sl.id].name)}</small></button>`)
       .join('')}<button class="ghost" data-act="cancelMode">${t('game.cancel')}</button></div>`;
@@ -1094,6 +1111,8 @@ function logText(e) {
     group: e.group ? ix().groups[e.group]?.name : '',
     portal: e.portal ? ix().adventures[e.portal]?.name : '',
     storm: e.storm ? ix().storms[e.storm]?.name : '',
+    fragment: e.fragment ? ix().fragments[e.fragment]?.name : '',
+    fragment_t: term('fragment'),
     storm_t: term('storm'),
     supply_t: term('supply'),
   };
@@ -1108,9 +1127,9 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad',
+  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad', poolThreshold: 'bad', monsterRespawns: 'bad', fragmentLost: 'bad', amuletActive: 'bad',
   adventureWon: 'good', adventurePlaced: 'good', stageChanged: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
-  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', stormsRemoved: 'good', stormCalm: 'good', supplyGained: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
+  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', stormsRemoved: 'good', stormCalm: 'good', contractTaken: 'good', contractDone: 'good', fragmentGained: 'good', supplyGained: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
 const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', storm: '🌨', stormDoom: '🌨', searched: '🔎', stole: '✋' };
@@ -1341,6 +1360,10 @@ function pickHtml(s, c) {
       title = `${term('event')}: ${ev.name}`;
       head = `${artHtml(ev.id, 'art wide', ev.name)}<p class="flavor">${esc(ev.flavor)}</p>`;
     }
+    if (c.kind === 'ransom' && c.monster) {
+      title = t('ransom.title', { monster: ix().monsters[c.monster].name });
+      head = `<p class="hint">${esc(t('ransom.hint'))}</p>`;
+    }
     if (c.kind === 'encounter' && c.encounter) {
       const en = ix().encounters[c.encounter];
       title = `${term('encounter')}: ${en.name}`;
@@ -1550,7 +1573,7 @@ function renderGame() {
   let stage = '';
   let tray = '';
   if (s.turn.phase === 'move') {
-    stage = stealHtml(s) + (ui.map ? mapHtml(s) : focusHtml(s));
+    stage = contractsHtml(s) + stealHtml(s) + (ui.map ? mapHtml(s) : focusHtml(s));
     tray = moveTrayHtml(s);
   } else if (s.turn.attempt) {
     const parts = attemptParts(s);
@@ -2056,6 +2079,9 @@ const handlers = {
   },
   steal(d) {
     act({ type: 'steal', from: d.pid });
+  },
+  contract(d) {
+    act({ type: 'contract', uid: Number(d.uid) });
   },
   newsOk() {
     if (ui.queue[0] && ui.queue[0].kind === 'news') nextStep();

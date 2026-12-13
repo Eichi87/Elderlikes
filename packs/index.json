@@ -1,6 +1,6 @@
 {
   "packs": [
     {"id": "kingsport", "name": "Die Flut von Kingsport", "version": "1.2.0", "description": "Hafenstadt in Neuengland, Herbst 1926. Die Stadt träumt von einer versunkenen Stadt, und die Flut steigt."},
-    {"id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.10.0", "description": "Kleines Testpaket in einer generischen Fantasywelt."}
+    {"id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.11.0", "description": "Kleines Testpaket in einer generischen Fantasywelt."}
   ]
 }
