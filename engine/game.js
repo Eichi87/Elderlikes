@@ -72,7 +72,9 @@ const opt = (s, key) => !!(s.options && s.options[key]);
 const pendingList = (s) => (s.pending ||= []);
 
 function log(s, key, params = {}) {
-  s.log.push({ n: ++s.logCount, key, ...params });
+  // t/r/by: Zugnummer, Runde und Spieler am Zug, damit die App den Verlauf nach Zügen gliedern kann (ab 0.11.0).
+  const where = s.turn ? { t: s.turn.number, r: s.round, by: s.players[s.turn.index]?.id } : {};
+  s.log.push({ n: ++s.logCount, key, ...where, ...params });
   if (STAT_KEYS.includes(key)) {
     s.stats = s.stats || {};
     s.stats[key] = (s.stats[key] || 0) + 1;

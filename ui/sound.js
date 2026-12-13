@@ -5,7 +5,7 @@
 /** Alle Anlässe, für die es einen Klang gibt. Pakete verwenden dieselben Namen. */
 export const CUES = Object.freeze([
   'tap', 'select', 'roll', 'solve', 'success', 'failure', 'monster', 'doom', 'key',
-  'midnight', 'event', 'gain', 'hurt', 'danger', 'boss', 'turn', 'victory', 'defeat',
+  'midnight', 'event', 'gain', 'hurt', 'danger', 'boss', 'turn', 'victory', 'defeat', 'tick', 'tock',
 ]);
 
 const STORE_KEY = 'elderlikes.sound';
@@ -179,6 +179,15 @@ const SYNTH = {
     [[0, 0], [4, 0.14], [7, 0.28], [12, 0.42]].forEach(([s, d]) => tone(o, t + d, { freq: N(s), type: 'triangle', peak: 0.25, d: 0.35 }));
     for (const s of [0, 4, 7, 12, 16]) tone(o, t + 0.6, { freq: N(s), type: 'triangle', a: 0.02, peak: 0.12, d: 0.3, sustain: 0.6, hold: 0.5, r: 0.8 });
   },
+  // Uhrwerk (ab 0.11.0): kurzes, trockenes Klicken; „tock“ etwas tiefer.
+  tick: (o, t) => {
+    noise(o, t, { filter: 'bandpass', f: 3800, q: 6, dur: 0.018, a: 0.001, peak: 0.55 });
+    tone(o, t, { freq: 2100, type: 'square', a: 0.001, peak: 0.035, d: 0.012 });
+  },
+  tock: (o, t) => {
+    noise(o, t, { filter: 'bandpass', f: 2300, q: 6, dur: 0.022, a: 0.001, peak: 0.55 });
+    tone(o, t, { freq: 1250, type: 'square', a: 0.001, peak: 0.035, d: 0.015 });
+  },
   defeat: (o, t) => {
     [[0, 0], [-2, 0.35], [-4, 0.7], [-9, 1.05]].forEach(([s, d]) => tone(o, t + d, { freq: N(s - 12), type: 'triangle', peak: 0.22, d: 0.6 }));
     tone(o, t + 1.05, { freq: N(-21), type: 'sawtooth', a: 0.05, peak: 0.08, d: 1.6 });
@@ -187,8 +196,8 @@ const SYNTH = {
 
 // ---------------------------------------------------------------- Abspielen
 
-/** Spielt einen Klang. `delay` in Sekunden. Ohne Ton oder ohne Web Audio: nichts. */
-export function play(cue, delay = 0) {
+/** Spielt einen Klang. `delay` in Sekunden, `gain` dämpft (0–1). Ohne Ton oder ohne Web Audio: nichts. */
+export function play(cue, delay = 0, gain = 1) {
   if (!enabled || !CUES.includes(cue)) return;
   const c = audio();
   if (!c) return;
@@ -197,7 +206,7 @@ export function play(cue, delay = 0) {
   if (ov && ov.off) return;
   const t = c.currentTime + 0.01 + delay;
   const out = c.createGain();
-  out.gain.value = packVolume * (ov?.volume ?? 1);
+  out.gain.value = packVolume * (ov?.volume ?? 1) * gain;
   out.connect(master);
   try {
     if (ov && ov.buffer) {
