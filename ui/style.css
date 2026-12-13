@@ -808,3 +808,12 @@ button.suggest small { display: block; opacity: .85; }
 .phobias li { display: grid; gap: .1em; padding: .5em .7em; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: 10px; }
 .phobias li small { color: var(--text-dim); }
 .event.boss .battle { display: block; margin-top: .3em; color: var(--text); }
+
+/* Spielformate (ab 0.16.0): Szenarioleisten, Eingänge */
+.track.scen { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .4em; }
+.track.scen .cells { display: flex; gap: 2px; }
+.track.scen .cells i { flex: 1; height: 8px; border-radius: 3px; border: 1px solid var(--text-dim); }
+.track.scen .cells i.fx { border-color: var(--danger); }
+.track.scen .cells i.on { background: var(--accent, var(--text)); border-color: var(--accent, var(--text)); }
+.grid1 { display: grid; gap: .4em; }
+.card.base.closed, .tile.base.closed { opacity: .7; }
