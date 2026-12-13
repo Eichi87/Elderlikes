@@ -19,6 +19,13 @@ Vierte Stufe des Erweiterungsplans: Segen und Fluch (docs/RULES.md §25).
 - Die KI meidet Aufgaben mit Fluch als Kosten, wenn sie schon verflucht ist.
 - Offline-Cache `elderlikes-0.17.0`.
 
+## [0.16.1] – 2026-12-13
+
+### Behoben
+- **Uhr über Mitternacht hinaus:** Kostet die letzte Aufgabe eines Abenteuers Zeit oder stellt ein Ereignis zu Mitternacht die Uhr vor, rückt die Uhr regelgerecht zweimal vor (Aufgabe bzw. Ereignis plus Uhrphase, Mitternacht genau einmal, Regelheft: „XII oder später“). Die Einblendung lässt den Zeiger jetzt erst bis 12 laufen, dort schlägt es Mitternacht, dann rückt er weiter; der Text sagt „Die Uhr wurde zusätzlich vorgestellt: noch 3 Züge bis Mitternacht“. Vorher sprang der Zeiger kommentarlos auf III.
+- Erreicht die Uhr mitten im Zug 12 (Aufgabe mit Zeitkosten), zeigt die Kopfleiste „Mitternacht am Zugende“ statt „noch 4 bis Mitternacht“, die Einblendung heißt „Die Zeit verrinnt“ statt „Der Zug ist vorbei“.
+- Offline-Cache `elderlikes-0.16.1`.
+
 ## [0.16.0] – 2026-12-13
 
 Dritte Stufe des Erweiterungsplans: Spielformate mit Eingängen und Szenarioleisten, Fertigkeiten und Relikte (docs/RULES.md §24).
