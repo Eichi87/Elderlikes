@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.12.1] – 2026-12-13
+
+Abgleich der Engine mit dem Regelheft der Grundlage, Abschnitt für Abschnitt.
+
+### Behoben
+- **Erwachen zu Mitternacht:** Erwacht der Erzfeind während der Mitternachtsabwicklung (durch einen Mitternachtseffekt oder das Verhängnis des neuen Ereignisses), greift er jetzt sofort an. Bisher kam sein erster Angriff erst eine Mitternacht später.
+- **Welcher Würfel gesperrt wird:** Eine neue Sperre nimmt jetzt den Würfel, der den Spieler am wenigsten kostet: zuerst einen im Versuch schon verbrauchten, dann einen unbenutzten, erst danach einen aus dem aktuellen Wurf und ganz zuletzt fokussierte oder per Zauber gesicherte Würfel. Bisher traf es stur den ersten freien, auch einen gesicherten Würfel, obwohl andere frei waren.
+- **Figur geht mitten im Zug verloren:** Monster, die sie in diesem Zug schon besiegt hatte, gehen zurück in den Pool, statt als Trophäe an die Ersatzfigur zu fallen.
+- `ignoresLock` an einer Fähigkeit (Zusatzwürfel trotz Sperre, RULES.md §7) war beschrieben, aber nicht umgesetzt. Jetzt wirkt es und ist im Paketschema erlaubt. Die eingebauten Pakete nutzen es nicht.
+
+### Geändert
+- docs/RULES.md: Liste der Effekttypen korrigiert (`lockDie` gibt es nicht als Effekt, Sperren laufen über das Feld `lock`; ergänzt um `loseMax`, `healFull`, `removeDoom`, `loseItem`). Neuer Abschnitt 21 mit dem Ergebnis des Abgleichs.
+- Offline-Cache `elderlikes-0.12.1`.
+
 ## [0.12.0] – 2026-12-13
 
 ### Neu
