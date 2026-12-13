@@ -458,12 +458,25 @@ Geht eine Figur verloren (auch im Endkampf), wird eine Grabinschrift gezogen, ab
 - Kampfereignisse (Karten ohne Reihenfolge) wirken beim Aufdecken; danach wird sofort die nächste Karte aufgedeckt.
 - Ist der Stapel aufgebraucht, werden alle Karten außer der aktuellen neu gemischt.
 
-## 24. Spielformate, Eingänge, Leisten, Fertigkeiten und Relikte (ab App 0.16.0)
+## 24. Aufbau aus Bausteinen, Eingänge, Leisten, Fertigkeiten und Relikte (ab App 0.16.0, Bausteine ab 0.24.0)
 
-### 24.1 Spielformat und Eingänge
+### 24.0 Aufbau aus Bausteinen (ab 0.24.0)
 
-- Ein Paket kann in `modules.json` Spielformate anbieten. In der Vorbereitung wählt man „Grundspiel“ oder ein Format. Ein Format bestimmt die Eingänge, die Szenarioleisten, Aufbaueffekte (`setup`) und Mitternachtseffekte (`midnight`, nach denen des Erzfeindes).
-- Mit Format ersetzen die Eingänge die Basis. Der erste Eingang ist der Startort: Dort beginnen alle Figuren, und dorthin kehren sie nach einem bestandenen Abenteuer zurück. „Der Eingang“ in Effekten meint diesen ersten Eingang.
+Feste Spielformate gibt es nicht mehr (Projektentscheidung, Daniel 2026-12-13). In der Vorbereitung kombiniert man frei, was das Paket in `modules.json` anbietet:
+
+- **Eingänge** (`entrances`): keiner (normale Basis), einer oder mehrere. Der zuerst gewählte ist der Startort und ersetzt die Basis.
+- **Leisten** (`tracks`): keine, eine oder mehrere. Eine Leiste ohne eigenes `midnight` rückt zu jeder Mitternacht um 1 vor.
+- **Abenteuerstapel** (`decks`): der Grundstapel oder ein Stapel des Pakets. Ein Stapel nennt mit `adventures` die Abenteuer (Feld `deck` an den Karten, ohne Angabe die eigene ID), optional `eventDeck` und `faceUp`.
+- **Verdeckt auslegen** (§26): ein Schalter; offen bleiben `faceUp` Abenteuer (Standard 3).
+- **Mechaniken** (`mechanics`): je ein Schalter für Tore, mehrfache Mitternacht, Sturmmarken, Vorrat, Amulett-Splitter, Expedition und alle Erzfeind-Monster. Ein Schalter erscheint nur, wenn das Paket die Mechanik in `mechanics` aufführt und die nötigen Inhalte hat (z. B. Portal-Abenteuer für Tore). Die Mechanik bringt ihre Werte mit (`n`, `max`, `start`, `noSupply`) und optional Aufbaueffekte (`setup`).
+- Eingänge, Leisten und Stapel können jeweils `setup`, `midnight`, `specials` und `poolThresholds` mitbringen. Gewählt wirken sie alle zusammen. Mitternachtseffekte wirken nach dem Erzfeind; hat eine gewählte Leiste `midnightFirst`, wirken sie davor (§28.3).
+- Monster mit `requires` (`entrance`, `track`, `deck` und/oder `mechanic`) kommen nur ins Spiel, wenn das Genannte gewählt ist.
+- Wo in §24–30 noch von „Format“ die Rede ist, ist dieser zusammengesetzte Aufbau gemeint: „im Format `storms: true`“ heißt „Schalter Sturmmarken an“ und so weiter.
+- Nicht alle Kombinationen sind ausbalanciert. Effekte, die einen nicht gewählten Baustein betreffen (etwa eine Leiste, die nicht im Spiel ist), bleiben wirkungslos.
+
+### 24.1 Eingänge
+
+- Mit gewählten Eingängen ersetzen diese die Basis. Der erste Eingang ist der Startort: Dort beginnen alle Figuren, und dorthin kehren sie nach einem bestandenen Abenteuer zurück. „Der Eingang“ in Effekten meint diesen ersten Eingang.
 - In der Bewegungsphase darf man auf jeden Eingang ziehen. Wer am Ende der Bewegung an einem Eingang steht, würfelt nicht, sondern darf genau eine Aktion dieses Eingangs ausführen (Kosten in Trophäen und/oder Hinweisen bezahlen, dann die Effekte) oder nichts tun.
 - Eingänge mit `base` bieten zusätzlich Heilen, Suchen und Laden wie die Basis. Bei einem Pflicht-Eingang (`mandatory`) muss man eine Aktion ausführen, wenn eine bezahlbar ist.
 - Geschlossene Eingänge (`closeEntrance`) darf man betreten, ihre Aktionen und Basisfunktionen aber nicht nutzen. `openEntrance` öffnet wieder. Ohne Angabe eines Eingangs trifft es einen zufälligen offenen bzw. geschlossenen.
@@ -568,7 +581,7 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 - Monster mit `pool` liegen nicht im allgemeinen Vorrat, sondern in einem eigenen. `spawnMonster` mit `pool` zieht von dort; ist er leer, passiert nichts.
 - Wird ein solches Monster besiegt, gibt es keine Trophäe. Hat es `ransom`, wählt die Figur: Lösegeld zahlen (dann zurück in den Vorrat) oder es erscheint sofort auf einem anderen Abenteuer wieder. Ohne `ransom` geht es zurück in den Vorrat.
 - `poolThresholds` im Format: Sobald mindestens n Monster eines Vorrats ausliegen, wirken einmalig Effekte (z. B. `flipEntrance`).
-- Monster mit `formats` gibt es nur in diesen Spielformaten.
+- Monster mit `requires` gibt es nur mit dem genannten Baustein bzw. der Mechanik (§24.0, ersetzt `formats` ab 0.24.0).
 
 ### 29.3 Splitter und Amulett
 

@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.24.0] – 2026-12-13
+
+Aufbau aus frei kombinierbaren Bausteinen statt fester Spielformate (Daniels Wunsch, docs/RULES.md §24.0).
+
+### Neu
+- **Vorbereitung „Aufbau“:** Eingänge (keiner, einer oder mehrere; der erste ersetzt die Basis), Leisten (beliebig viele), Abenteuerstapel, „verdeckt auslegen“ und je ein Schalter pro Mechanik (Tore, mehrfache Mitternacht, Sturmmarken, Vorrat, Amulett-Splitter, Expedition, alle Erzfeind-Monster). Die Auswahl wird je Paket gemerkt.
+- `modules.json`: `decks` (Stapel mit `adventures`, `eventDeck`, `faceUp`) und `mechanics` (Werte und Aufbau je Mechanik). Eingänge, Leisten und Stapel können `setup`, `midnight`, `specials` und `poolThresholds` mitbringen; Leisten `midnightFirst`. Leisten ohne `midnight` rücken zu jeder Mitternacht vor.
+- Monster: `requires` (`entrance`, `track`, `deck`, `mechanic`) bindet sie an einen Baustein.
+- Testpaket 1.13.0: alle bisherigen Formate in Bausteine zerlegt (Stapel „Über den Pass“ und „Die Nebelstadt“, Mechaniken mit Aufbau).
+
+### Entfernt
+- `modules.json` → `formats` und das Monsterfeld `formats` (ersetzt durch die Bausteine bzw. `requires`). Pakete mit `formats` müssen umgestellt werden.
+
+### Geändert
+- Offline-Cache `elderlikes-0.24.0`.
+
 ## [0.23.0] – 2026-12-13
 
 Zwei Vereinfachungen aus 0.20.0 und 0.22.0 sind jetzt regeltreu (docs/RULES.md §28.1, §30.3).

@@ -69,6 +69,23 @@ function loadOptions() {
     return { ...OPTION_DEFAULTS };
   }
 }
+// Gewählte Bausteine (§24) je Paket merken: { entrances, tracks, deck, hidden, mech }.
+const LAYOUT_KEY = 'elderlikes.layout.';
+const EMPTY_LAYOUT = () => ({ entrances: [], tracks: [], deck: null, hidden: false, mech: {} });
+function loadLayout(packId) {
+  try {
+    return { ...EMPTY_LAYOUT(), ...JSON.parse(localStorage.getItem(LAYOUT_KEY + packId) || '{}') };
+  } catch {
+    return EMPTY_LAYOUT();
+  }
+}
+function saveLayout(packId, l) {
+  try {
+    localStorage.setItem(LAYOUT_KEY + packId, JSON.stringify(l));
+  } catch {
+    /* egal */
+  }
+}
 function saveOptions(o) {
   try {
     localStorage.setItem(OPTIONS_KEY, JSON.stringify(o));
@@ -241,12 +258,7 @@ function renderSetup() {
       ${info}</fieldset>`;
   }).join('');
   const boss = s.boss && ix().bosses[s.boss];
-  // Spielformate aus modules.json (§24): Grundspiel oder ein Format mit Eingängen und Leisten.
-  const formats = (p.modules && p.modules.formats) || [];
-  const fmt = formats.find((f) => f.id === s.format);
-  const formatSel = formats.length
-    ? `<label>${esc(t('setup.format'))}<select data-change="setFormat"><option value="">${esc(t('setup.formatBase'))}</option>${formats.map((f) => `<option value="${esc(f.id)}" ${s.format === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>${fmt ? `<p class="hint">${esc(fmt.text)}</p>` : ''}`
-    : '';
+  const formatSel = layoutHtml(s);
   return `<div class="screen setup">
     <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(p.meta.name)}</h2><span class="bar-end">${musicToggleHtml()}</span></header>
     ${coverHtml(p.meta.name)}
@@ -260,6 +272,36 @@ function renderSetup() {
     <details class="help"><summary>${t('help.title')}</summary><p>${esc(t('help.text'))}</p></details>
     <button class="primary" data-act="startGame">${t('menu.start')}</button>
   </div>`;
+}
+
+/** Aufbau aus Bausteinen (§24): Eingänge, Leisten, Stapel, verdeckt, Mechaniken – alles frei kombinierbar. */
+function layoutHtml(s) {
+  const m = ui.pack.modules || {};
+  const L = (s.layout ||= EMPTY_LAYOUT());
+  const ents = m.entrances || [];
+  const tracks = m.tracks || [];
+  const decks = m.decks || [];
+  const mechs = E.MECHANICS.filter((k) => E.mechanicAvailable(ix(), k));
+  if (!ents.length && !tracks.length && !decks.length && !mechs.length) return '';
+  const chip = (act, id, name, on, n) => `<button class="${on ? 'active' : ''}" data-act="${act}" data-id="${esc(id)}" aria-pressed="${on}">${n ? `<b class="ord">${n}</b> ` : ''}${esc(name)}</button>`;
+  const entHtml = ents.length
+    ? `<div class="field"><span>${esc(t('setup.entrances'))}</span><div class="seg chips">${ents.map((e) => chip('toggleEntrance', e.id, e.name, L.entrances.includes(e.id), L.entrances.indexOf(e.id) + 1 || 0)).join('')}</div>
+      <small class="hint">${esc(t(L.entrances.length ? 'setup.entrancesHint' : 'setup.entrancesNone'))}</small></div>`
+    : '';
+  const trHtml = tracks.length
+    ? `<div class="field"><span>${esc(t('setup.tracks'))}</span><div class="seg chips">${tracks.map((tr) => chip('toggleTrack', tr.id, tr.name, L.tracks.includes(tr.id))).join('')}</div>
+      ${L.tracks.length ? '' : `<small class="hint">${esc(t('setup.tracksNone'))}</small>`}</div>`
+    : '';
+  const dk = decks.find((d) => d.id === L.deck);
+  const deckHtml = decks.length
+    ? `<label>${esc(t('setup.deck'))}<select data-change="setDeck"><option value="">${esc(t('setup.deckMain'))}</option>${decks.map((d) => `<option value="${esc(d.id)}" ${L.deck === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>${dk ? `<p class="hint">${esc(dk.text)}</p>` : ''}`
+    : '';
+  const row = (act, key, label, text, on) => `<button class="opt ${on ? 'on' : ''}" data-act="${act}" data-key="${key}" aria-pressed="${on}">
+      <span class="switch" aria-hidden="true"></span><span class="opt-text"><b>${esc(label)}</b><small>${esc(text)}</small></span></button>`;
+  const hidden = row('toggleHidden', 'hidden', t('setup.hidden'), t('setup.hidden.text'), !!L.hidden);
+  const mechRows = mechs.map((k) => row('toggleMech', k, t('mech.' + k), t('mech.' + k + '.text'), !!L.mech[k])).join('');
+  return `<fieldset class="options layout"><legend>${esc(t('setup.layout'))}</legend><p class="hint">${esc(t('setup.layoutHint'))}</p>
+    ${entHtml}${trHtml}${deckHtml}${hidden}${mechs.length ? `<p class="sub">${esc(t('setup.mechanics'))}</p>${mechRows}` : ''}</fieldset>`;
 }
 
 function optionsHtml(s) {
@@ -1649,7 +1691,9 @@ function renderGame() {
 // ---------------------------------------------------------------- Aktionen
 
 function setupFromState(st) {
-  return { boss: st.boss.id, count: st.players.length, chars: [], names: st.players.map((p) => p.name || ''), options: { ...loadOptions(), ...(st.options || {}) } };
+  const o = st.options || {};
+  const layout = { ...EMPTY_LAYOUT(), entrances: o.entrances || [], tracks: o.tracks || [], deck: o.deck || null, hidden: !!o.hidden, mech: o.mech || {} };
+  return { boss: st.boss.id, count: st.players.length, chars: [], names: st.players.map((p) => p.name || ''), options: { ...loadOptions(), ...o }, layout };
 }
 
 async function persist() {
@@ -1985,7 +2029,7 @@ const handlers = {
     const entry = ui.packs.find((p) => p.id === ui.selectedPack);
     try {
       await usePack(entry);
-      ui.setup = { boss: '', count: 1, chars: [], names: [], options: loadOptions() };
+      ui.setup = { boss: '', count: 1, chars: [], names: [], options: loadOptions(), layout: loadLayout(ui.pack.meta.id) };
       ui.screen = 'setup';
     } catch (e) {
       ui.message = e.message;
@@ -2052,7 +2096,8 @@ const handlers = {
     try {
       const options = { ...(s.options || loadOptions()) };
       options.mean = !!options.mean && s.count > 1;
-      options.format = s.format || null;
+      Object.assign(options, s.layout || EMPTY_LAYOUT());
+      delete options.format;
       ui.state = E.createGame(ui.pack, { bossId: s.boss || null, characters: chars, names: s.names.slice(0, s.count), options });
     } catch (e) {
       ui.message = e.message;
@@ -2068,6 +2113,30 @@ const handlers = {
     if (!tutorialSeen()) ui.tutorial = 0;
     toTop();
     persist();
+    render();
+  },
+  toggleEntrance(d) {
+    const L = ui.setup.layout;
+    L.entrances = L.entrances.includes(d.id) ? L.entrances.filter((x) => x !== d.id) : [...L.entrances, d.id];
+    saveLayout(ui.pack.meta.id, L);
+    render();
+  },
+  toggleTrack(d) {
+    const L = ui.setup.layout;
+    L.tracks = L.tracks.includes(d.id) ? L.tracks.filter((x) => x !== d.id) : [...L.tracks, d.id];
+    saveLayout(ui.pack.meta.id, L);
+    render();
+  },
+  toggleHidden() {
+    const L = ui.setup.layout;
+    L.hidden = !L.hidden;
+    saveLayout(ui.pack.meta.id, L);
+    render();
+  },
+  toggleMech(d) {
+    const L = ui.setup.layout;
+    L.mech = { ...L.mech, [d.key]: !L.mech[d.key] };
+    saveLayout(ui.pack.meta.id, L);
     render();
   },
   toggleOption(d) {
@@ -2445,8 +2514,9 @@ app.addEventListener('change', async (e) => {
   if (!el) return;
   const kind = el.dataset.change;
   if (kind === 'setBoss') ui.setup.boss = el.value;
-  if (kind === 'setFormat') {
-    ui.setup.format = el.value || null;
+  if (kind === 'setDeck') {
+    ui.setup.layout.deck = el.value || null;
+    saveLayout(ui.pack.meta.id, ui.setup.layout);
     render();
   }
   if (kind === 'setChar') ui.setup.chars[Number(el.dataset.i)] = el.value || null;

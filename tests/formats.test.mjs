@@ -1,11 +1,11 @@
-// Spielformate mit Eingängen und Leisten, Fertigkeiten und Relikte (ab 0.16.0, RULES.md §24).
+// Aufbau aus Bausteinen (Eingänge, Leisten, Stapel, Mechaniken; ab 0.24.0), Fertigkeiten und Relikte (RULES.md §24).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, apply, indexPack, applyEffects, entranceView, canApply } from '../engine/game.js';
+import { createGame, apply, indexPack, applyEffects, entranceView, canApply, composeLayout, mechanicAvailable } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
-import { fixturePack } from './helpers.mjs';
+import { fixturePack, setup } from './helpers.mjs';
 
-async function game(options = { format: 'belagerung' }, chars = 1) {
+async function game(options = setup('belagerung'), chars = 1) {
   const pack = await fixturePack();
   const s = createGame(pack, { seed: 7, characters: Array(chars).fill(null), options });
   return { pack, s, ix: indexPack(pack) };
@@ -117,8 +117,56 @@ test('Fertigkeit mit perDay bleibt nach Benutzung liegen', async () => {
 test('KI spielt ganze Partien im Format', async () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const pack = await fixturePack();
-    let s = createGame(pack, { seed, characters: [null, null], options: { format: 'belagerung', phobias: true, epitaphs: true, epicBattle: true } });
+    let s = createGame(pack, { seed, characters: [null, null], options: { ...setup('belagerung'), phobias: true, epitaphs: true, epicBattle: true } });
     for (let i = 0; i < 3000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
+    assert.ok(s.result, `Seed ${seed}: Partie endet`);
+  }
+});
+
+test('Bausteine: nichts gewählt = Grundspiel; Unbekanntes wird ignoriert', async () => {
+  const pack = await fixturePack();
+  const ix = indexPack(pack);
+  assert.equal(composeLayout(ix, {}), null);
+  assert.equal(composeLayout(ix, { entrances: ['gibt-es-nicht'], deck: 'nix', mech: { zauberei: true } }), null);
+  const kingsport = indexPack({ ...pack, modules: {} });
+  assert.equal(mechanicAvailable(kingsport, 'storms'), false, 'Mechanik nur mit Eintrag in modules.mechanics');
+});
+
+test('Bausteine frei kombinieren: Mechaniken ohne Eingang, zwei Leisten, fremder Stapel', async () => {
+  const { s, ix } = await game({ tracks: ['belagerung', 'dunkles-wasser'], deck: 'stadt', mech: { storms: true, gates: true, supplies: true } });
+  assert.equal((s.entrances || []).length, 0, 'ohne Eingang bleibt die Basis');
+  assert.equal(entranceView(s, ix, 'base'), null);
+  assert.deepEqual(Object.keys(s.tracks).sort(), ['belagerung', 'dunkles-wasser']);
+  assert.ok(s.board.filter((sl) => sl && !sl.portal && !sl.special).every((sl) => ix.adventures[sl.id].deck === 'stadt'));
+  assert.ok(s.stormPool, 'Sturmmarken an');
+  assert.equal(s.supply, 5);
+  assert.ok(s.board.some((sl) => sl && sl.portal), 'Tor aus dem Aufbau der Mechanik');
+  // Jede Leiste ohne eigenes "midnight" rückt zu Mitternacht vor.
+  assert.deepEqual(s.layout.midnight.map((e) => e.track).sort(), ['belagerung', 'dunkles-wasser']);
+});
+
+test('Monster mit "requires" nur, wenn der Baustein gewählt ist', async () => {
+  const contracts = (s, ix) => s.monsterPool.filter((id) => ix.monsters[id].contract);
+  const a = await game({});
+  assert.equal(contracts(a.s, a.ix).length, 0);
+  const b = await game({ entrances: ['faehre'] });
+  assert.equal(contracts(b.s, b.ix).length, 2);
+});
+
+test('Stapel mit Spezialabenteuer und Eingang mit Aufbau kombinieren', async () => {
+  const { s, ix } = await game({ entrances: ['oase', 'burgtor'], deck: 'pass', mech: { expedition: true } });
+  assert.ok(s.board.some((sl) => sl && sl.id === 'aufbruch'), 'Spezialabenteuer des Stapels');
+  assert.ok(s.board.some((sl) => sl && ix.adventures[sl.id].specialGroup === 'schattenkoenig'), 'Aufbau des Eingangs');
+  assert.ok(s.expedition);
+});
+
+test('KI spielt mit allen Bausteinen und Mechaniken gleichzeitig', async () => {
+  const pack = await fixturePack();
+  const all = { entrances: ['burgtor', 'faehre', 'oase'], tracks: ['belagerung', 'tage-sommer', 'dunkles-wasser'], deck: 'stadt', hidden: true, placeStorms: true,
+    mech: { gates: true, extraMidnightDoom: true, storms: true, supplies: true, fragments: true, expedition: true, allBossMonsters: true } };
+  for (const seed of [1, 2, 3, 4]) {
+    let s = createGame(pack, { seed, characters: [null, null], options: all });
+    for (let i = 0; i < 5000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
     assert.ok(s.result, `Seed ${seed}: Partie endet`);
   }
 });

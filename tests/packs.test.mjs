@@ -75,3 +75,14 @@ test('Validator erkennt doppelte IDs und fehlende Begriffe', async () => {
   const res2 = validatePackData(data, schemas, { packFormat: PACK_FORMAT });
   assert.ok(res2.errors.some((e) => e.includes('doppelt')), res2.errors.join('\n'));
 });
+
+test('Validator prüft Bausteine und "requires"', async () => {
+  const data = await rawPack('sample-fantasy');
+  data['monsters.json'].find((m) => m.requires).requires = { entrance: 'gibt-es-nicht' };
+  data['modules.json'].decks[0].specials = ['kein-spezial'];
+  data['modules.json'].mechanics.storms.setup = [{ type: 'advanceTrack', track: 'nirgends' }];
+  const res = validatePackData(data, schemas, { packFormat: PACK_FORMAT });
+  assert.ok(res.errors.some((e) => e.includes('requires: unbekannter Eingang')), res.errors.join('\n'));
+  assert.ok(res.errors.some((e) => e.includes('ist kein Spezialabenteuer')), res.errors.join('\n'));
+  assert.ok(res.errors.some((e) => e.includes('mechanics.storms.setup') && e.includes('unbekannte Leiste')), res.errors.join('\n'));
+});

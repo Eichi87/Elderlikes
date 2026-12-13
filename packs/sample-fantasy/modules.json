@@ -321,7 +321,22 @@
             ]
           }
         ]
-      }
+      },
+      "specials": [
+        "ruf-des-flusses"
+      ],
+      "poolThresholds": [
+        {
+          "pool": "flussvolk",
+          "n": 4,
+          "effects": [
+            {
+              "type": "flipEntrance",
+              "entrance": "faehre"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "oase",
@@ -385,7 +400,13 @@
             ]
           }
         ]
-      }
+      },
+      "setup": [
+        {
+          "type": "placeSpecial",
+          "specialGroup": "schattenkoenig"
+        }
+      ]
     }
   ],
   "tracks": [
@@ -429,6 +450,12 @@
               "n": 1
             }
           ]
+        }
+      ],
+      "setup": [
+        {
+          "type": "drawItem",
+          "deck": "skill"
         }
       ]
     },
@@ -513,7 +540,8 @@
             }
           ]
         }
-      ]
+      ],
+      "midnightFirst": true
     },
     {
       "id": "tage-winter",
@@ -591,7 +619,8 @@
             }
           ]
         }
-      ]
+      ],
+      "midnightFirst": true
     },
     {
       "id": "dunkles-wasser",
@@ -657,90 +686,34 @@
       }
     }
   ],
-  "formats": [
+  "decks": [
     {
-      "id": "belagerung",
-      "name": "Die Belagerung",
-      "text": "Statt des Burghofs gibt es drei Eingänge. Die Belagerungsleiste rückt zu jedem Wachwechsel vor.",
-      "entrances": [
-        "burgtor",
-        "wehrgang",
-        "kapelle-der-wache"
-      ],
-      "tracks": [
-        "belagerung"
-      ],
-      "setup": [
-        {
-          "type": "drawItem",
-          "deck": "skill"
-        }
-      ],
-      "midnight": [
-        {
-          "type": "advanceTrack",
-          "track": "belagerung"
-        }
-      ]
-    },
-    {
-      "id": "ueber-den-pass",
+      "id": "pass",
       "name": "Über den Pass",
-      "text": "Die Aufträge liegen verdeckt aus, nur drei sind offen. Wer den Aufbruch besteht, führt die Gruppe in die zweite Etappe hinauf zur Passhöhe.",
-      "entrances": [
-        "burgtor"
-      ],
-      "hidden": true,
-      "faceUp": 3,
+      "text": "Die normalen Aufträge, dazu der Aufbruch: Wer ihn besteht, führt die Gruppe in die zweite Etappe hinauf zur Passhöhe.",
+      "adventures": "main",
       "specials": [
         "aufbruch"
       ]
     },
     {
-      "id": "nebelstadt",
+      "id": "stadt",
       "name": "Die Nebelstadt",
-      "text": "Unten im Tal liegt eine Stadt voller Tore. Bis zu zwei Tore stehen offen und sperren je einen Ort; manche Orte verlangen eine Begegnung, und zwei Gruppen werben um Mitglieder. Schlägt die Uhr mehrmals Mitternacht in einem Zug, wächst das Verhängnis jedes Mal.",
-      "entrances": [
-        "burgtor"
-      ],
-      "deck": "stadt",
-      "gates": 2,
-      "extraMidnightDoom": true,
+      "text": "Eine Stadt im Tal mit Begegnungen und zwei Gruppen, die um Mitglieder werben."
+    }
+  ],
+  "mechanics": {
+    "gates": {
+      "n": 2,
       "setup": [
         {
           "type": "openGate"
         }
       ]
     },
-    {
-      "id": "schneesturm-sommer",
-      "name": "Schneesturm (Sommer)",
-      "text": "Der Pass im kurzen Sommer: Jede Nacht rückt der Tag vor und bringt Sturm. Am Ende der Leiste steigt das Verhängnis um 2 und der letzte Tag wiederholt sich. Ohne Vorrat kostet jede Nacht allen 1 Leben.",
-      "tracks": [
-        "tage-sommer"
-      ],
-      "midnight": [
-        {
-          "type": "advanceTrack",
-          "track": "tage-sommer"
-        }
-      ],
-      "entrances": [
-        "winterlager"
-      ],
-      "hidden": true,
-      "faceUp": 3,
-      "storms": true,
-      "supplies": 5,
-      "midnightFirst": true,
-      "noSupply": [
-        {
-          "type": "lose",
-          "res": "res_health",
-          "amount": 1,
-          "target": "all"
-        }
-      ],
+    "extraMidnightDoom": {},
+    "storms": {
+      "max": 4,
       "setup": [
         {
           "type": "placeStorms",
@@ -748,27 +721,8 @@
         }
       ]
     },
-    {
-      "id": "schneesturm-winter",
-      "name": "Schneesturm (Winter)",
-      "text": "Wie im Sommer, nur härter: Wer den achten Tag erreicht, hat verloren.",
-      "tracks": [
-        "tage-winter"
-      ],
-      "midnight": [
-        {
-          "type": "advanceTrack",
-          "track": "tage-winter"
-        }
-      ],
-      "entrances": [
-        "winterlager"
-      ],
-      "hidden": true,
-      "faceUp": 3,
-      "storms": true,
-      "supplies": 5,
-      "midnightFirst": true,
+    "supplies": {
+      "start": 5,
       "noSupply": [
         {
           "type": "lose",
@@ -776,76 +730,25 @@
           "amount": 1,
           "target": "all"
         }
-      ],
-      "setup": [
-        {
-          "type": "placeStorms",
-          "n": 2
-        }
       ]
     },
-    {
-      "id": "flussfahrt",
-      "name": "Die Flussfahrt",
-      "text": "Mit der Fähre flussabwärts. Das Flussvolk lauert in einem eigenen Vorrat: Besiegt man einen, zahlt man Lösegeld oder er taucht anderswo wieder auf. Liegen vier aus, sinkt die Fähre. Splitter einer Krone sperren in der zweiten Etappe Würfel, bis man sie findet. Aufträge bringen Belohnungen gegen Trophäen.",
-      "entrances": [
-        "faehre"
-      ],
-      "tracks": [
-        "dunkles-wasser"
-      ],
-      "hidden": true,
-      "faceUp": 3,
-      "specials": [
-        "ruf-des-flusses"
-      ],
+    "fragments": {
       "setup": [
         {
           "type": "gainFragment"
         }
-      ],
-      "midnight": [
-        {
-          "type": "advanceTrack",
-          "track": "dunkles-wasser"
-        }
-      ],
-      "poolThresholds": [
-        {
-          "pool": "flussvolk",
-          "n": 4,
-          "effects": [
-            {
-              "type": "flipEntrance",
-              "entrance": "faehre"
-            }
-          ]
-        }
-      ],
-      "fragments": true
+      ]
     },
-    {
-      "id": "gruft",
-      "name": "Die Gruft des Schattenkönigs",
-      "text": "Von der Oase ins Totental und zurück: Jede Seite des Eingangs hat ihren eigenen Stapel. Die Expedition gibt Vorteile, solange ihre Marken liegen. Verborgene Kammern muss man erst aufschließen. Der Schattenkönig schickt eigene Spezialabenteuer, die keine Trophäen bringen.",
-      "entrances": [
-        "oase"
-      ],
-      "hidden": true,
-      "faceUp": 3,
-      "expedition": 6,
-      "allBossMonsters": true,
+    "expedition": {
+      "n": 6,
       "setup": [
         {
           "type": "gainExpedition"
-        },
-        {
-          "type": "placeSpecial",
-          "specialGroup": "schattenkoenig"
         }
       ]
-    }
-  ],
+    },
+    "allBossMonsters": {}
+  },
   "encounters": [
     {
       "id": "strassenhaendler",

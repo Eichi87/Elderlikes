@@ -20,7 +20,17 @@
       "ordered": { "type": "boolean" },
       "boss": { "$ref": "common.schema.json#/$defs/id" },
       "pool": { "$ref": "common.schema.json#/$defs/id" },
-      "formats": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/id" } },
+      "requires": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "entrance": { "$ref": "common.schema.json#/$defs/id" },
+          "track": { "$ref": "common.schema.json#/$defs/id" },
+          "deck": { "$ref": "common.schema.json#/$defs/id" },
+          "mechanic": { "enum": ["gates", "extraMidnightDoom", "storms", "supplies", "fragments", "expedition", "allBossMonsters"] }
+        }
+      },
       "ransom": { "$ref": "common.schema.json#/$defs/effects" },
       "contract": {
         "type": "object",

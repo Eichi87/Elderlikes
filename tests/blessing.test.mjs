@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, apply, indexPack, applyEffects, pendingChoice } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
-import { fixturePack } from './helpers.mjs';
+import { fixturePack, setup } from './helpers.mjs';
 
 async function game() {
   const pack = await fixturePack();
@@ -110,7 +110,7 @@ test('Fluch als Aufgabenkosten', async () => {
 test('KI spielt Partien mit Segen und Fluch (Expertenereignisse, Format)', async () => {
   for (const seed of [1, 2, 3, 4, 5]) {
     const pack = await fixturePack();
-    let s = createGame(pack, { seed, characters: [null, null], options: { expertEvents: true, format: 'belagerung' } });
+    let s = createGame(pack, { seed, characters: [null, null], options: { expertEvents: true, ...setup('belagerung') } });
     for (let i = 0; i < 3000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
     assert.ok(s.result, `Seed ${seed}: Partie endet`);
   }

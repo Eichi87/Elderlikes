@@ -229,6 +229,45 @@
           },
           "advDeck": {
             "$ref": "common.schema.json#/$defs/id"
+          },
+          "setup": {
+            "$ref": "common.schema.json#/$defs/effects"
+          },
+          "midnight": {
+            "$ref": "common.schema.json#/$defs/effects"
+          },
+          "specials": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          },
+          "poolThresholds": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pool",
+                "n",
+                "effects"
+              ],
+              "properties": {
+                "pool": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "effects": {
+                  "$ref": "common.schema.json#/$defs/effects"
+                }
+              }
+            }
           }
         }
       }
@@ -329,45 +368,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "formats": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "text"
-        ],
-        "properties": {
-          "id": {
-            "$ref": "common.schema.json#/$defs/id"
-          },
-          "name": {
-            "$ref": "common.schema.json#/$defs/text"
-          },
-          "text": {
-            "$ref": "common.schema.json#/$defs/text"
-          },
-          "entrances": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 6,
-            "items": {
-              "$ref": "common.schema.json#/$defs/id"
-            }
-          },
-          "tracks": {
-            "type": "array",
-            "maxItems": 4,
-            "items": {
-              "$ref": "common.schema.json#/$defs/id"
-            }
           },
           "setup": {
             "$ref": "common.schema.json#/$defs/effects"
@@ -375,53 +375,12 @@
           "midnight": {
             "$ref": "common.schema.json#/$defs/effects"
           },
-          "deck": {
-            "$ref": "common.schema.json#/$defs/id"
-          },
-          "eventDeck": {
-            "$ref": "common.schema.json#/$defs/id"
-          },
-          "hidden": {
-            "type": "boolean"
-          },
-          "faceUp": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 6
-          },
           "specials": {
             "type": "array",
             "maxItems": 4,
             "items": {
               "$ref": "common.schema.json#/$defs/id"
             }
-          },
-          "gates": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 6
-          },
-          "extraMidnightDoom": {
-            "type": "boolean"
-          },
-          "storms": {
-            "type": "boolean"
-          },
-          "stormMax": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 8
-          },
-          "supplies": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 99
-          },
-          "noSupply": {
-            "$ref": "common.schema.json#/$defs/effects"
-          },
-          "midnightFirst": {
-            "type": "boolean"
           },
           "poolThresholds": {
             "type": "array",
@@ -449,16 +408,174 @@
               }
             }
           },
-          "expedition": {
+          "midnightFirst": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "decks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "text": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "adventures": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "eventDeck": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "faceUp": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 12
+            "minimum": 0,
+            "maximum": 6
           },
-          "allBossMonsters": {
-            "type": "boolean"
+          "setup": {
+            "$ref": "common.schema.json#/$defs/effects"
           },
-          "fragments": {
-            "type": "boolean"
+          "midnight": {
+            "$ref": "common.schema.json#/$defs/effects"
+          },
+          "specials": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          },
+          "poolThresholds": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pool",
+                "n",
+                "effects"
+              ],
+              "properties": {
+                "pool": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "effects": {
+                  "$ref": "common.schema.json#/$defs/effects"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mechanics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gates": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            }
+          }
+        },
+        "extraMidnightDoom": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            }
+          }
+        },
+        "storms": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "supplies": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            },
+            "start": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            },
+            "noSupply": {
+              "$ref": "common.schema.json#/$defs/effects"
+            }
+          }
+        },
+        "fragments": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            }
+          }
+        },
+        "expedition": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            }
+          }
+        },
+        "allBossMonsters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "setup": {
+              "$ref": "common.schema.json#/$defs/effects"
+            }
           }
         }
       }

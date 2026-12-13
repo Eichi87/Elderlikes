@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, apply, indexPack, applyEffects } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
-import { fixturePack } from './helpers.mjs';
+import { fixturePack, setup } from './helpers.mjs';
 
 async function game(format = 'nebelstadt', seed = 3) {
   const pack = await fixturePack();
-  const s = createGame(pack, { seed, characters: [null], options: { format } });
+  const s = createGame(pack, { seed, characters: [null], options: { ...setup(format) } });
   return { pack, s, ix: indexPack(pack) };
 }
 
@@ -145,7 +145,7 @@ test('Portal-Abenteuer bestanden: Tor zu, Ziel versiegelt', async () => {
 test('KI spielt ganze Partien im Torformat', async () => {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const pack = await fixturePack();
-    let s = createGame(pack, { seed, characters: [null, null], options: { format: 'nebelstadt' } });
+    let s = createGame(pack, { seed, characters: [null, null], options: { ...setup('nebelstadt')  } });
     for (let i = 0; i < 3000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
     assert.ok(s.result, `Seed ${seed}: Partie endet`);
   }
