@@ -16,6 +16,8 @@
       "task": { "$ref": "common.schema.json#/$defs/conds" },
       "lock": { "$ref": "common.schema.json#/$defs/dieId" },
       "onDefeat": { "$ref": "common.schema.json#/$defs/effects" },
+      "midnight": { "$ref": "common.schema.json#/$defs/effects" },
+      "ordered": { "type": "boolean" },
       "boss": { "$ref": "common.schema.json#/$defs/id" }
     }
   }

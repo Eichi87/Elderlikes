@@ -310,6 +310,8 @@ test('Abenteuerstapel: aufgebraucht wird neu gemischt, es liegen immer 6 verschi
     assert.equal(s.decks.adventure.length, 0);
     for (let i = 0; i < 2000 && !s.result; i++) {
       s = apply(s, pack, chooseAction(s, pack));
+      // Im Endkampf liegen keine Abenteuer mehr aus.
+      if (s.boss.awake) break;
       const normal = s.board.filter((sl) => sl && !sl.portal);
       assert.equal(normal.length, 6, `Seed ${seed}, Schritt ${i}: ${normal.length} Abenteuer ausgelegt`);
       const ids = s.board.filter(Boolean).map((sl) => sl.id);

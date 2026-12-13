@@ -31,7 +31,8 @@
       },
       "fight": { "$ref": "common.schema.json#/$defs/conds" },
       "setup": { "$ref": "common.schema.json#/$defs/effects" },
-      "attack": { "$ref": "common.schema.json#/$defs/effects" }
+      "attack": { "$ref": "common.schema.json#/$defs/effects" },
+      "midnight": { "$ref": "common.schema.json#/$defs/effects" }
     }
   }
 }

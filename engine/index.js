@@ -17,6 +17,8 @@ export {
   isDieAvailable,
   activeRules,
   pendingChoice,
+  isOrdered,
+  effectsFeasible,
   autoDiscard,
   doomSpacesOf,
   monsterOptions,
