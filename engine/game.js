@@ -908,6 +908,12 @@ export function applyEffects(s, ix, effects, ctx) {
       case 'choose':
         offerEffects(s, ix, e.options, ctx.pid, { kind: 'effects' });
         break;
+      case 'bless':
+        for (const p of targets) blessPlayer(s, ix, p);
+        break;
+      case 'curse':
+        for (const p of targets) cursePlayer(s, ix, p);
+        break;
       case 'closeEntrance':
         setEntrance(s, ix, e, 'close');
         break;
@@ -1345,6 +1351,11 @@ function addFame(s, p, n) {
 
 function awaken(s, ix) {
   s.boss.awake = true;
+  // Segen und Flüche verfallen beim Erwachen (§25).
+  for (const p of s.players) {
+    p.blessed = false;
+    p.cursed = false;
+  }
   s.doom = s.boss.doomMax;
   log(s, 'awakened', { boss: s.boss.id });
   if (s.event) {
@@ -1401,6 +1412,10 @@ function attemptSucceeded(s, ix) {
   else fillSlot(s, ix, index);
   log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
   at.done = 'success';
+  if (p.cursed) {
+    p.cursed = false;
+    log(s, 'curseLifted', { pid: p.id });
+  }
   applyEffects(s, ix, card.reward, { pid: p.id });
   fireTriggers(s, ix, p, 'adventureWon');
 }
@@ -1430,6 +1445,10 @@ function attemptFailed(s, ix) {
   if (!found) return;
   const card = ix.adventures[found.slot.id];
   log(s, 'adventureFailed', { pid: p.id, adventure: found.slot.id });
+  if (p.blessed) {
+    p.blessed = false;
+    log(s, 'blessingLost', { pid: p.id });
+  }
   for (const hid of at.assisters) {
     if ((at.assistDone || []).includes(hid)) continue;
     const h = playerById(s, hid);
@@ -1568,6 +1587,73 @@ function createAttempt(s, target) {
     forceFail: false,
     done: null,
   };
+  blessCurseDice(s, target);
+}
+
+// ---------------------------------------------------------------- Segen und Fluch (§25, ab 0.17.0)
+
+const dieOfRole = (s, role) => s.diceSet.find((d) => d.role === role);
+
+/** Zu Beginn jedes Abenteuers: Gesegnete bekommen den Segenswürfel, Verfluchte den Fluchwürfel. */
+function blessCurseDice(s, target) {
+  const p = activePlayer(s);
+  const at = s.turn.attempt;
+  if (target === 'boss' || !p) return;
+  const b = p.blessed && dieOfRole(s, 'blessing');
+  if (b && isDieAvailable(s, b.inst)) at.dice.push({ inst: b.inst, die: b.die, face: null, st: 'pool' });
+  const c = p.cursed && dieOfRole(s, 'curse');
+  if (c) at.curse = { inst: c.inst, die: c.die, face: null };
+}
+
+/** Nach jedem Wurf: Zeigt der Fluchwürfel dasselbe wie ein anderer Würfel, gehen beide weg. */
+function curseMatch(s, ix) {
+  const at = s.turn.attempt;
+  if (!at || !at.curse || !at.curse.face) return;
+  const f = at.curse.face;
+  const same = at.dice.find((d) => d.st === 'pool' && d.face && d.face.sym === f.sym && (d.face.value || 0) === (f.value || 0));
+  if (!same) return;
+  same.st = 'gone';
+  if (ix.dice[same.die].role === 'bonus') s.turn.usedBonus.push(same.inst);
+  log(s, 'curseMatched', { die: same.die, face: f });
+  at.curse = null;
+  if (!poolDice(at).length && !at.done) {
+    if (at.target === 'boss') at.done = 'exhausted';
+    else at.forceFail = true;
+  }
+}
+
+function blessPlayer(s, ix, p) {
+  if (!dieOfRole(s, 'blessing')) return;
+  if (p.cursed) {
+    p.cursed = false;
+    log(s, 'curseLifted', { pid: p.id });
+    return;
+  }
+  if (p.blessed) {
+    // Schon gesegnet: stattdessen 1 Hinweis oder eine Karte nach Wahl.
+    const alt = [[{ type: 'gain', res: 'res_clue', amount: 1 }], ...['item_common', 'item_rare', 'spell'].map((deck) => [{ type: 'drawItem', deck }])];
+    offerEffects(s, ix, alt, p.id, { kind: 'effects' });
+    return;
+  }
+  p.blessed = true;
+  log(s, 'blessed', { pid: p.id });
+}
+
+function cursePlayer(s, ix, p) {
+  if (!dieOfRole(s, 'curse')) return;
+  if (p.blessed) {
+    p.blessed = false;
+    log(s, 'blessingLost', { pid: p.id });
+    return;
+  }
+  if (p.cursed) {
+    // Zweiter Fluch: Die Figur geht verloren.
+    log(s, 'curseDevours', { pid: p.id });
+    p.health = 0;
+    return;
+  }
+  p.cursed = true;
+  log(s, 'cursed', { pid: p.id });
 }
 
 function post(s, ix) {
@@ -1609,6 +1695,7 @@ function rerollDice(s, ix, at, insts) {
     d.face = rollFace(s, ix, d.die);
   }
   log(s, 'rerolled', { faces: at.dice.filter((d) => d.st === 'pool').map((d) => d.face) });
+  curseMatch(s, ix);
 }
 
 /** Würfel, der bei einem misslungenen Wurf automatisch abgelegt wird. */
@@ -1751,11 +1838,13 @@ const HANDLERS = {
     const pool = poolDice(at);
     if (!pool.length) fail('noDice');
     for (const d of pool) d.face = rollFace(s, ix, d.die);
+    if (at.curse) at.curse.face = rollFace(s, ix, at.curse.die);
     at.rolled = true;
     at.roll++;
     at.perRoll = {};
     at.assistedRoll = false;
-    log(s, 'rolled', { faces: pool.map((d) => d.face) });
+    log(s, 'rolled', { faces: pool.map((d) => d.face), curse: at.curse ? at.curse.face : undefined });
+    curseMatch(s, ix);
   },
 
   reroll(s, ix, a) {
@@ -1807,6 +1896,7 @@ const HANDLERS = {
     for (const c of costConds(task.conds)) {
       if (c.cost === 'clock') advanceClock(s, c.n || 1);
       else if (c.cost === 'doom') addDoom(s, ix, c.n || 1);
+      else if (c.cost === 'curse') cursePlayer(s, ix, p);
       else loseRes(s, p, c.cost, c.n);
     }
     at.rolled = false;

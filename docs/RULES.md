@@ -479,3 +479,15 @@ Geht eine Figur verloren (auch im Endkampf), wird eine Grabinschrift gezogen, ab
 - Fertigkeiten mit `perDay` bleiben nach Benutzung liegen und sind einmal pro Tag nutzbar; ohne `perDay` werden sie abgelegt. `loseItem` mit `deck: "skill"` entfernt eine Fertigkeit nach Wahl.
 - Relikte nutzen `restoreDice`: vor dem Wurf bis zu `n` Würfel einer Art zurück in den Wurf, auch solche, die nach einem misslungenen Wurf abgelegt wurden, aber nie mehr als vorhanden. Danach wird das Relikt abgelegt.
 - Jeder Gegenstand kann `after` haben: Effekte, die nach der Benutzung wirken.
+
+## 25. Segen und Fluch (ab App 0.17.0)
+
+Verfügbar, wenn das Paket je einen Würfel mit `role: "blessing"` und `role: "curse"` hat (Anzahl 1). Ausgelöst durch die Effekte `bless` und `curse` oder die Aufgabenkosten `{"cost": "curse"}`.
+
+- **Gesegnet:** Zu Beginn jedes Abenteuers (nicht im Endkampf) kommt der Segenswürfel dazu. Er ist ein ganz normaler Würfel des Versuchs und geht wie jeder andere verloren (Lösen, Ablegen, Zugende).
+- Wer gesegnet ist und erneut gesegnet wird, wählt stattdessen 1 Hinweis oder eine Karte (einfacher Gegenstand, besonderer Gegenstand, Zauber).
+- Der Segen verfällt, wenn die Figur an einem Abenteuer scheitert oder der Erzfeind erwacht. Wird eine gesegnete Figur verflucht, verliert sie nur den Segen.
+- **Verflucht:** Zu Beginn jedes Abenteuers kommt der Fluchwürfel dazu. Er wird mitgewürfelt, zählt aber für keine Aufgabe, kann nicht abgelegt, fokussiert, neu gewürfelt oder verändert werden und löst keinen Terror aus.
+- Nach jedem Wurf und Neuwurf: Zeigt der Fluchwürfel dasselbe Ergebnis (Symbol und Zahl) wie ein anderer Würfel, werden beide abgelegt. Die App nimmt den ersten passenden. Bleibt danach kein Würfel übrig, scheitert der Versuch.
+- Der Fluch verfällt, wenn die Figur ein Abenteuer besteht oder der Erzfeind erwacht. Wird eine verfluchte Figur gesegnet, verliert sie nur den Fluch.
+- Ein zweiter Fluch kostet die Figur (sie geht verloren).

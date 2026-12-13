@@ -18,7 +18,7 @@
         "sym": { "$ref": "#/$defs/taskSymbol" },
         "n": { "type": "integer", "minimum": 1, "maximum": 20 },
         "any": { "type": "array", "items": { "$ref": "#/$defs/taskSymbol" }, "minItems": 2, "maxItems": 2 },
-        "cost": { "enum": ["res_health", "res_sanity", "clock", "doom"] }
+        "cost": { "enum": ["res_health", "res_sanity", "clock", "doom", "curse"] }
       }
     },
     "conds": { "type": "array", "items": { "$ref": "#/$defs/cond" }, "minItems": 1, "maxItems": 8 },
@@ -32,7 +32,7 @@
             "gain", "lose", "loseMax", "healFull", "drawItem", "gainKey", "openPortal", "spawnMonster",
             "addDoom", "removeDoom", "addDie", "failAdventure", "discardDice", "advanceClock", "loseItem",
             "choose", "skipClock", "returnMonster", "loseKey",
-            "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack"
+            "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack", "bless", "curse"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },

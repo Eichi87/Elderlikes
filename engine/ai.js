@@ -58,6 +58,7 @@ function chooseMove(s, pack, p) {
       for (const c of costConds(t.conds)) {
         if (c.cost === 'res_health' && p.health - c.n <= 1) diff += 50;
         if (c.cost === 'res_sanity' && p.sanity - c.n <= 1) diff += 50;
+        if (c.cost === 'curse' && p.cursed) diff += 50;
       }
     }
     if (diff > dice + 1) continue;

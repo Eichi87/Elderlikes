@@ -101,6 +101,62 @@
           "sym": "sym_e"
         }
       ]
+    },
+    "die_segen": {
+      "role": "blessing",
+      "count": 1,
+      "color": "#f1ead2",
+      "faces": [
+        {
+          "sym": "sym_a",
+          "value": 1
+        },
+        {
+          "sym": "sym_a",
+          "value": 2
+        },
+        {
+          "sym": "sym_a",
+          "value": 3
+        },
+        {
+          "sym": "sym_b"
+        },
+        {
+          "sym": "sym_c"
+        },
+        {
+          "sym": "sym_d"
+        }
+      ]
+    },
+    "die_fluch": {
+      "role": "curse",
+      "count": 1,
+      "color": "#26222b",
+      "faces": [
+        {
+          "sym": "sym_a",
+          "value": 1
+        },
+        {
+          "sym": "sym_a",
+          "value": 2
+        },
+        {
+          "sym": "sym_a",
+          "value": 3
+        },
+        {
+          "sym": "sym_b"
+        },
+        {
+          "sym": "sym_c"
+        },
+        {
+          "sym": "sym_d"
+        }
+      ]
     }
   }
 }

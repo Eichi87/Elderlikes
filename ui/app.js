@@ -477,6 +477,13 @@ function avatarHtml(p, cls = 'av') {
   return artHtml(p.characterId, 'art avatar') || `<span class="${cls}" aria-hidden="true">${esc(initials(p))}</span>`;
 }
 
+/** Segen oder Fluch einer Figur als kleines Symbol (§25). */
+function blessBadge(p) {
+  if (p.blessed) return `<span class="tab-bag blessed" title="${esc(t('fx.blessed'))}" aria-label="${esc(t('fx.blessed'))}">☀</span>`;
+  if (p.cursed) return `<span class="tab-bag cursed" title="${esc(t('fx.cursed'))}" aria-label="${esc(t('fx.cursed'))}">☾</span>`;
+  return '';
+}
+
 /** Reiter für alle Figuren (0.6.0): die aktive mit allen Werten, ein Tipp öffnet Ausrüstung und Verlauf. */
 function tabsHtml(s) {
   const low = (v, max) => (v <= Math.max(1, Math.floor(max / 3)) ? 'low' : '');
@@ -486,12 +493,12 @@ function tabsHtml(s) {
       const stat = (res, cls, val, max) =>
         `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
       return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
-        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}</span>
+        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}${blessBadge(p)}</span>
         <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
     }
     const loc = E.isEntranceLoc(p.location) ? locName(s, p.location) : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
     return `<div class="tab other ${p.eliminated ? 'out' : ''}" title="${esc(playerLabel(p))}${loc ? ` · ${esc(loc)}` : ''}">
-      <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span></span>
+      <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span>${blessBadge(p)}</span>
       <span class="tab-stats"><span class="me-st h ${low(p.health, p.maxHealth)}"><b>${Math.max(0, p.health)}</b>${deltaHtml(d.res_health)}</span><span class="me-st s ${low(p.sanity, p.maxSanity)}"><b>${Math.max(0, p.sanity)}</b>${deltaHtml(d.res_sanity)}</span>${mean() ? `<span class="me-st f">★<b>${p.fame || 0}</b></span>` : ''}</span></div>`;
   });
   return `<nav class="tabs" aria-label="${esc(term('characters'))}">${tabs.join('')}</nav>`;
@@ -860,6 +867,7 @@ function attemptParts(s) {
   const tray = `<div class="tray">${pool.map((d, i) => dieBtn(d, 'pool', '', i)).join('')}</div>
     ${kept.length ? `<div class="tray-row"><small>${t('game.kept')}</small>${kept.map((k) => dieBtn(k, 'kept', `<em>${esc(playerLabel(player(k.pid)))}</em>`)).join('')}</div>` : ''}
     ${held.length ? `<div class="tray-row"><small>${t('game.held')}</small>${held.map((d) => dieBtn(d, 'held', `<em>${esc(ix().items[d.spell].name)}</em>`)).join('')}</div>` : ''}
+    ${at.curse ? `<div class="tray-row cursed"><small>${esc(t('game.curseDie'))}</small><span class="die cursed-die" style="--die:${dieColor(at.curse.die)}" title="${esc(t('game.curseHint'))}">${at.curse.face ? faceHtml(at.curse.face) : '☾'}</span><small>${esc(t('game.curseHint'))}</small></div>` : ''}
     ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
   let controls;
   if (!at.rolled) {
@@ -1024,8 +1032,8 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
-  adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
+  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
+  adventureWon: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };

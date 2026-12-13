@@ -228,6 +228,17 @@
               "amount": 1
             }
           ]
+        },
+        {
+          "label": "Segen erbitten",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "bless"
+            }
+          ]
         }
       ]
     }
