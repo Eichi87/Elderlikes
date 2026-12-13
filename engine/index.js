@@ -32,4 +32,4 @@ export {
   CLOCK_STEPS,
   MAX_PLAYERS,
 } from './game.js';
-export { chooseAction } from './ai.js';
+export { chooseAction, suggestUses } from './ai.js';

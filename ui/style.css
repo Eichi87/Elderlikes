@@ -740,3 +740,14 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .nrow .chip .fx-name { white-space: normal; }
 .nrow .chip { white-space: normal; text-align: left; }
 .nsec.nohead .nrows { padding-left: 0; }
+
+/* 0.11.1: Vorschläge für Gegenstände/Fähigkeit im Würfel-Dock; betroffene Würfel gestrichelt markiert. */
+.suggestions { display: flex; flex-direction: column; gap: 6px; }
+button.suggest { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 12px; min-height: 0; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+button.suggest .bulb { flex: none; font-size: 1.2rem; line-height: 1; }
+button.suggest .txt { flex: 1; min-width: 0; }
+button.suggest small .face { display: inline-flex; vertical-align: middle; }
+button.suggest small .sym { width: 1.2em; height: 1.2em; }
+button.suggest b { display: block; }
+button.suggest small { display: block; opacity: .85; }
+.die.hinted:not(.sel) { outline: 2px dashed var(--accent); outline-offset: 3px; }
