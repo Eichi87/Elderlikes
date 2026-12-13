@@ -2,7 +2,7 @@
 // Sie spielt regelkonform, aber nicht optimal. Keine DOM-Abhängigkeit.
 
 import { SYM, minimalSubset, countValue, matchesSym, countNeeded, diceConds, costConds } from './dice.js';
-import { indexPack, activePlayer, openTasks, remainingTasks, trophyTotal, tasksOf, activeRules, pendingChoice, SHOP_PRICES, canApply, apply as applyFn } from './game.js';
+import { indexPack, activePlayer, openTasks, remainingTasks, trophyTotal, tasksOf, activeRules, pendingChoice, SHOP_PRICES, canApply, apply as applyFn, entranceView, entranceLocs, isEntranceLoc } from './game.js';
 
 const EXPECTED_COUNT_PER_DIE = 1.2; // grob: Erwartungswert Zählsymbol pro Grundwürfel
 
@@ -45,7 +45,7 @@ function chooseMove(s, pack, p) {
   const lowHealth = p.health <= 2 || p.sanity <= 2;
   const r = activeRules(s, ix);
   if ((lowHealth && (trophies >= 2 || !r.noFreeHeal)) || (trophies >= SHOP_PRICES.key && !r.shopClosed)) {
-    return { type: 'move', to: 'base' };
+    return { type: 'move', to: homeLoc(s, ix) };
   }
   const dice = availableStd(s);
   let best = null;
@@ -67,12 +67,26 @@ function chooseMove(s, pack, p) {
       best = slot;
     }
   }
-  if (!best) return { type: 'move', to: 'base' };
+  if (!best) return { type: 'move', to: homeLoc(s, ix) };
   return { type: 'move', to: best.uid };
+}
+
+/** Eingang mit Basisfunktionen (Heilen, Laden), sonst der erste (§24). */
+function homeLoc(s, ix) {
+  return entranceLocs(s).find((loc) => entranceView(s, ix, loc).base) || 'base';
 }
 
 function chooseBase(s, pack, p) {
   const ix = indexPack(pack);
+  const ent = entranceView(s, ix, p.location);
+  if (ent && (!ent.base || ent.mandatory)) {
+    // Erste Eingangsaktion, die sich gerade lohnt und bezahlbar ist; sonst nichts tun.
+    for (let i = 0; i < ent.actions.length; i++) {
+      const a = { type: 'base', action: 'entrance', index: i };
+      if (canApply(s, pack, a)) return a;
+    }
+    if (!ent.base) return { type: 'base', action: 'rest' };
+  }
   const r = activeRules(s, ix);
   const trophies = trophyTotal(p);
   if (trophies >= SHOP_PRICES.key && !r.shopClosed) return { type: 'base', action: 'shop', item: 'key' };
@@ -190,7 +204,7 @@ export function chooseAction(s, pack) {
   }
   const p = activePlayer(s);
   if (s.turn.phase === 'move') return chooseMove(s, pack, p);
-  if (s.turn.phase === 'action' && p.location === 'base' && !s.turn.attempt) return chooseBase(s, pack, p);
+  if (s.turn.phase === 'action' && isEntranceLoc(p.location) && !s.turn.attempt) return chooseBase(s, pack, p);
   if (s.turn.phase === 'action' && s.turn.attempt) return chooseAttempt(s, pack, p);
   return null;
 }

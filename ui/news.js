@@ -145,7 +145,7 @@ export function turnsOf(log, skip = LOG_SKIP) {
   return out;
 }
 
-// ---------------------------------------------------------------- Uhr (ab 0.15.2)
+// ---------------------------------------------------------------- Uhr (ab 0.16.1)
 
 /**
  * Züge bis Mitternacht, den laufenden mitgezählt (Uhr rückt am Zugende vor, §5, §9). Hat die Uhr in diesem Zug

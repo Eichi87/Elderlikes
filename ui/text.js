@@ -70,6 +70,12 @@ export function condsHtml(conds) {
   return conds.map(condHtml).join('');
 }
 
+/** Name einer Karte aus modules.json (Eingang, Leiste …). */
+function modName(kind, id) {
+  const x = ((pack && pack.modules && pack.modules[kind]) || []).find((y) => y.id === id);
+  return x ? x.name : id;
+}
+
 export function effectText(e) {
   const p = {
     amount: e.amount,
@@ -78,6 +84,8 @@ export function effectText(e) {
     deck: term(e.deck),
     die: term(e.die),
     sym: term(e.sym),
+    entrance: e.entrance ? modName('entrances', e.entrance) : t('eff.anEntrance'),
+    track: e.track ? modName('tracks', e.track) : '',
   };
   if (e.type === 'choose') return t('eff.choose', { text: (e.options || []).map((o) => effectsText(o)).join(t('eff.or')) });
   let text = t(e.type === 'loseItem' && e.deck ? 'eff.loseItemDeck' : `eff.${e.type}`, p);
@@ -101,6 +109,7 @@ export function itemUseText(def) {
         amount: u.amount || 1,
         sym: term(u.to),
         slots: u.slots || 1,
+        n: u.n || 1,
       }),
     );
   }
@@ -115,11 +124,11 @@ export function itemUseText(def) {
 // Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
 const FALLBACK = {
   res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
-  choose: '⇄', any: '☝',
+  choose: '⇄', any: '☝', track: '▸', entrance: '⌂', skill: '★', relic: '⚱',
   item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
   portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
 };
-const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster']);
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack']);
 
 /** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
 function fxIcon(key) {
@@ -160,6 +169,9 @@ export function effectChip(e, { short = false } = {}) {
     case 'skipClock': ico = fxIcon('clock'); num = '✋'; label = t('fx.skipClock'); break;
     case 'returnMonster': ico = fxIcon('monster'); num = '↩'; label = t('fx.returnMonster'); break;
     case 'choose': ico = fxIcon('choose'); label = effectText(e); break;
+    case 'advanceTrack': ico = fxIcon('track'); num = `+${n}`; label = modName('tracks', e.track); break;
+    case 'retreatTrack': ico = fxIcon('track'); num = `−${n}`; label = modName('tracks', e.track); break;
+    case 'closeEntrance': case 'openEntrance': case 'flipEntrance': ico = fxIcon('entrance'); label = effectText(e); break;
     case 'openPortal': ico = fxIcon('portal'); label = term('portal'); break;
     case 'spawnMonster': ico = fxIcon('monster'); label = term('monster'); break;
     case 'failAdventure': ico = fxIcon('fail'); label = t('fx.fail'); break;

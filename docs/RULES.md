@@ -424,7 +424,7 @@ Die Erweiterungen bringen viele kleine Regeln mit, die mehrere von ihnen teilen.
 - `midnight` an einem Monster: wirkt zu jeder Mitternacht, solange das Monster unbesiegt ausliegt.
 - `ordered` an einem Monster: Die Karte, auf der es lauert, muss in Reihenfolge gelöst werden.
 - `midnight` am Erzfeind: wirkt zu jeder Mitternacht, solange er noch schläft.
-- Reihenfolge zu Mitternacht: Erzfeind, Monster, Abenteuer, zuletzt die Mitternachtsfolgen des alten Ereignisses; danach wird das neue Ereignis gezogen.
+- Reihenfolge zu Mitternacht: Erzfeind, Spielformat (§24), Monster, Abenteuer, die Mitternachtsfolgen des alten Ereignisses, zuletzt ausgelöste Effekte der Figuren (z. B. Phobien, §23); danach wird das neue Ereignis gezogen.
 
 ### 22.4 Ereignisse
 
@@ -456,3 +456,26 @@ Geht eine Figur verloren (auch im Endkampf), wird eine Grabinschrift gezogen, ab
 - Zusatzeffekte der Karte: beim Aufdecken (`start`), zu Beginn jedes Angriffs einer Figur (`onTurn`), bei jedem Angriff des Erzfeindes (`bossAttack`).
 - Kampfereignisse (Karten ohne Reihenfolge) wirken beim Aufdecken; danach wird sofort die nächste Karte aufgedeckt.
 - Ist der Stapel aufgebraucht, werden alle Karten außer der aktuellen neu gemischt.
+
+## 24. Spielformate, Eingänge, Leisten, Fertigkeiten und Relikte (ab App 0.16.0)
+
+### 24.1 Spielformat und Eingänge
+
+- Ein Paket kann in `modules.json` Spielformate anbieten. In der Vorbereitung wählt man „Grundspiel“ oder ein Format. Ein Format bestimmt die Eingänge, die Szenarioleisten, Aufbaueffekte (`setup`) und Mitternachtseffekte (`midnight`, nach denen des Erzfeindes).
+- Mit Format ersetzen die Eingänge die Basis. Der erste Eingang ist der Startort: Dort beginnen alle Figuren, und dorthin kehren sie nach einem bestandenen Abenteuer zurück. „Der Eingang“ in Effekten meint diesen ersten Eingang.
+- In der Bewegungsphase darf man auf jeden Eingang ziehen. Wer am Ende der Bewegung an einem Eingang steht, würfelt nicht, sondern darf genau eine Aktion dieses Eingangs ausführen (Kosten in Trophäen und/oder Hinweisen bezahlen, dann die Effekte) oder nichts tun.
+- Eingänge mit `base` bieten zusätzlich Heilen, Suchen und Laden wie die Basis. Bei einem Pflicht-Eingang (`mandatory`) muss man eine Aktion ausführen, wenn eine bezahlbar ist.
+- Geschlossene Eingänge (`closeEntrance`) darf man betreten, ihre Aktionen und Basisfunktionen aber nicht nutzen. `openEntrance` öffnet wieder. Ohne Angabe eines Eingangs trifft es einen zufälligen offenen bzw. geschlossenen.
+- `flipEntrance` dreht einen Eingang mit Rückseite um (ohne Angabe den ersten). Die Rückseite hat eigenen Namen, eigene Aktionen und eigene Basisfunktionen.
+
+### 24.2 Szenarioleisten
+
+- Eine Leiste hat Felder 0 bis `length` und einen Startwert. `advanceTrack` rückt den Marker vor, `retreatTrack` zurück.
+- Felder mit Effekten wirken, wenn der Marker sie betritt. Felder mit `push` wirken stattdessen, wenn der Marker am Ende steht und noch weiter geschoben wird (wie die Dunkle-Gewässer-Leiste).
+
+### 24.3 Fertigkeiten und Relikte
+
+- Zwei neue Kartenarten: `skill` (Fertigkeit) und `relic` (Relikt). Sie kommen über Effekte ins Spiel (`drawItem`), nicht über den Laden.
+- Fertigkeiten mit `perDay` bleiben nach Benutzung liegen und sind einmal pro Tag nutzbar; ohne `perDay` werden sie abgelegt. `loseItem` mit `deck: "skill"` entfernt eine Fertigkeit nach Wahl.
+- Relikte nutzen `restoreDice`: vor dem Wurf bis zu `n` Würfel einer Art zurück in den Wurf, auch solche, die nach einem misslungenen Wurf abgelegt wurden, aber nie mehr als vorhanden. Danach wird das Relikt abgelegt.
+- Jeder Gegenstand kann `after` haben: Effekte, die nach der Benutzung wirken.

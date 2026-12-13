@@ -11,7 +11,7 @@ test('jeder Log-Schlüssel der Engine hat einen Text', () => {
   const keys = new Set();
   for (const f of readdirSync(engineDir).filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(new URL(f, engineDir), 'utf8');
-    for (const m of src.matchAll(/log\(s, '(\w+)'/g)) keys.add(m[1]);
+    for (const m of src.matchAll(/log\(s, '(\w+)'[,)]/g)) keys.add(m[1]);
   }
   const missing = [...keys].filter((k) => !SPECIAL.has(k) && !de['log.' + k]);
   assert.deepEqual(missing, []);

@@ -4,12 +4,28 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.15.2] – 2026-12-13
+## [0.16.1] – 2026-12-13
 
 ### Behoben
 - **Uhr über Mitternacht hinaus:** Kostet die letzte Aufgabe eines Abenteuers Zeit oder stellt ein Ereignis zu Mitternacht die Uhr vor, rückt die Uhr regelgerecht zweimal vor (Aufgabe bzw. Ereignis plus Uhrphase, Mitternacht genau einmal, Regelheft: „XII oder später“). Die Einblendung lässt den Zeiger jetzt erst bis 12 laufen, dort schlägt es Mitternacht, dann rückt er weiter; der Text sagt „Die Uhr wurde zusätzlich vorgestellt: noch 3 Züge bis Mitternacht“. Vorher sprang der Zeiger kommentarlos auf III.
 - Erreicht die Uhr mitten im Zug 12 (Aufgabe mit Zeitkosten), zeigt die Kopfleiste „Mitternacht am Zugende“ statt „noch 4 bis Mitternacht“, die Einblendung heißt „Die Zeit verrinnt“ statt „Der Zug ist vorbei“.
-- Offline-Cache `elderlikes-0.15.2`.
+- Offline-Cache `elderlikes-0.16.1`.
+
+## [0.16.0] – 2026-12-13
+
+Dritte Stufe des Erweiterungsplans: Spielformate mit Eingängen und Szenarioleisten, Fertigkeiten und Relikte (docs/RULES.md §24).
+
+### Neu
+- **Spielformat** in der Vorbereitung wählbar, wenn das Paket welche hat. Ein Format bringt Eingänge statt der Basis, Szenarioleisten, Aufbau- und Mitternachtseffekte mit.
+- **Eingänge:** mehrere Orte mit eigenen Aktionen (Kosten in Trophäen/Hinweisen), optional mit Basisfunktionen, Pflicht-Eingänge, schließen/öffnen und umdrehen (Rückseite). In der Ortsleiste, der Übersicht und als eigener Aktionsbildschirm.
+- **Szenarioleisten** in der Kopfleiste mit Feldern, die beim Betreten oder beim Schieben über das Ende wirken.
+- **Fertigkeiten und Relikte** als neue Kartenarten. Relikte holen vor dem Wurf Würfel zurück, auch abgelegte. Gegenstände können Effekte nach der Benutzung haben (`after`).
+- Neue Effekte `closeEntrance`, `openEntrance`, `flipEntrance`, `advanceTrack`, `retreatTrack`.
+- Testpaket „Die Feste am Nebelpass“ 1.6.0 mit dem Format „Die Belagerung“ (3 Eingänge, Belagerungsleiste), einer Fertigkeit und einem Relikt.
+
+### Geändert
+- Die KI nutzt Eingänge und zieht zum Heilen an einen Eingang mit Basisfunktionen.
+- Offline-Cache `elderlikes-0.16.0`.
 
 ## [0.15.1] – 2026-12-13
 

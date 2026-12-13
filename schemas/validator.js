@@ -178,6 +178,8 @@ const EFFECT_NEEDS = {
   addDie: ['die'],
   discardDice: ['sym'],
   choose: ['options'],
+  advanceTrack: ['track'],
+  retreatTrack: ['track'],
 };
 
 function checkEffect(e, where, errors, ctx) {
@@ -187,6 +189,10 @@ function checkEffect(e, where, errors, ctx) {
   if (e.type === 'loseMax' && !['res_health', 'res_sanity', 'choice'].includes(e.res)) errors.push(`${where}: "loseMax" nur für Ausdauer/Seele`);
   if (e.options && e.type !== 'choose') errors.push(`${where}: "options" nur bei "choose"`);
   if (e.target === 'any' && e.type !== 'gain') errors.push(`${where}: target "any" nur bei "gain"`);
+  if (e.track && !(ctx.tracks || new Set()).has(e.track)) errors.push(`${where}: unbekannte Leiste "${e.track}"`);
+  if (e.entrance && !(ctx.entrances || new Set()).has(e.entrance)) errors.push(`${where}: unbekannter Eingang "${e.entrance}"`);
+  if (e.track && !['advanceTrack', 'retreatTrack'].includes(e.type)) errors.push(`${where}: "track" nur bei advanceTrack/retreatTrack`);
+  if (e.entrance && !/Entrance$/.test(e.type)) errors.push(`${where}: "entrance" nur bei Eingangseffekten`);
 }
 
 /**
@@ -239,7 +245,9 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   }
   // Module (modules.json, ab 0.15.0): IDs je Modul eindeutig, Effekte gültig.
   const mods = data['modules.json'] || {};
-  for (const key of ['phobias', 'epitaphs', 'battles']) {
+  ctx.tracks = new Set((mods.tracks || []).map((x) => x.id));
+  ctx.entrances = new Set((mods.entrances || []).map((x) => x.id));
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats']) {
     const seen = new Set();
     for (const x of mods[key] || []) {
       if (seen.has(x.id)) errors.push(`modules.json.${key}: ID "${x.id}" doppelt`);
@@ -260,6 +268,26 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     if (!b.first && (b.onTurn || b.bossAttack)) errors.push(`${w}: Kampfereignis (ohne "first") hat nur "start"`);
   }
   if (mods.battles && !mods.battles.some((b) => b.first)) errors.push('modules.json.battles: mindestens eine Karte mit "first" nötig');
+  for (const en of mods.entrances || []) {
+    const w = `modules.json.entrances:${en.id}`;
+    for (const side of [en, en.back].filter(Boolean))
+      (side.actions || []).forEach((a, i) => eachEffect(a.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}${side === en ? '' : '.back'}.actions[${i}]`));
+  }
+  for (const tr of mods.tracks || []) {
+    const w = `modules.json.tracks:${tr.id}`;
+    if ((tr.start || 0) > tr.length) errors.push(`${w}: "start" liegt außerhalb der Leiste`);
+    for (const f of tr.spaces || []) {
+      if (f.at > tr.length) errors.push(`${w}.spaces: Feld ${f.at} außerhalb der Leiste`);
+      eachEffect(f.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.spaces.${f.at}`);
+    }
+  }
+  for (const fm of mods.formats || []) {
+    const w = `modules.json.formats:${fm.id}`;
+    for (const id of fm.entrances || []) if (!ctx.entrances.has(id)) errors.push(`${w}: unbekannter Eingang "${id}"`);
+    for (const id of fm.tracks || []) if (!ctx.tracks.has(id)) errors.push(`${w}: unbekannte Leiste "${id}"`);
+    eachEffect(fm.setup, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.setup`);
+    eachEffect(fm.midnight, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.midnight`);
+  }
   if (data['visuals.json']) checkVisuals(data['visuals.json'], ids, errors);
 
   const bonusDice = new Set(Object.entries(dice).filter(([, d]) => d.role === 'bonus').map(([id]) => id));
@@ -329,7 +357,9 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
       if (u.type === 'changeFace' && !u.to) errors.push(`${w}: changeFace braucht "to"`);
       if (u.type === 'hold' && it.deck !== 'spell') errors.push(`${w}: "hold" nur für Zauber`);
     }
-    if (it.perDay && it.deck !== 'ally') errors.push(`${w}: "perDay" nur für Verbündete`);
+    if (it.perDay && !['ally', 'skill'].includes(it.deck)) errors.push(`${w}: "perDay" nur für Verbündete und Fertigkeiten`);
+    if (it.use && it.use.type === 'restoreDice' && !it.use.die) errors.push(`${w}: restoreDice braucht "die"`);
+    eachEffect(it.after, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.after`);
     eachEffect(it.cost, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.cost`);
   }
 
@@ -346,7 +376,11 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     spell: data['items.json'].filter((i) => i.deck === 'spell').length,
     ally: data['items.json'].filter((i) => i.deck === 'ally').length,
   };
-  for (const key of ['phobias', 'epitaphs', 'battles']) if (mods[key]) counts[key] = mods[key].length;
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats']) if (mods[key]) counts[key] = mods[key].length;
+  for (const d of ['skill', 'relic']) {
+    const n = data['items.json'].filter((i) => i.deck === d).length;
+    if (n) counts[d] = n;
+  }
   return { errors, counts };
 }
 

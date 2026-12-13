@@ -241,12 +241,19 @@ function renderSetup() {
       ${info}</fieldset>`;
   }).join('');
   const boss = s.boss && ix().bosses[s.boss];
+  // Spielformate aus modules.json (§24): Grundspiel oder ein Format mit Eingängen und Leisten.
+  const formats = (p.modules && p.modules.formats) || [];
+  const fmt = formats.find((f) => f.id === s.format);
+  const formatSel = formats.length
+    ? `<label>${esc(t('setup.format'))}<select data-change="setFormat"><option value="">${esc(t('setup.formatBase'))}</option>${formats.map((f) => `<option value="${esc(f.id)}" ${s.format === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>${fmt ? `<p class="hint">${esc(fmt.text)}</p>` : ''}`
+    : '';
   return `<div class="screen setup">
     <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(p.meta.name)}</h2><span class="bar-end">${musicToggleHtml()}</span></header>
     ${coverHtml(p.meta.name)}
     ${messageHtml()}
     <label>${esc(term('boss'))}<select data-change="setBoss">${bosses}</select></label>
     ${boss ? `${artHtml(boss.id, 'art wide', boss.name)}<p class="flavor">${esc(boss.flavor)}</p><p>${esc(term('res_doom'))} ${boss.doom} · ${esc(term('res_key'))} ${boss.keys}</p>` : ''}
+    ${formatSel}
     <div class="field"><span>${t('setup.players')}</span><div class="seg">${counts}</div></div>
     ${rows}
     ${optionsHtml(s)}
@@ -386,6 +393,7 @@ function hudHtml(s) {
         <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
         <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
       </div>
+      ${scenarioTracksHtml(s)}
       ${eventHtml(s)}
     </div>
   </header>`;
@@ -481,7 +489,7 @@ function tabsHtml(s) {
         <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}</span>
         <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
     }
-    const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
+    const loc = E.isEntranceLoc(p.location) ? locName(s, p.location) : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
     return `<div class="tab other ${p.eliminated ? 'out' : ''}" title="${esc(playerLabel(p))}${loc ? ` · ${esc(loc)}` : ''}">
       <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span></span>
       <span class="tab-stats"><span class="me-st h ${low(p.health, p.maxHealth)}"><b>${Math.max(0, p.health)}</b>${deltaHtml(d.res_health)}</span><span class="me-st s ${low(p.sanity, p.maxSanity)}"><b>${Math.max(0, p.sanity)}</b>${deltaHtml(d.res_sanity)}</span>${mean() ? `<span class="me-st f">★<b>${p.fame || 0}</b></span>` : ''}</span></div>`;
@@ -631,8 +639,11 @@ const mean = () => !!(ui.state && ui.state.options && ui.state.options.mean);
 
 /** Reihenfolge der Orte in der Ortsleiste: alle Karten auf dem Tisch, dann die Basis. */
 function locOrder(s) {
-  return [...s.board.filter(Boolean).map((sl) => sl.uid), 'base'];
+  return [...s.board.filter(Boolean).map((sl) => sl.uid), ...(s.entrances && s.entrances.length ? E.entranceLocs(s) : ['base'])];
 }
+
+/** Eingang an einem Ort (§24) oder null (klassische Basis). */
+const entView = (s, uid) => (E.isEntranceLoc(uid) ? E.entranceView(s, ix(), uid) : null);
 
 /** Welcher Ort groß gezeigt wird: der gewählte, sonst der aktuelle Ort der Figur, sonst der erste. */
 function focusUid(s) {
@@ -643,7 +654,8 @@ function focusUid(s) {
 }
 
 function locName(s, uid) {
-  return uid === 'base' ? term('base') : ix().adventures[E.findSlot(s, uid).slot.id].name;
+  if (E.isEntranceLoc(uid)) return entView(s, uid)?.name || term('base');
+  return ix().adventures[E.findSlot(s, uid).slot.id].name;
 }
 
 function hereHtml(s, uid) {
@@ -651,16 +663,51 @@ function hereHtml(s, uid) {
   return here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : '';
 }
 
-function baseCardHtml(s) {
-  return `<article class="card base focus"><header><h3>${esc(term('base'))}</h3></header>
+function baseCardHtml(s, uid = 'base') {
+  const v = entView(s, uid);
+  if (!v) {
+    return `<article class="card base focus"><header><h3>${esc(term('base'))}</h3></header>
     <ul class="base-list"><li>${esc(term('base_heal'))}</li><li>${esc(term('base_search'))}</li><li>${esc(term('base_shop'))}</li></ul>
     ${hereHtml(s, 'base')}</article>`;
+  }
+  const list = [...(v.base ? [term('base_heal'), term('base_search'), term('base_shop')] : []), ...v.actions.map(entranceActionText)];
+  return `<article class="card base focus ${v.closed ? 'closed' : ''}"><header><h3>${esc(v.name)}</h3>${v.closed ? `<span class="badge">${esc(t('ent.closed'))}</span>` : ''}</header>
+    <p class="flavor">${esc(v.flavor)}</p>
+    ${list.length ? `<ul class="base-list">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="hint">${esc(t(v.closed ? 'ent.closedHint' : 'ent.none'))}</p>`}
+    ${v.mandatory && !v.closed ? `<small>${esc(t('ent.mandatory'))}</small>` : ''}
+    ${hereHtml(s, uid)}</article>`;
+}
+
+/** Eine Aktion eines Eingangs als Text: Kosten → Wirkung. */
+function entranceActionText(a) {
+  const cost = [];
+  if (a.cost && a.cost.trophies) cost.push(`${a.cost.trophies} ${term('trophies')}`);
+  if (a.cost && a.cost.clues) cost.push(`${a.cost.clues} ${term('res_clue')}`);
+  const what = a.label ? `${a.label}: ${effectsText(a.effects)}` : effectsText(a.effects);
+  return cost.length ? `${cost.join(' + ')} → ${what}` : what;
+}
+
+/** Szenarioleisten (§24.2) unter der Verhängnisleiste. */
+function scenarioTracksHtml(s) {
+  if (!s.tracks) return '';
+  return Object.entries(s.tracks)
+    .map(([id, pos]) => {
+      const def = ix().tracks[id];
+      if (!def) return '';
+      const cells = Array.from({ length: def.length + 1 }, (_, i) => {
+        const sp = (def.spaces || []).filter((x) => x.at === i);
+        const tip = sp.map((x) => `${x.label ? x.label + ': ' : ''}${x.push ? t('track.push') + ' ' : ''}${effectsText(x.effects)}`).join(' / ');
+        return `<i class="${i === pos ? 'on' : ''} ${sp.length ? 'fx' : ''}" title="${esc(tip)}"></i>`;
+      }).join('');
+      return `<div class="track scen" title="${esc(def.flavor || def.name)}"><span class="lbl">${esc(def.name)}</span><b>${pos}/${def.length}</b><span class="cells">${cells}</span></div>`;
+    })
+    .join('');
 }
 
 /** Ortswahl: ein Ort groß (Wischen oder ‹ › blättert). */
 function focusHtml(s) {
   const uid = focusUid(s);
-  if (uid === 'base') return baseCardHtml(s);
+  if (E.isEntranceLoc(uid)) return baseCardHtml(s, uid);
   return cardHtml(E.findSlot(s, uid).slot, { interactive: false, focus: true });
 }
 
@@ -691,8 +738,17 @@ function mapHtml(s) {
       <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
     </button>`;
   });
-  tiles.push(`<button class="tile base ${sel === 'base' ? 'sel' : ''}" data-act="focus" data-uid="base"><span class="tile-head"><b>${esc(term('base'))}</b></span>
+  if (s.entrances && s.entrances.length) {
+    for (const uid of E.entranceLocs(s)) {
+      const v = entView(s, uid);
+      const info = v.closed ? t('ent.closed') : [...(v.base ? [term('base_heal'), term('base_shop')] : []), ...v.actions.map(entranceActionText)].join(' · ');
+      tiles.push(`<button class="tile base ${sel === uid ? 'sel' : ''} ${v.closed ? 'closed' : ''}" data-act="focus" data-uid="${uid}"><span class="tile-head"><b>${esc(v.name)}</b></span>
+    <span class="tile-foot"><small>${esc(info)}</small>${who(uid)}</span></button>`);
+    }
+  } else {
+    tiles.push(`<button class="tile base ${sel === 'base' ? 'sel' : ''}" data-act="focus" data-uid="base"><span class="tile-head"><b>${esc(term('base'))}</b></span>
     <span class="tile-foot"><small>${esc(term('base_heal'))} · ${esc(term('base_search'))} · ${esc(term('base_shop'))}</small>${who('base')}</span></button>`);
+  }
   return `<div class="tiles">${tiles.join('')}</div>`;
 }
 
@@ -700,7 +756,7 @@ function mapHtml(s) {
 function locbarHtml(s) {
   const sel = focusUid(s);
   const pills = locOrder(s).map((uid) => {
-    const slot = uid === 'base' ? null : E.findSlot(s, uid).slot;
+    const slot = E.isEntranceLoc(uid) ? null : E.findSlot(s, uid).slot;
     const mons = slot ? slot.monsters.filter((m) => !m.defeated).length : 0;
     const here = s.players.some((p) => p.location === uid);
     return `<button class="${uid === sel && !ui.map ? 'on' : ''}" data-act="focus" data-uid="${uid}" aria-current="${uid === sel}">${mons ? '<span class="pin-mon" aria-hidden="true">☠</span>' : ''}<span class="nm">${esc(locName(s, uid))}</span>${here ? '<span class="pin-who" aria-hidden="true">●</span>' : ''}</button>`;
@@ -725,8 +781,22 @@ function stealHtml(s) {
     <div class="row-wrap">${victims.map((q) => `<button class="small" data-act="steal" data-pid="${q.id}">${esc(t('game.steal', { name: playerLabel(q) }))} (${q.items.length})</button>`).join('')}</div></section>`;
 }
 
+/** Am Eingang (§24): eigene Aktionen, Basisfunktionen nur, wenn der Eingang sie anbietet. */
+function entranceHtml(s, v) {
+  const acts = v.actions
+    .map((a, i) => `<button data-act="entranceAct" data-i="${i}" ${E.canApply(s, ui.pack, { type: 'base', action: 'entrance', index: i }) ? '' : 'disabled'}>${esc(entranceActionText(a))}</button>`)
+    .join('');
+  const canRest = E.canApply(s, ui.pack, { type: 'base', action: 'rest' });
+  return `<h2>${esc(v.name)}</h2><p class="flavor">${esc(v.flavor)}</p>
+  ${v.closed ? `<p class="hint">${esc(t('ent.closedHint'))}</p>` : ''}
+  ${acts ? `<section class="base-actions"><h3>${esc(t('ent.actions'))}</h3><div class="grid1">${acts}</div>${v.mandatory ? `<small>${esc(t('ent.mandatory'))}</small>` : ''}</section>` : ''}
+  ${v.base ? '' : `<button class="ghost" data-act="rest" ${canRest ? '' : 'disabled'}>${t('game.nothingToDo')}</button>`}`;
+}
+
 function baseHtml(s) {
   const p = activePl();
+  const v = entView(s, p.location);
+  if (v && !v.base) return entranceHtml(s, v);
   const r = E.activeRules(s, ix());
   const trophies = E.trophyTotal(p);
   const ab = ix().characters[p.characterId].ability;
@@ -742,7 +812,7 @@ function baseHtml(s) {
   ]
     .map(([k, label]) => `<button data-act="shop" data-item="${k}" ${r.shopClosed || trophies < price(k) ? 'disabled' : ''}>${esc(label)} <small>${price(k)}</small></button>`)
     .join('');
-  return `<h2>${esc(term('base'))}</h2>
+  return `${v ? entranceHtml(s, v).replace(/<button class="ghost" data-act="rest"[^>]*>[^<]*<\/button>/, '') : `<h2>${esc(term('base'))}</h2>`}
   <section class="base-actions">
     <h3>${esc(term('base_heal'))}</h3>
     <div class="grid2">
@@ -929,7 +999,9 @@ function logText(e) {
     epitaph_t: term('epitaph'),
     battle_t: term('battle'),
     adventure: e.adventure ? ix().adventures[e.adventure]?.name : '',
-    to: e.to === 'base' ? term('base') : e.to ? ix().adventures[e.to]?.name : '',
+    to: E.isEntranceLoc(e.to) ? locName(s, e.to) : e.to ? ix().adventures[e.to]?.name : '',
+    entrance: e.entrance ? ix().entrances[e.entrance]?.name : '',
+    track: e.track ? ix().tracks[e.track]?.name : '',
     monster: e.monster ? ix().monsters[e.monster]?.name : '',
     item: e.item ? ix().items[e.item]?.name || term(e.item) : '',
     die: e.die ? term(e.die) : '',
@@ -1373,7 +1445,7 @@ function turnRowHtml(s) {
   const step = s.turn.phase === 'move' ? 0 : 1;
   const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
   const cur = s.boss.awake ? 0 : step;
-  const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && p.location === 'base' ? t('game.hint.base') : '';
+  const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && E.isEntranceLoc(p.location) ? t('game.hint.base') : '';
   const soon = turnsToMidnight(s) === 1;
   return `<div class="turnrow"><small class="rnd">${t('game.round', { n: s.round })}</small>
     <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
@@ -1395,7 +1467,7 @@ function renderGame() {
     const parts = attemptParts(s);
     stage = parts.head;
     tray = parts.dock;
-  } else if (p.location === 'base') stage = baseHtml(s);
+  } else if (E.isEntranceLoc(p.location)) stage = baseHtml(s);
   return `<div class="screen game play ${ui.shake ? 'shake' : ''}">
     ${hudHtml(s)}
     ${tabsHtml(s)}
@@ -1812,6 +1884,7 @@ const handlers = {
     try {
       const options = { ...(s.options || loadOptions()) };
       options.mean = !!options.mean && s.count > 1;
+      options.format = s.format || null;
       ui.state = E.createGame(ui.pack, { bossId: s.boss || null, characters: chars, names: s.names.slice(0, s.count), options });
     } catch (e) {
       ui.message = e.message;
@@ -1879,6 +1952,9 @@ const handlers = {
   },
   placeMonster(d) {
     act({ type: 'choose', slot: d.slot, i: d.i === '' ? null : Number(d.i) });
+  },
+  entranceAct(d) {
+    act({ type: 'base', action: 'entrance', index: Number(d.i) });
   },
   chooseLoss(d) {
     act({ type: 'choose', res: d.res });
@@ -2186,6 +2262,10 @@ app.addEventListener('change', async (e) => {
   if (!el) return;
   const kind = el.dataset.change;
   if (kind === 'setBoss') ui.setup.boss = el.value;
+  if (kind === 'setFormat') {
+    ui.setup.format = el.value || null;
+    render();
+  }
   if (kind === 'setChar') ui.setup.chars[Number(el.dataset.i)] = el.value || null;
   if (kind === 'setName') ui.setup.names[Number(el.dataset.i)] = el.value.trim();
   if (kind === 'importFile' && el.files[0]) {

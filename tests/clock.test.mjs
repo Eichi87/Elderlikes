@@ -1,4 +1,4 @@
-// Uhr über Mitternacht hinaus (0.15.2): Aufgabe mit Zeitkosten plus Zugende, Ereignis „Uhr +1“ (§9).
+// Uhr über Mitternacht hinaus (0.16.1): Aufgabe mit Zeitkosten plus Zugende, Ereignis „Uhr +1“ (§9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, apply, CLOCK_STEPS } from '../engine/index.js';

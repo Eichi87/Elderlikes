@@ -4,5 +4,7 @@
   { "id": "runenklinge", "deck": "item_rare", "name": "Runenklinge", "flavor": "Die Zeichen auf der Schneide glühen, wenn Ungeheuer nahen.", "use": { "type": "addDie", "die": "die_bonus_2" } },
   { "id": "sternenkarte", "deck": "item_rare", "name": "Sternenkarte", "flavor": "Zeigt Wege, die es bei Tag nicht gibt.", "use": { "type": "gainClues", "amount": 2 } },
   { "id": "rune-des-haltens", "deck": "spell", "name": "Rune des Haltens", "flavor": "Ein Zeichen, das einen Augenblick festhält.", "use": { "type": "hold", "slots": 1 } },
-  { "id": "alte-brunhild", "deck": "ally", "name": "Die alte Brunhild", "flavor": "Hat drei Belagerungen überlebt und erzählt von jeder.", "perDay": true, "use": { "type": "heal", "res": "res_sanity", "amount": 1, "target": "any" } }
+  { "id": "alte-brunhild", "deck": "ally", "name": "Die alte Brunhild", "flavor": "Hat drei Belagerungen überlebt und erzählt von jeder.", "perDay": true, "use": { "type": "heal", "res": "res_sanity", "amount": 1, "target": "any" } },
+  { "id": "kampferfahrung", "deck": "skill", "name": "Kampferfahrung", "flavor": "Wer drei Winter auf der Mauer stand, weiß, wohin der Hieb geht.", "perDay": true, "use": { "type": "freeReroll" } },
+  { "id": "splitter-der-krone", "deck": "relic", "name": "Splitter der Krone", "flavor": "Ein Bruchstück der alten Königskrone, noch warm.", "use": { "type": "restoreDice", "die": "die_base", "n": 2 }, "after": [{ "type": "gain", "res": "res_sanity", "amount": 1 }] }
 ]

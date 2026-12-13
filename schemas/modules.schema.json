@@ -104,6 +104,234 @@
           }
         }
       }
+    },
+    "entrances": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "flavor"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "flavor": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "base": {
+            "type": "boolean"
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "effects"
+              ],
+              "properties": {
+                "label": {
+                  "$ref": "common.schema.json#/$defs/text"
+                },
+                "cost": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "trophies": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 12
+                    },
+                    "clues": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  }
+                },
+                "effects": {
+                  "$ref": "common.schema.json#/$defs/effects"
+                }
+              }
+            }
+          },
+          "back": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "flavor"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              "flavor": {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              "base": {
+                "type": "boolean"
+              },
+              "mandatory": {
+                "type": "boolean"
+              },
+              "actions": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "effects"
+                  ],
+                  "properties": {
+                    "label": {
+                      "$ref": "common.schema.json#/$defs/text"
+                    },
+                    "cost": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "trophies": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "clues": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        }
+                      }
+                    },
+                    "effects": {
+                      "$ref": "common.schema.json#/$defs/effects"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "length"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "flavor": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "spaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "effects"
+              ],
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "push": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "$ref": "common.schema.json#/$defs/text"
+                },
+                "effects": {
+                  "$ref": "common.schema.json#/$defs/effects"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "text": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "entrances": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          },
+          "setup": {
+            "$ref": "common.schema.json#/$defs/effects"
+          },
+          "midnight": {
+            "$ref": "common.schema.json#/$defs/effects"
+          }
+        }
+      }
     }
   }
 }
