@@ -61,7 +61,7 @@ const ui = {
 // ---------------------------------------------------------------- Spieloptionen (gemerkt für die nächste Partie)
 
 const OPTIONS_KEY = 'elderlikes.options';
-const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false, expertEvents: false };
+const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false, expertEvents: false, phobias: false, epitaphs: false, epicBattle: false };
 function loadOptions() {
   try {
     return { ...OPTION_DEFAULTS, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
@@ -266,7 +266,10 @@ function optionsHtml(s) {
   const sixSided = Object.values(ui.pack.dice.dice).every((d) => d.faces.length === 6);
   // Expertenereignisse nur anbieten, wenn das Paket welche hat.
   const expert = (ui.pack.events || []).some((e) => e.expert);
-  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}</fieldset>`;
+  // Module (§23) nur, wenn das Paket Karten dafür hat.
+  const mods = ui.pack.modules || {};
+  const modRows = [['phobias', 'phobias'], ['epitaphs', 'epitaphs'], ['epicBattle', 'battles']].map(([k, f]) => ((mods[f] || []).length ? row(k) : '')).join('');
+  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</fieldset>`;
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -474,7 +477,7 @@ function tabsHtml(s) {
       const stat = (res, cls, val, max) =>
         `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
       return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
-        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span></span>
+        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}</span>
         <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
     }
     const loc = p.location === 'base' ? term('base') : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
@@ -488,16 +491,46 @@ function tabsHtml(s) {
 function sheetHtml(s) {
   const picking = ui.mode && ['target', 'monster'].includes(ui.mode.kind);
   if (!ui.sheet && !picking) return '';
-  return `<div class="overlay sheet-overlay" data-act="closeSheet"><div class="dialog sheet" data-act="noop">${itemsHtml(s)}
+  return `<div class="overlay sheet-overlay" data-act="closeSheet"><div class="dialog sheet" data-act="noop">${phobiasHtml(activePl())}${itemsHtml(s)}
     ${picking ? '' : logHtml(s)}
     <button class="ghost" data-act="closeSheet">${t('game.close')}</button></div></div>`;
+}
+
+/** Wirkung einer Phobie als Text (§23.1). */
+function phobiaText(ph) {
+  const parts = [];
+  if (ph.immediate && ph.immediate.length) parts.push(effectsText(ph.immediate));
+  for (const tr of ph.triggers || []) parts.push(`${t('trig.' + tr.on)}: ${effectsText(tr.effects)}`);
+  for (const r of Object.keys(ph.rules || {})) parts.push(t(`rule.${r}`));
+  return parts.join(' · ');
+}
+
+function phobiasHtml(p) {
+  if (!p || !(p.phobias || []).length) return '';
+  const rows = p.phobias.map((id) => {
+    const ph = ix().phobias[id];
+    return ph ? `<li><b>${esc(ph.name)}</b><small>${esc(phobiaText(ph))}</small></li>` : '';
+  });
+  return `<section class="phobias"><h3>${esc(term('phobias'))} (${p.phobias.length}/3)</h3><ul>${rows.join('')}</ul></section>`;
+}
+
+/** Text einer Kampfkarte (§23.3). */
+function battleText(card) {
+  const parts = [];
+  if (card.first) parts.push(t(card.first === 'boss' ? 'battle.bossFirst' : 'battle.playersFirst'));
+  if (card.start && card.start.length) parts.push(effectsText(card.start));
+  if (card.onTurn && card.onTurn.length) parts.push(`${t('battle.onTurn')}: ${effectsText(card.onTurn)}`);
+  if (card.bossAttack && card.bossAttack.length) parts.push(`${t('battle.bossAttack')}: ${effectsText(card.bossAttack)}`);
+  return parts.join(' · ');
 }
 
 function eventHtml(s) {
   const b = ix().bosses[s.boss.id];
   if (s.boss.awake) {
+    const card = s.battle && ix().battles[s.battle];
     return `<div class="event boss">${artHtml(b.id, 'art thumb', b.name)}<b>${t('game.fight')}: ${esc(b.name)}</b><small>${esc(t('game.fightHint'))}</small>
-      <small>${esc(term('midnight'))}: ${esc(effectsText(b.attack))}</small></div>`;
+      <small>${esc(term('midnight'))}: ${esc(effectsText(b.attack))}</small>
+      ${card ? `<small class="battle"><b>${esc(term('battle'))}: ${esc(card.name)}</b><br>${esc(battleText(card))}</small>` : ''}</div>`;
   }
   if (!s.event) return '';
   const ev = ix().events[s.event.id];
@@ -891,6 +924,9 @@ function logText(e) {
     boss: e.boss ? ix().bosses[e.boss]?.name : '',
     event: e.event ? ix().events[e.event]?.name : '',
     event_t: term('event'),
+    phobia_t: term('phobia'),
+    epitaph_t: term('epitaph'),
+    battle_t: term('battle'),
     adventure: e.adventure ? ix().adventures[e.adventure]?.name : '',
     to: e.to === 'base' ? term('base') : e.to ? ix().adventures[e.to]?.name : '',
     monster: e.monster ? ix().monsters[e.monster]?.name : '',
@@ -900,6 +936,9 @@ function logText(e) {
     faces: e.faces ? e.faces.map(faceText).join(', ') : '',
     face: e.face ? faceText(e.face) : '',
     sym: e.sym ? term(e.sym) : '',
+    phobia: e.phobia ? ix().phobias[e.phobia]?.name : '',
+    epitaph: e.epitaph ? ix().epitaphs[e.epitaph]?.name : '',
+    battle: e.battle ? ix().battles[e.battle]?.name : '',
   };
   let key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
   if (e.key === 'clockTick') key = e.pos === 0 ? 'clockTickMidnight' : e.toMidnight === 1 ? 'clockTickLast' : 'clockTick';
@@ -912,12 +951,12 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
+  adventureFailed: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
   adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
-const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', event: '✉', searched: '🔎', stole: '✋' };
+const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', searched: '🔎', stole: '✋' };
 
 /** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
 function newsText(e) {
@@ -939,6 +978,18 @@ function newsDetail(e, { skipImmediate = false } = {}) {
     return [ev.flavor, fx.join(' · ')].filter(Boolean);
   }
   if (e.key === 'searched') return [t('game.searchTable')];
+  if (e.key === 'phobiaDrawn') {
+    const ph = ix().phobias[e.phobia];
+    return ph ? [ph.flavor, phobiaText(ph), t('phobia.rule')] : [];
+  }
+  if (e.key === 'epitaph') {
+    const ep = ix().epitaphs[e.epitaph];
+    return ep ? [ep.flavor, effectsText(ep.effects)] : [];
+  }
+  if (e.key === 'battleCard') {
+    const card = ix().battles[e.battle];
+    return card ? [card.flavor, battleText(card)] : [];
+  }
   if (e.key === 'monsterSpawned' || e.key === 'monsterPlaced') {
     const where = !e.choose && 'slot' in e && ix().adventures[e.adventure] ? slotText(ix().adventures[e.adventure], e.slot) : '';
     return [where && t('mon.where', { where }), e.key === 'monsterSpawned' && ix().monsters[e.monster]?.flavor].filter(Boolean);

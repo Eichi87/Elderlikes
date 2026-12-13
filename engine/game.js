@@ -50,6 +50,10 @@ export function indexPack(pack) {
     events: by(pack.events),
     items: by(pack.items),
     dice: pack.dice.dice,
+    // Module aus modules.json (ab 0.15.0), alle optional.
+    phobias: by(pack.modules && pack.modules.phobias),
+    epitaphs: by(pack.modules && pack.modules.epitaphs),
+    battles: by(pack.modules && pack.modules.battles),
   };
   indexCache.set(pack, ix);
   return ix;
@@ -68,7 +72,16 @@ export const DEFAULT_OPTIONS = Object.freeze({
   tableDice: false, // Mit echten W6 am Tisch würfeln: Augen kommen mit der Aktion (action.faces), §19
   chooseLoss: false, // „Ausdauer oder Verstand“-Verluste wählt der Spieler selbst, sonst trifft es den höheren Wert (§2, ab 0.13.0)
   expertEvents: false, // Expertenereignisse (`expert: true`) kommen in den Stapel (§22, ab 0.14.0)
+  phobias: false, // Modul Phobien (§23.1, ab 0.15.0): Verstand 0 vor dem Erwachen → Phobie statt Verlust der Figur
+  epitaphs: false, // Modul Grabinschriften (§23.2): Geht eine Figur verloren, wird eine gezogen und abgehandelt
+  epicBattle: false, // Modul Epischer Endkampf (§23.3): Kampfkarten bestimmen Angriffsreihenfolge und Zusatzeffekte
 });
+
+/** Ob ein Modul in dieser Partie aktiv ist: Option an und das Paket hat Karten dafür. */
+function moduleOn(s, ix, key) {
+  const map = { phobias: 'phobias', epitaphs: 'epitaphs', epicBattle: 'battles' };
+  return opt(s, key) && Object.keys(ix[map[key]] || {}).length > 0;
+}
 export const MEAN_KEY_FAME = 3;
 const opt = (s, key) => !!(s.options && s.options[key]);
 const pendingList = (s) => (s.pending ||= []);
@@ -137,6 +150,9 @@ function rules(s, ix) {
   const ids = [...s.persistent];
   if (s.event) ids.push(s.event.id);
   for (const id of ids) Object.assign(out, ix.events[id]?.rules || {});
+  // Phobien der Figur am Zug gelten in ihrem Zug (§23.1).
+  const p = s.turn && s.players[s.turn.index];
+  for (const id of (p && p.phobias) || []) Object.assign(out, ix.phobias[id]?.rules || {});
   return out;
 }
 
@@ -298,6 +314,16 @@ export function createGame(pack, opts = {}) {
   s.decks.portal = shuffle(s, pack.adventures.filter((a) => a.portal).map((a) => a.id));
   s.decks.event = shuffle(s, pack.events.filter((e) => !e.expert || s.options.expertEvents).map((e) => e.id));
   for (const d of ITEM_DECKS) s.decks[d] = shuffle(s, pack.items.filter((i) => i.deck === d).map((i) => i.id));
+  // Modulstapel (§23): nur, wenn das Modul an ist; sonst bleiben Spielstände wie bisher.
+  if (moduleOn(s, ix, 'phobias')) s.decks.phobia = shuffle(s, Object.keys(ix.phobias));
+  if (moduleOn(s, ix, 'epitaphs')) {
+    s.decks.epitaph = shuffle(s, Object.keys(ix.epitaphs));
+    s.graveyard = [];
+  }
+  if (moduleOn(s, ix, 'epicBattle')) {
+    s.decks.battle = shuffle(s, Object.keys(ix.battles));
+    s.battle = null;
+  }
   s.monsterPool = pack.monsters.filter((m) => !m.boss || m.boss === boss.id).map((m) => m.id);
   for (const [id, d] of Object.entries(pack.dice.dice)) {
     for (let k = 0; k < d.count; k++) s.diceSet.push({ inst: `${id}#${k}`, die: id, role: d.role });
@@ -972,6 +998,10 @@ function settle(s, ix) {
     }
     let changed = false;
     for (const p of s.players) {
+      if (!p.eliminated && p.health > 0 && p.sanity <= 0 && phobiaInstead(s, ix, p)) {
+        changed = true;
+        continue;
+      }
       if (!p.eliminated && (p.health <= 0 || p.sanity <= 0)) {
         devour(s, ix, p);
         changed = true;
@@ -998,6 +1028,8 @@ function settle(s, ix) {
 
 function devour(s, ix, p) {
   log(s, 'devoured', { pid: p.id, character: p.characterId });
+  if (s.decks.phobia) s.decks.phobia.push(...(p.phobias || []));
+  const lostCharacter = p.characterId;
   if (opt(s, 'mean')) lootItems(s, ix, p);
   for (const inst of [...p.items]) returnItem(s, ix, p, inst.uid);
   for (const t of p.trophies) returnTrophy(s, t);
@@ -1039,6 +1071,76 @@ function devour(s, ix, p) {
   if (isActive) {
     s.turn.mustEnd = true;
     if (s.turn.attempt) s.turn.attempt.done = 'aborted';
+  }
+  drawEpitaph(s, ix, p, lostCharacter);
+}
+
+// ---------------------------------------------------------------- Module (§23, ab 0.15.0)
+
+/** Phobie statt Verlust der Figur (§23.1). Rückgabe true, wenn eine Phobie gezogen wurde. */
+function phobiaInstead(s, ix, p) {
+  if (!moduleOn(s, ix, 'phobias') || s.boss.awake) return false;
+  p.phobias = p.phobias || [];
+  // Die vierte Phobie gibt es nicht: Dann geht die Figur verloren.
+  if (p.phobias.length >= 3) return false;
+  if (!s.decks.phobia.length) return false;
+  const id = s.decks.phobia.shift();
+  p.phobias.push(id);
+  p.sanity = p.maxSanity;
+  log(s, 'phobiaDrawn', { pid: p.id, phobia: id, n: p.phobias.length });
+  addDoom(s, ix, 1);
+  applyEffects(s, ix, ix.phobias[id].immediate || [], { pid: p.id });
+  return true;
+}
+
+/** Ausgelöste Effekte einer Figur (Phobien; später weitere Quellen). `on`: turnStart, midnight, move, terror, adventureWon, adventureFailed. */
+function fireTriggers(s, ix, p, on) {
+  if (!p || p.eliminated) return;
+  for (const id of [...(p.phobias || [])]) {
+    for (const tr of (ix.phobias[id] && ix.phobias[id].triggers) || []) {
+      if (tr.on !== on) continue;
+      log(s, 'phobiaTrigger', { pid: p.id, phobia: id, on });
+      applyEffects(s, ix, tr.effects, { pid: p.id });
+    }
+  }
+}
+
+/** Grabinschrift ziehen und abhandeln (§23.2). */
+function drawEpitaph(s, ix, p, character) {
+  if (!moduleOn(s, ix, 'epitaphs') || !s.decks.epitaph || !s.decks.epitaph.length) return;
+  const id = s.decks.epitaph.shift();
+  s.graveyard = s.graveyard || [];
+  s.graveyard.push({ epitaph: id, character });
+  log(s, 'epitaph', { pid: p.id, epitaph: id, character });
+  const target = !p.eliminated ? p : s.turn && !activePlayer(s).eliminated ? activePlayer(s) : living(s)[0];
+  if (target) applyEffects(s, ix, ix.epitaphs[id].effects || [], { pid: target.id });
+}
+
+/** Angriff des Erzfeindes, im epischen Endkampf mit den Zusatzeffekten der Kampfkarte. */
+function bossAttack(s, ix, pid) {
+  log(s, 'bossAttack', { boss: s.boss.id });
+  applyEffects(s, ix, ix.bosses[s.boss.id].attack, { pid });
+  const card = s.battle && ix.battles[s.battle];
+  if (card && card.bossAttack) applyEffects(s, ix, card.bossAttack, { pid });
+}
+
+/** Nächste Kampfkarte (§23.3). Kampfereignisse wirken sofort, dann folgt die nächste Karte. */
+function drawBattle(s, ix, pid) {
+  for (let guard = 0; guard < 20 && !s.result; guard++) {
+    if (!s.decks.battle.length) {
+      // Aufgebraucht: alle Karten außer der aktuellen neu mischen.
+      s.decks.battle = shuffle(s, Object.keys(ix.battles).filter((id) => id !== s.battle));
+      if (!s.decks.battle.length) return;
+      log(s, 'deckReshuffled', { deck: 'battle' });
+    }
+    const id = s.decks.battle.shift();
+    const card = ix.battles[id];
+    log(s, 'battleCard', { battle: id, first: card.first || null });
+    applyEffects(s, ix, card.start || [], { pid });
+    if (!card.first) continue;
+    s.battle = id;
+    if (card.first === 'boss') bossAttack(s, ix, pid);
+    return;
   }
 }
 
@@ -1110,6 +1212,7 @@ function awaken(s, ix) {
   s.holds = s.holds.filter((h) => h.dice.length);
   s.board = [];
   for (const p of s.players) p.location = 'boss';
+  if (moduleOn(s, ix, 'epicBattle')) drawBattle(s, ix, s.turn ? activePlayer(s).id : s.players[0].id);
   if (s.turn && s.turn.attempt) {
     s.turn.attempt.done = 'aborted';
     s.turn.mustEnd = true;
@@ -1152,6 +1255,7 @@ function attemptSucceeded(s, ix) {
   log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
   at.done = 'success';
   applyEffects(s, ix, card.reward, { pid: p.id });
+  fireTriggers(s, ix, p, 'adventureWon');
 }
 
 /** Ellenbogen-Modus: Wer geholfen hat, erhält die Hälfte des Ruhms (aufgerundet), der Rest geht an den Spieler. */
@@ -1185,14 +1289,25 @@ function attemptFailed(s, ix) {
     if (h && !h.eliminated) loseRes(s, h, 'choice', 1);
   }
   applyEffects(s, ix, card.penalty, { pid: p.id });
+  fireTriggers(s, ix, p, 'adventureFailed');
 }
 
 function midnight(s, ix) {
   const pid = activePlayer(s).id;
   log(s, 'midnight');
   if (s.boss.awake) {
-    log(s, 'bossAttack', { boss: s.boss.id });
-    applyEffects(s, ix, ix.bosses[s.boss.id].attack, { pid });
+    if (moduleOn(s, ix, 'epicBattle')) {
+      // Epischer Endkampf (§23.3): Wer zuerst angreift, steht auf der Kampfkarte. Hat der Erzfeind schon
+      // zu Beginn der Runde angegriffen, greift er zu Mitternacht nicht noch einmal an. Dann die nächste Karte.
+      const card = s.battle && ix.battles[s.battle];
+      if (!card || card.first !== 'boss') bossAttack(s, ix, pid);
+      for (const p of s.players) fireTriggers(s, ix, p, 'midnight');
+      settle(s, ix);
+      if (!s.result) drawBattle(s, ix, pid);
+    } else {
+      bossAttack(s, ix, pid);
+      for (const p of s.players) fireTriggers(s, ix, p, 'midnight');
+    }
   } else {
     // Reihenfolge (§22): Erzfeind, Monster, Abenteuer, dann Ereignis.
     applyEffects(s, ix, ix.bosses[s.boss.id].midnight || [], { pid });
@@ -1200,6 +1315,7 @@ function midnight(s, ix) {
       for (const m of slot.monsters.filter((x) => !x.defeated)) applyEffects(s, ix, (ix.monsters[m.id] && ix.monsters[m.id].midnight) || [], { pid });
     for (const slot of s.board.filter(Boolean)) applyEffects(s, ix, ix.adventures[slot.id].midnight || [], { pid });
     if (s.event) applyEffects(s, ix, ix.events[s.event.id].nextMidnight || [], { pid });
+    for (const p of s.players) fireTriggers(s, ix, p, 'midnight');
     settle(s, ix);
     if (!s.boss.awake && !s.result) {
       if (s.event) {
@@ -1212,7 +1328,8 @@ function midnight(s, ix) {
     }
     // Erwacht der Erzfeind mitten in der Mitternachtsabwicklung (Mitternachtseffekt oder neues Ereignis),
     // greift er sofort an (§13, Regelheft „Schlacht gegen den Großen Alten“, ab 0.12.1).
-    if (s.boss.awake && !s.result) {
+    // Im epischen Endkampf hat die erste Kampfkarte das schon geregelt (§23.3).
+    if (s.boss.awake && !s.result && !moduleOn(s, ix, 'epicBattle')) {
       log(s, 'bossAttack', { boss: s.boss.id });
       applyEffects(s, ix, ix.bosses[s.boss.id].attack, { pid });
     }
@@ -1232,9 +1349,14 @@ function startTurn(s, ix) {
     s.turn.phase = 'action';
     p.location = 'boss';
     createAttempt(s, 'boss');
+    const card = s.battle && ix.battles[s.battle];
+    if (card && card.onTurn) applyEffects(s, ix, card.onTurn, { pid: p.id });
   } else {
     s.turn.phase = 'move';
   }
+  fireTriggers(s, ix, p, 'turnStart');
+  settle(s, ix);
+  if (s.result) s.turn.phase = 'over';
 }
 
 function endTurn(s, ix) {
@@ -1262,7 +1384,10 @@ function endTurn(s, ix) {
     s.turn.number = number;
     if (!activePlayer(s).eliminated) {
       startTurn(s, ix);
-      return;
+      // Ging die Figur schon zu Zugbeginn verloren (z. B. durch eine Phobie, §23.1), ist der Zug sofort vorbei.
+      if (!s.turn.mustEnd || s.result) return;
+      clockPhase = true;
+      continue;
     }
     // Ausgeschiedene Spieler führen im Endkampf nur ihre Uhrphase aus (§10, §13),
     // vor dem Erwachen werden sie übersprungen.
@@ -1415,6 +1540,7 @@ const HANDLERS = {
     log(s, 'moved', { pid: p.id, to: a.to === 'base' ? 'base' : findSlot(s, a.to).slot.id });
     // Beim Betreten (§22): nur wer neu hinzieht, nicht wer stehen bleibt.
     if (a.to !== 'base' && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
+    if (!stayed) fireTriggers(s, ix, p, 'move');
   },
 
   base(s, ix, a) {
@@ -1563,6 +1689,7 @@ const HANDLERS = {
       if (terror.length) {
         log(s, 'terror', { pid: p.id });
         applyEffects(s, ix, terror, { pid: p.id });
+        fireTriggers(s, ix, p, 'terror');
         if (at.forceFail || at.done) return;
       }
     }

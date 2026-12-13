@@ -19,6 +19,7 @@ Ein Paket ist ein Ordner (oder eine ZIP-Datei mit derselben Struktur) mit reinen
   visuals.json     Bilder, Symbole, Schriften (optional, ab App 0.3.0)
   images/          Bilddateien, auf die visuals.json verweist (optional)
   fonts/           Schriftdateien, auf die visuals.json verweist (optional)
+  modules.json     Module aus den Erweiterungen (optional, ab App 0.15.0)
 ```
 
 ## Atmosphäre im Überblick
@@ -59,6 +60,7 @@ Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--t
 { "any": ["sym_b", "sym_d"] }      ein Würfel mit einem der beiden
 { "cost": "res_sanity", "n": 1 }   Kosten beim Lösen
 { "cost": "clock" }                Uhr um eine Position vorstellen
+{ "cost": "doom", "n": 1 }         Verhängnis steigt (ab App 0.14.0)
 ```
 
 ## Effekte
@@ -77,7 +79,13 @@ Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--t
 | `failAdventure` | – | Versuch scheitert sofort |
 | `discardDice` | `sym` | alle Würfel mit diesem Symbol ablegen |
 | `advanceClock` | optional `n` | Uhr vorstellen |
-| `loseItem` | optional `n` | zufällige Karten abgeben |
+| `loseItem` | optional `n`, ab 0.14.0 optional `deck` | zufällige Karten abgeben; mit `deck` wählt der Spieler eine Karte dieser Art |
+| `choose` | `options` (2–3 Effektlisten) | ab 0.14.0: Spieler wählt eine Liste; nicht abhandelbare werden nicht angeboten |
+| `skipClock` | – | ab 0.14.0: Uhr rückt am Ende dieses Zuges nicht vor |
+| `returnMonster` | – | ab 0.14.0: ein Monster nach Wahl verschwindet (zurück in den Pool) |
+| `loseKey` | – | ab 0.14.0: ein Siegel verlieren, ohne Siegel +1 Verhängnis |
+
+`gain` mit `target: "any"` (ab 0.14.0): Eine Figur nach Wahl erhält den Gewinn.
 
 ## Figuren-Fähigkeiten (`ability.type`)
 
@@ -89,7 +97,9 @@ Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--t
 
 ## Abenteuer
 
-Pflicht: `id`, `name`, `flavor`, `trophy`, `tasks`, `reward`, `penalty`. Optional: `portal`, `ordered`, `monsterSlots` (`extra`, `replace` mit `task`, `partial` mit `task` und `covers`), `terror`, `midnight`, `lock` (Würfel-ID).
+Pflicht: `id`, `name`, `flavor`, `trophy`, `tasks`, `reward`, `penalty`. Optional: `portal`, `ordered`, `monsterSlots` (`extra`, `replace` mit `task`, `partial` mit `task` und `covers`), `terror`, `midnight`, `lock` (Würfel-ID), ab 0.14.0 `onEnter` (wirkt beim Hinziehen).
+
+Monster optional ab 0.14.0: `midnight` (wirkt zu jeder Mitternacht, solange unbesiegt), `ordered` (die Karte muss in Reihenfolge gelöst werden). Erzfeinde optional ab 0.14.0: `midnight` (vor dem Erwachen zu jeder Mitternacht). Ereignisse optional ab 0.14.0: `options` (Dilemma, 2–3 Effektlisten zur Wahl), `expert: true` (nur mit Spieloption „Expertenereignisse“).
 
 ## Erzfeinde und Verhängnisleiste
 
@@ -105,6 +115,29 @@ Optional ab App 0.12.0: `doomSpaces`, Sonderfelder mit eigenen Effekten. Jedes F
 ```
 
 Die App zeigt die Leiste mit allen Feldern in der Kopfleiste; Antippen erklärt jedes Feld.
+
+## Module (`modules.json`, optional, ab App 0.15.0)
+
+Karten für Module aus den Erweiterungen. Jedes Modul ist eine Spieloption (Standard aus) und erscheint in der Vorbereitung nur, wenn das Paket Karten dafür hat. Regeln: RULES.md §23. Pakete mit `modules.json` sollten `"minEngine": "0.15.0"` setzen. Begriffe `phobia`, `phobias`, `epitaph`, `battle` lassen sich in `terms.json` umbenennen.
+
+```json
+{
+  "phobias": [
+    { "id": "…", "name": "…", "flavor": "…",
+      "immediate": [ … ],
+      "triggers": [{ "on": "midnight", "effects": [ … ] }],
+      "rules": { "noFocus": true } }
+  ],
+  "epitaphs": [{ "id": "…", "name": "…", "flavor": "…", "effects": [ … ] }],
+  "battles": [
+    { "id": "…", "name": "…", "flavor": "…", "first": "boss", "start": [ … ], "onTurn": [ … ], "bossAttack": [ … ] }
+  ]
+}
+```
+
+- **Phobien:** `immediate` beim Ziehen, `triggers` mit `on` = `turnStart`, `midnight`, `move`, `terror`, `adventureWon`, `adventureFailed`, `rules` (wie bei Ereignissen, gelten im Zug der Figur). Mindestens eines davon.
+- **Grabinschriften:** `effects` wirken für die Ersatzfigur, sonst für die Figur am Zug.
+- **Kampfkarten:** `first` (`players` oder `boss`) bestimmt, wer in dieser Runde zuerst angreift. `start` wirkt beim Aufdecken, `onTurn` zu Beginn jedes Angriffs einer Figur, `bossAttack` zusätzlich zum Angriff des Erzfeindes. Eine Karte ohne `first` ist ein Kampfereignis: nur `start`, danach wird die nächste Karte aufgedeckt. Mindestens eine Karte braucht `first`.
 
 ## Klänge (`sounds.json`, optional)
 

@@ -14,7 +14,7 @@ export const PACK_FILES = Object.freeze({
   'items.json': 'items.schema.json',
 });
 // Optionale JSON-Dateien mit eigenem Schema.
-export const OPTIONAL_JSON = Object.freeze({ 'sounds.json': 'sounds.schema.json', 'visuals.json': 'visuals.schema.json' });
+export const OPTIONAL_JSON = Object.freeze({ 'sounds.json': 'sounds.schema.json', 'visuals.json': 'visuals.schema.json', 'modules.json': 'modules.schema.json' });
 export const SCHEMA_FILES = Object.freeze(['common.schema.json', ...new Set([...Object.values(PACK_FILES), ...Object.values(OPTIONAL_JSON)])]);
 export const OPTIONAL_FILES = Object.freeze(['theme.css', ...Object.keys(OPTIONAL_JSON)]);
 
@@ -237,6 +237,29 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     }
     ids[file] = seen;
   }
+  // Module (modules.json, ab 0.15.0): IDs je Modul eindeutig, Effekte gültig.
+  const mods = data['modules.json'] || {};
+  for (const key of ['phobias', 'epitaphs', 'battles']) {
+    const seen = new Set();
+    for (const x of mods[key] || []) {
+      if (seen.has(x.id)) errors.push(`modules.json.${key}: ID "${x.id}" doppelt`);
+      seen.add(x.id);
+    }
+    ids['modules.json:' + key] = seen;
+  }
+  for (const ph of mods.phobias || []) {
+    const w = `modules.json.phobias:${ph.id}`;
+    eachEffect(ph.immediate, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.immediate`);
+    (ph.triggers || []).forEach((tr, i) => eachEffect(tr.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.triggers[${i}]`));
+    if (!ph.immediate && !ph.triggers && !ph.rules) errors.push(`${w}: braucht "immediate", "triggers" oder "rules"`);
+  }
+  for (const ep of mods.epitaphs || []) eachEffect(ep.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.epitaphs:${ep.id}.effects`);
+  for (const b of mods.battles || []) {
+    const w = `modules.json.battles:${b.id}`;
+    for (const k of ['start', 'onTurn', 'bossAttack']) eachEffect(b[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+    if (!b.first && (b.onTurn || b.bossAttack)) errors.push(`${w}: Kampfereignis (ohne "first") hat nur "start"`);
+  }
+  if (mods.battles && !mods.battles.some((b) => b.first)) errors.push('modules.json.battles: mindestens eine Karte mit "first" nötig');
   if (data['visuals.json']) checkVisuals(data['visuals.json'], ids, errors);
 
   const bonusDice = new Set(Object.entries(dice).filter(([, d]) => d.role === 'bonus').map(([id]) => id));
@@ -323,6 +346,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     spell: data['items.json'].filter((i) => i.deck === 'spell').length,
     ally: data['items.json'].filter((i) => i.deck === 'ally').length,
   };
+  for (const key of ['phobias', 'epitaphs', 'battles']) if (mods[key]) counts[key] = mods[key].length;
   return { errors, counts };
 }
 
@@ -341,6 +365,7 @@ export function toPack(data, theme = '') {
     items: data['items.json'],
     sounds: data['sounds.json'] || null,
     visuals: data['visuals.json'] || null,
+    modules: data['modules.json'] || null,
     theme,
   };
 }
