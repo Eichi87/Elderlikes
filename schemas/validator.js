@@ -181,6 +181,7 @@ const EFFECT_NEEDS = {
   choose: ['options'],
   advanceTrack: ['track'],
   placeAdventure: ['adventure'],
+  joinGroup: ['group'],
   retreatTrack: ['track'],
 };
 
@@ -193,6 +194,7 @@ function checkEffect(e, where, errors, ctx) {
   if (e.target === 'any' && e.type !== 'gain') errors.push(`${where}: target "any" nur bei "gain"`);
   if (e.type === 'bless' && !ctx.roles.has('blessing')) errors.push(`${where}: "bless" braucht einen Würfel mit role "blessing"`);
   if (e.type === 'curse' && !ctx.roles.has('curse')) errors.push(`${where}: "curse" braucht einen Würfel mit role "curse"`);
+  if (e.group && ctx.groups && !ctx.groups.has(e.group)) errors.push(`${where}: unbekannte Gruppe "${e.group}"`);
   if (e.adventure && ctx.adventures && !ctx.adventures.has(e.adventure)) errors.push(`${where}: unbekanntes Abenteuer "${e.adventure}"`);
   if (e.advDeck && ctx.advDecks && !ctx.advDecks.has(e.advDeck)) errors.push(`${where}: unbekannter Abenteuerstapel "${e.advDeck}"`);
   if (e.eventDeck && ctx.eventDecks && !ctx.eventDecks.has(e.eventDeck)) errors.push(`${where}: unbekannter Ereignisstapel "${e.eventDeck}"`);
@@ -264,8 +266,9 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   ctx.advDecks = new Set(advs.filter((a) => !a.portal && !a.special).map((a) => a.deck || 'main'));
   ctx.eventDecks = new Set(data['events.json'].map((e) => e.deck || 'main'));
   ctx.tracks = new Set((mods.tracks || []).map((x) => x.id));
+  ctx.groups = new Set((mods.groups || []).map((x) => x.id));
   ctx.entrances = new Set((mods.entrances || []).map((x) => x.id));
-  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats']) {
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats', 'encounters', 'groups']) {
     const seen = new Set();
     for (const x of mods[key] || []) {
       if (seen.has(x.id)) errors.push(`modules.json.${key}: ID "${x.id}" doppelt`);
@@ -299,6 +302,18 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
       eachEffect(f.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.spaces.${f.at}`);
     }
   }
+  for (const en of mods.encounters || []) {
+    eachEffect(en.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.encounters:${en.id}.effects`);
+    (en.options || []).forEach((o, i) => eachEffect(o, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.encounters:${en.id}.options[${i}]`));
+  }
+  if (advs.some((a) => a.encounter) && !(mods.encounters || []).length) errors.push('adventures.json: "encounter" braucht Begegnungskarten in modules.json');
+  for (const a of advs) {
+    for (const [i, t] of a.tasks.entries()) if (t.group && !ctx.groups.has(t.group)) errors.push(`adventures.json:${a.id}.tasks[${i}]: unbekannte Gruppe "${t.group}"`);
+    if (a.groupReward) {
+      if (!ctx.groups.has(a.groupReward.group)) errors.push(`adventures.json:${a.id}.groupReward: unbekannte Gruppe "${a.groupReward.group}"`);
+      eachEffect(a.groupReward.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `adventures.json:${a.id}.groupReward`);
+    }
+  }
   for (const fm of mods.formats || []) {
     const w = `modules.json.formats:${fm.id}`;
     for (const id of fm.entrances || []) if (!ctx.entrances.has(id)) errors.push(`${w}: unbekannter Eingang "${id}"`);
@@ -307,6 +322,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     if (advs.filter((a) => !a.portal && !a.special && (a.deck || 'main') === deck).length < 6) errors.push(`${w}: Abenteuerstapel "${deck}" braucht mindestens 6 Abenteuer`);
     if (fm.eventDeck && !ctx.eventDecks.has(fm.eventDeck)) errors.push(`${w}: unbekannter Ereignisstapel "${fm.eventDeck}"`);
     for (const id of fm.specials || []) if (!advs.some((a) => a.id === id && a.special)) errors.push(`${w}: "${id}" ist kein Spezialabenteuer`);
+    if (fm.gates && advs.filter((a) => a.portal).length < fm.gates) errors.push(`${w}: ${fm.gates} Tore brauchen ebenso viele Portal-Abenteuer`);
     if (fm.hidden && !advs.some((a) => (a.deck || 'main') === deck && a.back)) errors.push(`${w}: "hidden" braucht Abenteuer mit Rückseite ("back")`);
     eachEffect(fm.setup, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.setup`);
     eachEffect(fm.midnight, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.midnight`);
@@ -401,7 +417,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     spell: data['items.json'].filter((i) => i.deck === 'spell').length,
     ally: data['items.json'].filter((i) => i.deck === 'ally').length,
   };
-  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats']) if (mods[key]) counts[key] = mods[key].length;
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats', 'encounters', 'groups']) if (mods[key]) counts[key] = mods[key].length;
   if (adventures.some((a) => a.special)) counts.specials = adventures.filter((a) => a.special).length;
   for (const a of adventures) if (a.deck && !a.portal) counts['deck_' + a.deck] = (counts['deck_' + a.deck] || 0) + 1;
   for (const d of ['skill', 'relic']) {

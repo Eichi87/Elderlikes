@@ -67,6 +67,8 @@ test('sounds.json: Schema kennt genau die Klänge der App', async () => {
 async function rawPack(id) {
   const data = {};
   for (const f of Object.keys(PACK_FILES)) data[f] = JSON.parse(await readFile(join(ROOT, 'packs', id, f), 'utf8'));
+  // Optionale Moduldatei mitnehmen, sonst fehlen Gruppen und Begegnungen für die Querprüfung.
+  try { data['modules.json'] = JSON.parse(await readFile(join(ROOT, 'packs', id, 'modules.json'), 'utf8')); } catch { /* keine */ }
   return data;
 }
 

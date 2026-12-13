@@ -173,6 +173,10 @@ In `dice.json` je ein Würfel mit `"role": "blessing"` und `"role": "curse"` (`c
 
 Abenteuer optional: `deck` (Stapel-ID, ohne Angabe Hauptstapel), `special: true` (Spezialabenteuer, nicht im Stapel), `back` (Rückseite: `name`, `difficulty` = `easy`/`normal`/`hard`, `onReveal`, `midnight`). Ereignisse optional: `deck`. Formate optional: `deck`, `eventDeck`, `hidden`, `faceUp` (0–6), `specials` (IDs). Effekte: `placeAdventure` (`adventure`), `nextStage` (`advDeck` und/oder `eventDeck`), `revealAdventure`, `discardAdventure`. Der Hauptstapel braucht weiter mindestens 6 Abenteuer, jeder Formatstapel ebenso. Regeln: RULES.md §26.
 
+### Tore, Begegnungen, Gruppen (ab App 0.19.0)
+
+Formate optional: `gates` (1–6, höchstens so viele offene Tore; dann wird aus `openPortal` ein Tor) und `extraMidnightDoom` (jede weitere Mitternacht im selben Zug +1 Verhängnis). `modules.json` optional: `encounters` (`id`, `name`, `flavor`, `effects` und/oder `options` mit 2–3 Effektlisten) und `groups` (`id`, `name`, `flavor`). Abenteuer optional: `encounter: true`, `group` an einer Aufgabe, `groupReward` (`group`, `effects`). Effekte: `openGate`, `closeGate`, `joinGroup` (`group`), `leaveGroup`, `drawEncounter`. Die Prüfung verlangt genug Portal-Abenteuer für `gates`, Begegnungskarten, wenn ein Abenteuer `encounter` hat, und bekannte Gruppen. Regeln: RULES.md §27.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

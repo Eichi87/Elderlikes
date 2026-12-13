@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.19.0] – 2026-12-13
+
+Sechste Stufe des Erweiterungsplans: Tore, Begegnungen, Gruppen und mehrfache Mitternacht (docs/RULES.md §27).
+
+### Neu
+- **Tore:** Ein Format kann Tore erlauben (`gates`). Ein Portal öffnet dann ein Tor, das ein Abenteuer sperrt; besteht man das Portal-Abenteuer, wird das gesperrte Abenteuer versiegelt. Zu viele Tore → Monster; keine freien Abenteuer → Siegel brechen, +1 Verhängnis.
+- **Begegnungen:** Abenteuer mit Begegnungssymbol ziehen beim Betreten eine Begegnungskarte, auch mit Auswahl.
+- **Gruppen:** Mitgliedschaft (höchstens eine), Gruppenaufgaben, die für Mitglieder sofort erfüllt sind, und Gruppenbonus beim Bestehen.
+- **Mehrfache Mitternacht:** optional kostet jede weitere Mitternacht im selben Zug 1 Verhängnis.
+- Effekte `openGate`, `closeGate`, `joinGroup`, `leaveGroup`, `drawEncounter`.
+- Anzeige: Tor- und Siegelmarken auf Karten und Kacheln, gesperrter Ort nicht wählbar, ⚑ im Reiter für Mitglieder, Begegnungen als Auswahlfenster.
+- Testpaket 1.9.0 mit dem Format „Die Nebelstadt“ (6 Stadt-Abenteuer, zweites Portal, 6 Begegnungen, 2 Gruppen).
+
+### Geändert
+- Offline-Cache `elderlikes-0.19.0`.
+
 ## [0.18.0] – 2026-12-13
 
 Fünfte Stufe des Erweiterungsplans: verdeckte Abenteuer, Etappen und Spezialabenteuer (docs/RULES.md §26).

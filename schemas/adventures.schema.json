@@ -23,7 +23,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["conds"],
-          "properties": { "conds": { "$ref": "common.schema.json#/$defs/conds" } }
+          "properties": { "conds": { "$ref": "common.schema.json#/$defs/conds" }, "group": { "$ref": "common.schema.json#/$defs/id" } }
         }
       },
       "monsterSlots": {
@@ -47,6 +47,13 @@
       "onEnter": { "$ref": "common.schema.json#/$defs/effects" },
       "deck": { "$ref": "common.schema.json#/$defs/id" },
       "special": { "type": "boolean" },
+      "encounter": { "type": "boolean" },
+      "groupReward": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["group", "effects"],
+        "properties": { "group": { "$ref": "common.schema.json#/$defs/id" }, "effects": { "$ref": "common.schema.json#/$defs/effects" } }
+      },
       "back": {
         "type": "object",
         "additionalProperties": false,

@@ -326,6 +326,141 @@
       "specials": [
         "aufbruch"
       ]
+    },
+    {
+      "id": "nebelstadt",
+      "name": "Die Nebelstadt",
+      "text": "Unten im Tal liegt eine Stadt voller Tore. Bis zu zwei Tore stehen offen und sperren je einen Ort; manche Orte verlangen eine Begegnung, und zwei Gruppen werben um Mitglieder. Schlägt die Uhr mehrmals Mitternacht in einem Zug, wächst das Verhängnis jedes Mal.",
+      "entrances": [
+        "burgtor"
+      ],
+      "deck": "stadt",
+      "gates": 2,
+      "extraMidnightDoom": true,
+      "setup": [
+        {
+          "type": "openGate"
+        }
+      ]
+    }
+  ],
+  "encounters": [
+    {
+      "id": "strassenhaendler",
+      "name": "Ein Straßenhändler",
+      "flavor": "Er bietet dir ein Fläschchen an. Es ist warm.",
+      "options": [
+        [
+          {
+            "type": "lose",
+            "res": "res_clue",
+            "amount": 1
+          },
+          {
+            "type": "gain",
+            "res": "res_health",
+            "amount": 2
+          }
+        ],
+        [
+          {
+            "type": "gain",
+            "res": "res_sanity",
+            "amount": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "laternentraeger",
+      "name": "Ein Laternenträger",
+      "flavor": "„Der Orden sucht Leute mit ruhiger Hand.“",
+      "options": [
+        [
+          {
+            "type": "joinGroup",
+            "group": "laternenorden"
+          }
+        ],
+        [
+          {
+            "type": "gain",
+            "res": "res_clue",
+            "amount": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "taschendieb",
+      "name": "Ein Taschendieb",
+      "flavor": "Erst als er weg ist, merkst du die leichtere Tasche.",
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_clue",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "fluesterer",
+      "name": "Ein Flüsterer im Nebel",
+      "flavor": "Er kennt deinen Namen, aber nicht deinen alten.",
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1
+        },
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "gildenbote",
+      "name": "Ein Bote der Gilde",
+      "flavor": "„Die Schatten zahlen gut. Und pünktlich.“",
+      "options": [
+        [
+          {
+            "type": "joinGroup",
+            "group": "schattengilde"
+          }
+        ],
+        [
+          {
+            "type": "gain",
+            "res": "res_health",
+            "amount": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "offenes-tor",
+      "name": "Ein flackerndes Licht",
+      "flavor": "Zwischen zwei Häusern steht ein Spalt in der Luft.",
+      "effects": [
+        {
+          "type": "openGate"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "laternenorden",
+      "name": "Laternenorden",
+      "flavor": "Wer eine Laterne trägt, wird im Nebel nicht vergessen."
+    },
+    {
+      "id": "schattengilde",
+      "name": "Schattengilde",
+      "flavor": "Sie wissen, wo jede Tür ist. Auch die, die es nicht gibt."
     }
   ]
 }

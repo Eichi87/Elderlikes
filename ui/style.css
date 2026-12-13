@@ -834,3 +834,9 @@ button.suggest small { display: block; opacity: .85; }
 .badge.diff.normal { color: var(--accent, var(--text)); }
 .badge.diff.hard { color: var(--danger); }
 .badge.special { border-style: double; }
+/* Tore und Gruppen (0.19.0) */
+.badge.gate { border-color: var(--bad, #b33); color: var(--bad, #b33); }
+.badge.sealed { border-style: dashed; }
+.tile.gated { opacity: .7; }
+.tgroup { display: block; font-size: .8em; opacity: .85; }
+.gate-hint { margin: .2em 0; }
