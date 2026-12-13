@@ -663,6 +663,13 @@ function focusHtml(s) {
   return cardHtml(E.findSlot(s, uid).slot, { interactive: false, focus: true });
 }
 
+/** Sperrmarke für Kacheln: kleiner Würfel in der Farbe des gesperrten Würfels mit Schloss. */
+function lockMarkHtml(die) {
+  if (!die) return '';
+  const label = `${t('game.locks')}: ${term(die)}`;
+  return `<span class="tlock" style="--die:${dieColor(die)}" title="${esc(label)}" aria-label="${esc(label)}">🔒</span>`;
+}
+
 /** Ortswahl: alle Orte als Kacheln mit Aufgaben, Monstern, freien Monsterplätzen und Figuren. */
 function mapHtml(s) {
   const sel = focusUid(s);
@@ -677,7 +684,7 @@ function mapHtml(s) {
     const free = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
     const mons = slot.monsters.filter((m) => !m.defeated);
     return `<button class="tile ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''}" data-act="focus" data-uid="${slot.uid}">
-      <span class="tile-head"><b>${esc(card.name)}</b><span class="trophy">${card.trophy}</span></span>
+      <span class="tile-head"><b>${esc(card.name)}</b>${lockMarkHtml(card.lock)}<span class="trophy">${card.trophy}</span></span>
       <span class="tile-tasks">${tasks.map((tk) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
       <span class="tile-fx"><span class="fx-row good" title="${esc(t('fx.onWin'))}"><span class="fx-mark" aria-label="${esc(t('fx.onWin'))}">✓</span>${effectChips(card.reward, { short: true })}</span><span class="fx-row bad" title="${esc(t('fx.onLose'))}"><span class="fx-mark" aria-label="${esc(t('fx.onLose'))}">✗</span>${effectChips(card.penalty, { short: true })}</span></span>
       <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
