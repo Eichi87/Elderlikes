@@ -8,7 +8,7 @@ import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesForEntries, shakeFor, animateRolls, reducedMotion } from './fx.js';
 import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKind, turnsOf } from './news.js';
-import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectChip, effectChips, itemUseText } from './text.js';
+import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
 
@@ -61,7 +61,7 @@ const ui = {
 // ---------------------------------------------------------------- Spieloptionen (gemerkt für die nächste Partie)
 
 const OPTIONS_KEY = 'elderlikes.options';
-const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false };
+const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false, expertEvents: false };
 function loadOptions() {
   try {
     return { ...OPTION_DEFAULTS, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
@@ -264,7 +264,9 @@ function optionsHtml(s) {
   };
   // Echte W6 gehen nur, wenn jede Würfelart des Pakets genau sechs Seiten hat.
   const sixSided = Object.values(ui.pack.dice.dice).every((d) => d.faces.length === 6);
-  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}</fieldset>`;
+  // Expertenereignisse nur anbieten, wenn das Paket welche hat.
+  const expert = (ui.pack.events || []).some((e) => e.expert);
+  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}</fieldset>`;
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -504,6 +506,7 @@ function eventHtml(s) {
   if (ev.nextMidnight && ev.nextMidnight.length) parts.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
   if (ev.lock) parts.push(`${t('game.locks')}: ${term(ev.lock)}`);
   for (const r of Object.keys(ev.rules || {})) parts.push(t(`rule.${r}`));
+  if (b.midnight && b.midnight.length) parts.push(`${b.name} · ${term('midnight')}: ${effectsText(b.midnight)}`);
   return `<button class="event" data-act="toggleEvent" aria-expanded="${ui.showEvent}"><b>${esc(term('event'))}: ${esc(ev.name)} <span class="more" aria-hidden="true">${ui.showEvent ? '▴' : '▾'}</span></b>
     ${parts.length ? `<small>${esc(parts.join(' · '))}</small>` : ''}
     ${ui.showEvent ? `${artHtml(ev.id, 'art wide', ev.name)}<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
@@ -514,7 +517,9 @@ function monstersHtml(slot) {
     .map((m) => {
       const mon = ix().monsters[m.id];
       return `<div class="monster ${m.defeated ? 'defeated' : ''}">${artHtml(m.id, 'art avatar', mon.name)}<b>${esc(mon.name)}</b> <small>${mon.trophy} ${esc(term('trophies'))}</small>
-        ${mon.lock ? `<small>${t('game.locks')}: ${esc(term(mon.lock))}</small>` : ''}</div>`;
+        ${mon.lock ? `<small>${t('game.locks')}: ${esc(term(mon.lock))}</small>` : ''}
+        ${mon.midnight && mon.midnight.length && !m.defeated ? `<small>${esc(term('midnight'))}: ${esc(effectsText(mon.midnight))}</small>` : ''}
+        ${mon.ordered ? `<small>⇣ ${esc(t('game.ordered'))}</small>` : ''}</div>`;
     })
     .join('');
 }
@@ -570,13 +575,14 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${artHtml(slot.id, `art banner ${expanded && !attempt ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
-    ${slot.portal || card.ordered ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${card.ordered ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
+    ${slot.portal || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     <ol class="tasks">${taskRows}</ol>
     <dl class="fx">
       <dt class="good"><span class="fx-mark" aria-hidden="true">✓</span>${t('game.reward')}</dt><dd class="chips">${effectChips(card.reward)}</dd>
       <dt class="bad"><span class="fx-mark" aria-hidden="true">✗</span>${t('game.penalty')}</dt><dd class="chips">${effectChips(card.penalty)}</dd>
       ${card.terror && card.terror.length ? `<dt class="bad">${symIcon('sym_d', 'sym fx-sym')}${esc(term('terror'))}</dt><dd class="chips">${effectChips(card.terror)}</dd>` : ''}
       ${card.midnight && card.midnight.length ? `<dt>${iconHtml('clock')}${esc(term('midnight'))}</dt><dd class="chips">${effectChips(card.midnight)}</dd>` : ''}
+      ${card.onEnter && card.onEnter.length ? `<dt>${esc(t('game.onEnter'))}</dt><dd class="chips">${effectChips(card.onEnter)}</dd>` : ''}
       ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
     </dl>
     ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
@@ -899,8 +905,8 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
-  adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
+  adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
+  adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
@@ -1079,8 +1085,56 @@ function placementPreview(s, slot, card, preview, muid, i) {
     .join('');
 }
 
+/** Auswahl aus mehreren Möglichkeiten (Erweiterungsbausteine, 0.14.0): Effekte, Figur, Monster oder Gegenstand. */
+function pickHtml(s, c) {
+  const p = c.pid ? player(c.pid) : null;
+  const name = p ? p.name || t('choice.playerN', { n: s.players.indexOf(p) + 1 }) : '';
+  const btn = (k, body) => `<button class="choice" data-act="pick" data-i="${k}">${body}${k === 0 ? `<span class="badge">${esc(t('choice.lossSuggested'))}</span>` : ''}</button>`;
+  let title = t('choice.pickTitle', { name });
+  let head = '';
+  let opts = '';
+  if (c.kind === 'player') {
+    title = t('choice.pickPlayer', { text: effectText({ ...c.effect, target: undefined }) });
+    opts = c.options
+      .map((o, k) => {
+        const q = player(o.target);
+        return btn(k, `<b>${esc(playerLabel(q))}</b><small>${esc(term('res_health'))} ${q.health}/${q.maxHealth} · ${esc(term('res_sanity'))} ${q.sanity}/${q.maxSanity}</small>`);
+      })
+      .join('');
+  } else if (c.kind === 'monster') {
+    title = t('choice.pickMonster');
+    opts = c.options
+      .map((o, k) => {
+        const f = s.board.filter(Boolean).find((sl) => sl.monsters.some((m) => m.uid === o.muid));
+        const m = f.monsters.find((x) => x.uid === o.muid);
+        const mon = ix().monsters[m.id];
+        return btn(k, `<b>${artHtml(mon.id, 'art avatar', mon.name)}${esc(mon.name)}</b><small>${esc(ix().adventures[f.id].name)}</small><span class="conds">${condsHtml(mon.task)}</span>`);
+      })
+      .join('');
+  } else if (c.kind === 'item') {
+    title = t('choice.pickItem', { name });
+    opts = c.options
+      .map((o, k) => {
+        const inst = p.items.find((i) => i.uid === o.uid);
+        const def = ix().items[inst.id];
+        return btn(k, `<b>${esc(def.name)}</b><small>${esc(itemUseText(def))}</small>`);
+      })
+      .join('');
+  } else {
+    if (c.kind === 'event' && c.event) {
+      const ev = ix().events[c.event];
+      title = `${term('event')}: ${ev.name}`;
+      head = `${artHtml(ev.id, 'art wide', ev.name)}<p class="flavor">${esc(ev.flavor)}</p>`;
+    }
+    opts = c.options.map((o, k) => btn(k, `<span class="chips">${effectChips(o.effects)}</span><small>${esc(effectsText(o.effects))}</small>`)).join('');
+  }
+  return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(title)}</h2>${head}
+    <p class="hint">${esc(t('choice.pickHint', { name }))}</p><div class="choices">${opts}</div></div></div>`;
+}
+
 /** Offene Entscheidung: Monsterplatz oder Ersatzfigur. */
 function choiceHtml(s, c) {
+  if (c.type === 'pick') return pickHtml(s, c);
   if (c.type === 'loss') {
     const p = player(c.pid);
     const name = p.name || t('choice.playerN', { n: s.players.indexOf(p) + 1 });
@@ -1767,6 +1821,9 @@ const handlers = {
   },
   chooseLoss(d) {
     act({ type: 'choose', res: d.res });
+  },
+  pick(d) {
+    act({ type: 'choose', index: Number(d.i) });
   },
   chooseChar(d) {
     act({ type: 'choose', character: d.id });

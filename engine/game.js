@@ -67,6 +67,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   mean: false, // Ellenbogen-Modus: Ruhm, Beute klauen, Hilfe gegen Anteil, Plündern
   tableDice: false, // Mit echten W6 am Tisch würfeln: Augen kommen mit der Aktion (action.faces), §19
   chooseLoss: false, // „Ausdauer oder Verstand“-Verluste wählt der Spieler selbst, sonst trifft es den höheren Wert (§2, ab 0.13.0)
+  expertEvents: false, // Expertenereignisse (`expert: true`) kommen in den Stapel (§22, ab 0.14.0)
 });
 export const MEAN_KEY_FAME = 3;
 const opt = (s, key) => !!(s.options && s.options[key]);
@@ -295,7 +296,7 @@ export function createGame(pack, opts = {}) {
   };
   s.decks.adventure = shuffle(s, pack.adventures.filter((a) => !a.portal).map((a) => a.id));
   s.decks.portal = shuffle(s, pack.adventures.filter((a) => a.portal).map((a) => a.id));
-  s.decks.event = shuffle(s, pack.events.map((e) => e.id));
+  s.decks.event = shuffle(s, pack.events.filter((e) => !e.expert || s.options.expertEvents).map((e) => e.id));
   for (const d of ITEM_DECKS) s.decks[d] = shuffle(s, pack.items.filter((i) => i.deck === d).map((i) => i.id));
   s.monsterPool = pack.monsters.filter((m) => !m.boss || m.boss === boss.id).map((m) => m.id);
   for (const [id, d] of Object.entries(pack.dice.dice)) {
@@ -381,6 +382,8 @@ function drawEvent(s, ix) {
   s.event = { uid: newUid(s), id };
   log(s, 'event', { event: id });
   applyEffects(s, ix, ev.immediate || [], { pid: activePlayer(s).id });
+  // Ereignis mit zwei Optionen (§22): Die Gruppe wählt, der Spieler am Zug entscheidet.
+  if (ev.options) offerEffects(s, ix, ev.options, activePlayer(s).id, { kind: 'event', event: id });
   if (ev.lock) lockDie(s, ev.lock, s.event.uid);
   if (ev.persistent && !s.persistent.includes(id)) s.persistent.push(id);
 }
@@ -433,7 +436,13 @@ export function openTasks(s, pack) {
   if (!found) return [];
   const card = indexPack(pack).adventures[found.slot.id];
   const remaining = tasksOf(s, pack, found.slot).filter((t) => !at.solved.includes(t.key));
-  return card.ordered ? remaining.slice(0, 1) : remaining;
+  return isOrdered(indexPack(pack), found.slot) ? remaining.slice(0, 1) : remaining;
+}
+
+/** Reihenfolge-Pflicht: von der Karte selbst oder von einem Monster mit Reihenfolgepfeil (§22). */
+export function isOrdered(ix, slot) {
+  if (ix.adventures[slot.id].ordered) return true;
+  return slot.monsters.some((m) => !m.defeated && ix.monsters[m.id] && ix.monsters[m.id].ordered);
 }
 
 export function remainingTasks(s, pack) {
@@ -683,6 +692,12 @@ function validChoice(s, ix, c) {
     } else if (c.type === 'loss') {
       const p = playerById(s, c.pid);
       if (p && !p.eliminated && !s.result) return { ...c, options: ['res_health', 'res_sanity'] };
+    } else if (c.type === 'pick') {
+      if (s.result) return null;
+      const p = c.pid && playerById(s, c.pid);
+      if (c.kind !== 'event' && c.kind !== 'player' && (!p || p.eliminated)) return null;
+      const options = pickOptions(s, ix, c);
+      if (options.length) return { ...c, options };
     } else if (c.type === 'character') {
       const p = playerById(s, c.pid);
       if (p && !p.eliminated && p.characterId === c.current && !s.result && s.unusedCharacters.length)
@@ -728,6 +743,10 @@ export function applyEffects(s, ix, effects, ctx) {
       e.target === 'all' ? living(s) : [playerById(s, ctx.pid)].filter((p) => p && !p.eliminated);
     switch (e.type) {
       case 'gain':
+        if (e.target === 'any' && !['res_key', 'res_doom'].includes(e.res)) {
+          offerPlayer(s, ix, { ...e, target: undefined }, ctx.pid);
+          break;
+        }
         if (e.res === 'res_key') gainKeys(s, e.amount, ctx.pid);
         else if (e.res === 'res_doom') addDoom(s, ix, e.amount, e.noMonster);
         else
@@ -807,17 +826,133 @@ export function applyEffects(s, ix, effects, ctx) {
         log(s, 'clockAdvanced', { clock: s.clock });
         break;
       case 'loseItem':
-        for (const p of targets)
+        for (const p of targets) {
+          if (e.deck) {
+            // Gegenstand einer bestimmten Art (§22): Der Spieler wählt, welchen.
+            for (let k = 0; k < (e.n || 1); k++) offerItem(s, ix, p, e.deck);
+            continue;
+          }
           for (let k = 0; k < (e.n || 1) && p.items.length; k++) {
             const inst = p.items[randInt(s, p.items.length)];
             returnItem(s, ix, p, inst.uid);
             log(s, 'itemLost', { pid: p.id, item: inst.id });
           }
+        }
+        break;
+      case 'choose':
+        offerEffects(s, ix, e.options, ctx.pid, { kind: 'effects' });
+        break;
+      case 'skipClock':
+        if (s.turn) s.turn.skipClock = true;
+        log(s, 'skipClock');
+        break;
+      case 'returnMonster':
+        for (let k = 0; k < (e.n || 1); k++) offerMonster(s, ix, ctx.pid);
+        break;
+      case 'loseKey':
+        for (let k = 0; k < (e.n || 1); k++) {
+          if (s.keys > 0) {
+            s.keys--;
+            log(s, 'keyLost', { keys: s.keys });
+          } else addDoom(s, ix, 1);
+        }
         break;
       default:
         fail('unknownEffect', e.type);
     }
   }
+}
+
+// ---------------------------------------------------------------- Auswahl während Effekten (§22, ab 0.14.0)
+
+/** Ob ein Spieler eine Effektliste vollständig abhandeln kann (geteilte Strafen, Optionen von Ereignissen). */
+export function effectsFeasible(s, ix, effects, pid) {
+  const p = playerById(s, pid);
+  for (const e of effects || []) {
+    if (e.type === 'loseItem' && e.deck && p && !p.items.some((i) => ix.items[i.id] && ix.items[i.id].deck === e.deck)) return false;
+    if (e.type === 'drawItem' && !Object.values(ix.items).some((i) => i.deck === e.deck)) return false;
+    if (e.type === 'returnMonster' && !s.board.some((sl) => sl && sl.monsters.some((m) => !m.defeated))) return false;
+    if (e.type === 'choose' && !e.options.some((o) => effectsFeasible(s, ix, o, pid))) return false;
+  }
+  return true;
+}
+
+function pushPick(s, pick) {
+  pendingList(s).push({ type: 'pick', id: s.nextUid++, ...pick });
+}
+
+/** Zwei (oder mehr) Effektlisten zur Wahl. Ist nur eine abhandelbar, gilt sie sofort. */
+function offerEffects(s, ix, options, pid, extra) {
+  const ok = options.map((o, i) => ({ i, effects: o })).filter((o) => effectsFeasible(s, ix, o.effects, pid));
+  if (!ok.length) return;
+  if (ok.length === 1) {
+    log(s, 'picked', { pid, kind: extra.kind, index: ok[0].i, event: extra.event });
+    applyEffects(s, ix, ok[0].effects, { pid });
+    return;
+  }
+  pushPick(s, { pid, options: ok, ...extra });
+}
+
+function offerPlayer(s, ix, effect, pid) {
+  const alive = living(s);
+  if (!alive.length) return;
+  if (alive.length === 1) return applyEffects(s, ix, [effect], { pid: alive[0].id });
+  // Vorschlag: wer am wenigsten von der Ressource hat.
+  const key = effect.res === 'res_sanity' ? 'sanity' : effect.res === 'res_health' ? 'health' : 'clues';
+  const sorted = [...alive].sort((a, b) => a[key] - b[key]);
+  pushPick(s, { kind: 'player', pid, effect, options: sorted.map((q) => ({ target: q.id })) });
+}
+
+function offerMonster(s, ix, pid) {
+  const mons = [];
+  for (const slot of s.board.filter(Boolean)) for (const m of slot.monsters) if (!m.defeated) mons.push({ muid: m.uid });
+  if (!mons.length) return;
+  if (mons.length === 1) return returnMonster(s, ix, mons[0].muid);
+  pushPick(s, { kind: 'monster', pid, options: mons });
+}
+
+function returnMonster(s, ix, muid) {
+  const f = findMonster(s, muid);
+  if (!f) return;
+  f.slot.monsters = f.slot.monsters.filter((m) => m !== f.m);
+  releaseLocks(s, muid);
+  s.monsterPool.push(f.m.id);
+  log(s, 'monsterReturned', { monster: f.m.id, adventure: f.slot.id });
+}
+
+function offerItem(s, ix, p, deck) {
+  const items = p.items.filter((i) => ix.items[i.id] && ix.items[i.id].deck === deck);
+  if (!items.length) return;
+  if (items.length === 1) return loseItemInst(s, ix, p, items[0].uid);
+  pushPick(s, { kind: 'item', pid: p.id, options: items.map((i) => ({ uid: i.uid })) });
+}
+
+function loseItemInst(s, ix, p, uid) {
+  const inst = p.items.find((i) => i.uid === uid);
+  if (!inst) return;
+  returnItem(s, ix, p, uid);
+  log(s, 'itemLost', { pid: p.id, item: inst.id });
+}
+
+/** Optionen einer Auswahl, die noch gültig sind. */
+function pickOptions(s, ix, c) {
+  if (c.kind === 'monster') return c.options.filter((o) => { const f = findMonster(s, o.muid); return f && !f.m.defeated; });
+  if (c.kind === 'item') {
+    const p = playerById(s, c.pid);
+    return p ? c.options.filter((o) => p.items.some((i) => i.uid === o.uid)) : [];
+  }
+  if (c.kind === 'player') return c.options.filter((o) => { const q = playerById(s, o.target); return q && !q.eliminated; });
+  return c.options.filter((o) => effectsFeasible(s, ix, o.effects, c.pid));
+}
+
+function resolvePick(s, ix, c, index) {
+  const o = c.options[index];
+  if (!o) fail('badTarget');
+  log(s, 'picked', { pid: c.pid, kind: c.kind, index: o.i ?? index, event: c.event });
+  if (c.kind === 'monster') returnMonster(s, ix, o.muid);
+  else if (c.kind === 'item') loseItemInst(s, ix, playerById(s, c.pid), o.uid);
+  else if (c.kind === 'player') applyEffects(s, ix, [c.effect], { pid: o.target });
+  else applyEffects(s, ix, o.effects, { pid: c.pid });
 }
 
 function gainKeys(s, n, pid) {
@@ -1059,6 +1194,10 @@ function midnight(s, ix) {
     log(s, 'bossAttack', { boss: s.boss.id });
     applyEffects(s, ix, ix.bosses[s.boss.id].attack, { pid });
   } else {
+    // Reihenfolge (§22): Erzfeind, Monster, Abenteuer, dann Ereignis.
+    applyEffects(s, ix, ix.bosses[s.boss.id].midnight || [], { pid });
+    for (const slot of s.board.filter(Boolean))
+      for (const m of slot.monsters.filter((x) => !x.defeated)) applyEffects(s, ix, (ix.monsters[m.id] && ix.monsters[m.id].midnight) || [], { pid });
     for (const slot of s.board.filter(Boolean)) applyEffects(s, ix, ix.adventures[slot.id].midnight || [], { pid });
     if (s.event) applyEffects(s, ix, ix.events[s.event.id].nextMidnight || [], { pid });
     settle(s, ix);
@@ -1104,7 +1243,7 @@ function endTurn(s, ix) {
     if (!s.boss.awake) collectDefeated(s, ix);
     s.turn.attempt = null;
     if (clockPhase) {
-      advanceClock(s, 1);
+      if (!s.turn.skipClock) advanceClock(s, 1);
       log(s, 'clockTick', { pos: s.clock, toMidnight: s.clock === 0 ? CLOCK_STEPS : CLOCK_STEPS - s.clock });
       if (s.turn.crossed) midnight(s, ix);
       settle(s, ix);
@@ -1129,6 +1268,13 @@ function endTurn(s, ix) {
     // vor dem Erwachen werden sie übersprungen.
     clockPhase = s.boss.awake;
   }
+}
+
+function enterCard(s, ix, p, slot) {
+  const fx = ix.adventures[slot.id].onEnter;
+  if (!fx || !fx.length) return;
+  log(s, 'onEnter', { pid: p.id, adventure: slot.id });
+  applyEffects(s, ix, fx, { pid: p.id });
 }
 
 function createAttempt(s, target) {
@@ -1214,6 +1360,8 @@ const HANDLERS = {
       from.m.slot = o.i;
       to.monsters.push(from.m);
       log(s, 'monsterPlaced', { monster: from.m.id, adventure: to.id, slot: o.i ?? null });
+    } else if (c.type === 'pick') {
+      resolvePick(s, ix, c, a.index ?? 0);
     } else if (c.type === 'loss') {
       if (!c.options.includes(a.res)) fail('badTarget');
       const p = playerById(s, c.pid);
@@ -1260,10 +1408,13 @@ const HANDLERS = {
     if (s.turn.phase !== 'move') fail('wrongPhase');
     const p = activePlayer(s);
     if (a.to !== 'base' && !findSlot(s, a.to)) fail('badTarget', a.to);
+    const stayed = p.location === a.to;
     p.location = a.to;
     s.turn.phase = 'action';
     if (a.to !== 'base') createAttempt(s, a.to);
     log(s, 'moved', { pid: p.id, to: a.to === 'base' ? 'base' : findSlot(s, a.to).slot.id });
+    // Beim Betreten (§22): nur wer neu hinzieht, nicht wer stehen bleibt.
+    if (a.to !== 'base' && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
   },
 
   base(s, ix, a) {
@@ -1371,6 +1522,7 @@ const HANDLERS = {
     for (const k of fromKept) if (k.by === 'assist') (at.assistDone ||= []).push(k.pid);
     for (const c of costConds(task.conds)) {
       if (c.cost === 'clock') advanceClock(s, c.n || 1);
+      else if (c.cost === 'doom') addDoom(s, ix, c.n || 1);
       else loseRes(s, p, c.cost, c.n);
     }
     at.rolled = false;

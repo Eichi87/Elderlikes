@@ -185,6 +185,7 @@ export function chooseAction(s, pack) {
     // Offene Entscheidung: Monster auf den aktuellen (zufälligen) Platz, Ersatzfigur behalten.
     if (c.type === 'placeMonster') return { type: 'choose', slot: c.current.slot, i: c.current.i };
     if (c.type === 'loss') return { type: 'choose', res: c.res };
+    if (c.type === 'pick') return { type: 'choose', index: 0 };
     return { type: 'choose', character: c.options[0] };
   }
   const p = activePlayer(s);

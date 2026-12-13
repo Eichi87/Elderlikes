@@ -17,6 +17,8 @@
       "terror": { "$ref": "common.schema.json#/$defs/effects" },
       "lock": { "$ref": "common.schema.json#/$defs/dieId" },
       "persistent": { "type": "boolean" },
+      "expert": { "type": "boolean" },
+      "options": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "common.schema.json#/$defs/effects" } },
       "rules": {
         "type": "object",
         "additionalProperties": false,

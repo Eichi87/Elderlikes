@@ -44,6 +44,7 @@
       "penalty": { "$ref": "common.schema.json#/$defs/effects" },
       "terror": { "$ref": "common.schema.json#/$defs/effects" },
       "midnight": { "$ref": "common.schema.json#/$defs/effects" },
+      "onEnter": { "$ref": "common.schema.json#/$defs/effects" },
       "lock": { "$ref": "common.schema.json#/$defs/dieId" }
     }
   }

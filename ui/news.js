@@ -3,7 +3,7 @@
 // fasst Ressourcenänderungen je Figur zusammen und teilt den Verlauf nach Zügen.
 
 // Verlaufseinträge ohne eigene Meldung (sind am Tisch ohnehin sichtbar).
-export const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'abilityUsed', 'itemUsed', 'diceHeld', 'holdReleased', 'dieAdded', 'clockAdvanced', 'setup', 'focused']);
+export const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'abilityUsed', 'itemUsed', 'diceHeld', 'holdReleased', 'dieAdded', 'clockAdvanced', 'setup', 'focused', 'picked']);
 // Im Verlauf (Rucksack) bleiben Ortswechsel und benutzte Gegenstände/Fähigkeiten sichtbar.
 export const LOG_SKIP = new Set(['rolled', 'rerolled', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'diceHeld', 'holdReleased', 'clockAdvanced', 'focused', 'taskSolved']);
 // Einträge, die ein eigenes Fenster brauchen.

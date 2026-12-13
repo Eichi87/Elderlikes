@@ -149,7 +149,11 @@ export function compareVersions(a, b) {
 }
 
 function eachEffect(list, fn, where) {
-  (list || []).forEach((e, i) => fn(e, `${where}[${i}]`));
+  (list || []).forEach((e, i) => {
+    fn(e, `${where}[${i}]`);
+    // Effekte zur Wahl (choose) werden mitgeprüft.
+    (e.options || []).forEach((o, k) => eachEffect(o, fn, `${where}[${i}].options[${k}]`));
+  });
 }
 
 function checkConds(conds, where, errors) {
@@ -173,6 +177,7 @@ const EFFECT_NEEDS = {
   drawItem: ['deck'],
   addDie: ['die'],
   discardDice: ['sym'],
+  choose: ['options'],
 };
 
 function checkEffect(e, where, errors, ctx) {
@@ -180,6 +185,8 @@ function checkEffect(e, where, errors, ctx) {
   if (e.die && !ctx.dice[e.die]) errors.push(`${where}: unbekannter Würfel "${e.die}"`);
   if (e.type === 'gain' && ['choice', 'res_victory'].includes(e.res)) errors.push(`${where}: "gain" mit ${e.res} nicht erlaubt`);
   if (e.type === 'loseMax' && !['res_health', 'res_sanity', 'choice'].includes(e.res)) errors.push(`${where}: "loseMax" nur für Ausdauer/Seele`);
+  if (e.options && e.type !== 'choose') errors.push(`${where}: "options" nur bei "choose"`);
+  if (e.target === 'any' && e.type !== 'gain') errors.push(`${where}: target "any" nur bei "gain"`);
 }
 
 /**
@@ -261,14 +268,14 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
       if (m.type !== 'partial' && m.covers) errors.push(`${w}.monsterSlots[${i}]: "covers" nur bei partial`);
     });
     if (a.lock && !dice[a.lock]) errors.push(`${w}: unbekannter Würfel "${a.lock}"`);
-    for (const k of ['reward', 'penalty', 'terror', 'midnight']) eachEffect(a[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+    for (const k of ['reward', 'penalty', 'terror', 'midnight', 'onEnter']) eachEffect(a[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
   }
   for (const m of data['monsters.json']) {
     const w = `monsters.json:${m.id}`;
     checkConds(m.task, `${w}.task`, errors);
     if (m.boss && !ids['bosses.json'].has(m.boss)) errors.push(`${w}: unbekannter Erzfeind "${m.boss}"`);
     if (m.lock && !dice[m.lock]) errors.push(`${w}: unbekannter Würfel "${m.lock}"`);
-    eachEffect(m.onDefeat, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.onDefeat`);
+    for (const k of ['onDefeat', 'midnight']) eachEffect(m[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
   }
   for (const b of data['bosses.json']) {
     const w = `bosses.json:${b.id}`;
@@ -280,12 +287,13 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
       eachEffect(f.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.doomSpaces.${f.at}`);
     }
     if (new Set((b.doomSpaces || []).map((f) => f.at)).size !== (b.doomSpaces || []).length) errors.push(`${w}.doomSpaces: Feld doppelt`);
-    for (const k of ['setup', 'attack']) eachEffect(b[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+    for (const k of ['setup', 'attack', 'midnight']) eachEffect(b[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
   }
   for (const ev of data['events.json']) {
     const w = `events.json:${ev.id}`;
     if (ev.lock && !dice[ev.lock]) errors.push(`${w}: unbekannter Würfel "${ev.lock}"`);
     for (const k of ['immediate', 'nextMidnight', 'terror']) eachEffect(ev[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+    (ev.options || []).forEach((o, i) => eachEffect(o, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.options[${i}]`));
   }
   for (const it of data['items.json']) {
     const w = `items.json:${it.id}`;

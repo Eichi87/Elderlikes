@@ -59,6 +59,7 @@ function resName(res) {
 
 export function condHtml(c) {
   if (c.cost === 'clock') return `<span class="cond cost">${esc(t('cost.clock'))}</span>`;
+  if (c.cost === 'doom') return `<span class="cond cost">${esc(t('cost.doom', { n: c.n || 1 }))}</span>`;
   if (c.cost) return `<span class="cond cost">${esc(t('cost.res', { n: c.n, res: term(c.cost) }))}</span>`;
   if (c.any) return `<span class="cond any">${symIcon(c.any[0])}<i>/</i>${symIcon(c.any[1])}</span>`;
   if (c.sym === 'sym_a') return `<span class="cond count">${symIcon('sym_a')}<b>${c.n}</b></span>`;
@@ -78,8 +79,10 @@ export function effectText(e) {
     die: term(e.die),
     sym: term(e.sym),
   };
-  let text = t(`eff.${e.type}`, p);
+  if (e.type === 'choose') return t('eff.choose', { text: (e.options || []).map((o) => effectsText(o)).join(t('eff.or')) });
+  let text = t(e.type === 'loseItem' && e.deck ? 'eff.loseItemDeck' : `eff.${e.type}`, p);
   if (e.noMonster) text += ' ' + t('eff.noMonster');
+  if (e.target === 'any') return t('eff.any', { text });
   return e.target === 'all' ? t('eff.all', { text }) : text;
 }
 
@@ -112,10 +115,11 @@ export function itemUseText(def) {
 // Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
 const FALLBACK = {
   res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
+  choose: '⇄', any: '☝',
   item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
   portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
 };
-const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal']);
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster']);
 
 /** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
 function fxIcon(key) {
@@ -151,17 +155,22 @@ export function effectChip(e, { short = false } = {}) {
     case 'removeDoom': ico = fxIcon('res_doom'); num = `−${n}`; label = term('res_doom'); break;
     case 'advanceClock': ico = fxIcon('clock'); num = `+${n}`; label = term('clock'); break;
     case 'addDie': ico = fxIcon('die'); num = '+1'; label = term(e.die); break;
-    case 'loseItem': ico = fxIcon('item'); num = `−${n}`; label = t('fx.item'); break;
+    case 'loseItem': ico = fxIcon(e.deck || 'item'); num = `−${n}`; label = e.deck ? term(e.deck) : t('fx.item'); break;
+    case 'loseKey': ico = fxIcon('res_key'); num = '−1'; label = term('res_key'); break;
+    case 'skipClock': ico = fxIcon('clock'); num = '✋'; label = t('fx.skipClock'); break;
+    case 'returnMonster': ico = fxIcon('monster'); num = '↩'; label = t('fx.returnMonster'); break;
+    case 'choose': ico = fxIcon('choose'); label = effectText(e); break;
     case 'openPortal': ico = fxIcon('portal'); label = term('portal'); break;
     case 'spawnMonster': ico = fxIcon('monster'); label = term('monster'); break;
     case 'failAdventure': ico = fxIcon('fail'); label = t('fx.fail'); break;
     case 'discardDice': ico = symIcon(e.sym, 'sym fx-sym'); num = '✖'; label = t('fx.discard'); break;
     default: ico = fxIcon(''); label = effectText(e);
   }
-  const all = e.target === 'all' ? `<span class="fx-all" aria-hidden="true">${FALLBACK.all}</span>` : '';
+  const all = e.target === 'all' ? `<span class="fx-all" aria-hidden="true">${FALLBACK.all}</span>` : e.target === 'any' ? `<span class="fx-all" aria-hidden="true">${FALLBACK.any}</span>` : '';
   const full = effectText(e);
   const name = short && num ? '' : `<span class="fx-name">${esc(label)}</span>`;
-  return `<span class="chip ${effectGood(e) ? 'good' : 'bad'}" title="${esc(full)}" aria-label="${esc(full)}" role="img">${all}${ico}${num ? `<b class="fx-n">${num}</b>` : ''}${name}</span>`;
+  const tone = e.type === 'choose' ? 'neutral' : effectGood(e) ? 'good' : 'bad';
+  return `<span class="chip ${tone}" title="${esc(full)}" aria-label="${esc(full)}" role="img">${all}${ico}${num ? `<b class="fx-n">${num}</b>` : ''}${name}</span>`;
 }
 
 /** Liste von Effekten als Marken; leer → Gedankenstrich. */

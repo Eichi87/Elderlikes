@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.14.0] – 2026-12-13
+
+Erste Stufe des Erweiterungsplans: gemeinsame Bausteine, die mehrere Erweiterungen brauchen (docs/RULES.md §22).
+
+### Neu
+- **Auswahl während eines Effekts:** Effekt `choose` (eine von zwei oder drei Effektlisten), `gain` an eine Figur nach Wahl (`target: "any"`), Gegenstand einer Art abgeben (`loseItem` mit `deck`), Monster verschwindet nach Wahl (`returnMonster`). Ein neues Auswahlfenster zeigt die Möglichkeiten mit Vorschlag; nicht abhandelbare Möglichkeiten werden nicht angeboten.
+- **Neue Effekte:** `skipClock` (Uhr rückt nicht vor), `loseKey` (Siegel verlieren, sonst +1 Verhängnis).
+- **Beim Betreten** (`onEnter`) an Abenteuern, **Aufgabenkosten Verhängnis** (`cost: "doom"`).
+- **Monster mit Mitternachtseffekt** (`midnight`) und **Reihenfolgepfeil** (`ordered`), **Erzfeind mit Mitternachtseffekt**. Feste Reihenfolge zu Mitternacht: Erzfeind, Monster, Abenteuer, Ereignis.
+- **Dilemma-Ereignisse** (`options`) und **Expertenereignisse** (`expert`) mit neuer Spieloption „Expertenereignisse“ (Standard aus, nur bei Paketen mit solchen Ereignissen sichtbar).
+- Testpaket „Die Feste am Nebelpass“ 1.4.0 zeigt die Bausteine: Beim Betreten des Stalls, Irrlicht zu Mitternacht, Expertenereignis „Verrat am Tor“.
+- Test: Jede Meldung der Engine und jeder Effekttyp hat einen Text in der Sprachdatei.
+
+### Behoben
+- Meldung „verliert stattdessen …“ beim selbst gewählten Verlust (0.13.0) hatte keinen Text.
+
+### Geändert
+- Offline-Cache `elderlikes-0.14.0`.
+
 ## [0.13.0] – 2026-12-13
 
 ### Neu

@@ -398,3 +398,34 @@ Die Engine wurde Abschnitt für Abschnitt mit dem Regelheft der Grundlage (deuts
 - 1 bis 4 Figuren statt 1 bis 8 (§16), leere Stapel (§17), Spieloptionen und Ellenbogen-Modus (§18), Schritt zurück (§19), echte Würfel (§20), Sonderfelder der Verhängnisleiste (§12).
 - Seit 0.13.0 auf Daniels Wunsch wie im Regelheft: Hilfe-Strafe nur, wenn die unterstützte Aufgabe nicht gelöst wurde; Verlust nach Wahl entscheidet der Spieler (Option, Standard an).
 - Fähigkeiten, die im Original auch im Zug anderer Spieler wirken, nutzt die App nur im eigenen Zug.
+
+## 22. Bausteine aus den Erweiterungen (ab App 0.14.0)
+
+Die Erweiterungen bringen viele kleine Regeln mit, die mehrere von ihnen teilen. Die Engine kennt sie als Bausteine, die jedes Paket nutzen kann. Alte Pakete ändern sich dadurch nicht.
+
+### 22.1 Auswahl während eines Effekts
+
+- `{"type": "choose", "options": [[…], […]]}`: zwei oder drei Effektlisten, der Spieler wählt eine. Möglichkeiten, die gerade nicht abzuhandeln sind (z. B. einen Gegenstand abgeben ohne Gegenstand), sind nicht wählbar. Bleibt nur eine, gilt sie sofort. Geteilte Belohnungen und Strafen („A oder B“) werden so geschrieben.
+- `gain` mit `"target": "any"`: Eine Figur nach Wahl erhält den Gewinn. Vorgeschlagen ist die mit dem niedrigsten Wert.
+- `loseItem` mit `deck`: Der Spieler gibt einen Gegenstand dieser Art ab und wählt, welchen.
+- `returnMonster`: Ein Monster nach Wahl verschwindet vom Tisch und geht zurück in den Pool (keine Trophäe).
+- Das Auswahlfenster markiert die erste Möglichkeit als Vorschlag; die KI nimmt sie.
+
+### 22.2 Neue Effekte
+
+- `skipClock`: Die Uhr rückt am Ende dieses Zuges nicht vor.
+- `loseKey`: Die Gruppe verliert ein Siegel. Hat sie keines, steigt stattdessen das Verhängnis um 1.
+
+### 22.3 Abenteuer, Monster, Erzfeind
+
+- `onEnter` an einem Abenteuer: wirkt, wenn eine Figur dorthin zieht. Wer stehen bleibt, ist nicht betroffen.
+- Aufgabenkosten `{"cost": "doom", "n": 1}`: Die Aufgabe ist erfüllt, das Verhängnis steigt dafür.
+- `midnight` an einem Monster: wirkt zu jeder Mitternacht, solange das Monster unbesiegt ausliegt.
+- `ordered` an einem Monster: Die Karte, auf der es lauert, muss in Reihenfolge gelöst werden.
+- `midnight` am Erzfeind: wirkt zu jeder Mitternacht, solange er noch schläft.
+- Reihenfolge zu Mitternacht: Erzfeind, Monster, Abenteuer, zuletzt die Mitternachtsfolgen des alten Ereignisses; danach wird das neue Ereignis gezogen.
+
+### 22.4 Ereignisse
+
+- `options` an einem Ereignis (Dilemma): Beim Ziehen wählt der Spieler am Zug eine der Effektlisten für die Gruppe.
+- `expert: true`: Expertenereignis. Es kommt nur in den Stapel, wenn die Spieloption „Expertenereignisse“ an ist (Standard aus). Die Option erscheint nur bei Paketen, die solche Ereignisse haben.
