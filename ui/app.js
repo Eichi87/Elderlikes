@@ -6,8 +6,9 @@ import * as sound from './sound.js';
 import * as music from './music.js';
 import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
-import { diffState, newlySolved, cuesFor, burstFor, shakeFor, animateRolls } from './fx.js';
-import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectChips, itemUseText } from './text.js';
+import { diffState, newlySolved, cuesForEntries, shakeFor, animateRolls, reducedMotion } from './fx.js';
+import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKind, turnsOf } from './news.js';
+import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
 
@@ -27,7 +28,11 @@ const ui = {
   showLog: false,
   showEvent: false,
   handoff: false,
-  news: null,
+  // Meldungen nach einer Aktion, nacheinander (ab 0.11.0): { kind: 'news', mode: 'outcome'|'big', entries }
+  // oder { kind: 'clock', from, to, midnight, round } für die Uhr-Einblendung.
+  queue: [],
+  // Kleine Meldung, die von selbst verschwindet: { entries, at }.
+  toast: null,
   // Schritt zurück: frühere Zustände des laufenden Zugs (nur im Speicher, nicht im Spielstand).
   undo: [],
   // Echte Würfel: laufende Eingabe der Augen { action, need: [dieId], pips: [] }.
@@ -42,7 +47,6 @@ const ui = {
   rolled: new Set(),
   deltas: null,
   solvedNow: new Set(),
-  burst: null,
   shake: false,
   save: null,
   setup: null,
@@ -84,13 +88,13 @@ const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 function render() {
   const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
   app.innerHTML = fn() + menuHtml() + tutorialHtml();
+  if (ui.screen !== 'game' || !ui.queue.length) document.querySelector('.clockfx:not(.out)')?.remove();
   music.setScene(musicScene());
   const rolled = ui.rolled.size > 0;
   ui.rolled = new Set();
   ui.flash = new Set();
   ui.deltas = null;
   ui.solvedNow = new Set();
-  ui.burst = null;
   ui.shake = false;
   if (rolled) animateRolls(app, randomFaceHtml);
 }
@@ -297,10 +301,16 @@ function arcPath(r, from, to) {
  * Uhr als Zifferblatt mit Zeiger (Standard ab 0.8.0). Ein Tag hat CLOCK_STEPS Züge; der Zeiger springt pro Zug
  * um ein Viertel weiter und erreicht oben (12 Uhr) Mitternacht. Das letzte Viertel vor 12 ist rot getönt.
  */
-function clockDialHtml(s, n, face) {
+function clockDialHtml(s, n, face, fromN = null) {
   const steps = E.CLOCK_STEPS;
   const seg = 360 / steps;
-  const angle = (steps - n) * seg;
+  let angle = (steps - n) * seg;
+  let fromAngle = angle - seg;
+  if (fromN !== null) {
+    fromAngle = (steps - fromN) * seg;
+    // Über Mitternacht: der Zeiger läuft weiter bis oben, nicht rückwärts.
+    if (angle <= fromAngle) angle += 360;
+  }
   const ticks = Array.from({ length: 12 }, (_, i) => {
     const a = i * 30;
     const major = a % seg === 0;
@@ -317,7 +327,7 @@ function clockDialHtml(s, n, face) {
       <path class="midmark" d="M50 5 L45.5 14 H54.5 Z"/>`;
   return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
     <svg viewBox="0 0 100 100" aria-hidden="true">${base}
-      <g class="hand" style="--to:${angle}deg;--from:${angle - seg}deg"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
+      <g class="hand" style="--to:${angle}deg;--from:${fromAngle}deg"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
       <circle class="hub" cx="50" cy="50" r="4.5"/></svg></div>`;
 }
 
@@ -348,11 +358,17 @@ function clockHourglassHtml(s, n) {
     </svg></div>`;
 }
 
+/** Die Uhr in der vom Paket gewählten Darstellung; `fromN` lässt den Zeiger von dort loslaufen. */
+function clockHtml(s, n, fromN = null) {
+  const cf = clockFace();
+  return cf.style === 'ring' ? clockRingHtml(s, n) : cf.style === 'hourglass' ? clockHourglassHtml(s, n) : clockDialHtml(s, n, cf.image, fromN);
+}
+
 /** Kopfleiste: Uhr, daneben die Leisten und das Ereignis. */
 function hudHtml(s) {
   const n = turnsToMidnight(s);
   const cf = clockFace();
-  const clock = cf.style === 'ring' ? clockRingHtml(s, n) : cf.style === 'hourglass' ? clockHourglassHtml(s, n) : clockDialHtml(s, n, cf.image);
+  const clock = clockHtml(s, n);
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};
@@ -738,10 +754,21 @@ function itemsHtml(s) {
   return `<section class="items"><h3>${esc(playerLabel(p))} · ${t('game.items')}</h3>${picker}${abil}${items}</section>`;
 }
 
+/** Verlauf im Rucksack-Blatt: nach Zügen gegliedert, neuester Zug oben, Folgen als Marken. */
 function logHtml(s) {
-  const entries = s.log.slice(ui.showLog ? -60 : -5).reverse();
-  return `<section class="log"><button class="ghost small" data-act="toggleLog">${t('game.log')} ${ui.showLog ? '▴' : '▾'}</button>
-    <ul>${entries.map((e) => `<li>${esc(logText(e))}</li>`).join('')}</ul></section>`;
+  const turns = turnsOf(s.log);
+  const shown = turns.slice(ui.showLog ? -15 : -3).reverse();
+  const head = (tu, i) => {
+    if (tu.t === null) return t('log.earlier');
+    const p = s.players.find((x) => x.id === tu.by);
+    const who = p ? playerLabel(p) : '';
+    const now = i === 0 && tu.t === s.turn.number;
+    return [now ? t('log.thisTurn') : tu.r ? t('game.round', { n: tu.r }) : '', who].filter(Boolean).join(' · ');
+  };
+  return `<section class="log"><h3>${t('game.log')}</h3>${shown
+    .map((tu, i) => `<div class="lturn"><h4>${esc(head(tu, i))}</h4>${sectionsHtml(tu.entries, { compact: true })}</div>`)
+    .join('')}
+    ${turns.length > 3 ? `<button class="ghost small" data-act="toggleLog">${t(ui.showLog ? 'log.less' : 'log.more')} ${ui.showLog ? '▴' : '▾'}</button>` : ''}</section>`;
 }
 
 function logText(e) {
@@ -776,24 +803,15 @@ function logText(e) {
 
 // ---------------------------------------------------------------- Rückmeldungen
 
-// Verlaufseinträge ohne eigene Meldung (sind am Tisch ohnehin sichtbar).
-const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'abilityUsed', 'itemUsed', 'diceHeld', 'holdReleased', 'dieAdded', 'clockAdvanced', 'setup', 'focused']);
-// Einträge, die als eigenes Fenster bestätigt werden müssen.
-const NEWS_BIG = new Set(['searched', 'event', 'monsterSpawned', 'midnight', 'bossAttack', 'devoured', 'newCharacter', 'eliminated', 'awakened', 'portalOpened', 'terror', 'monsterPoolEmpty']);
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', dieLocked: 'bad', portalOpened: 'bad',
+  adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
   adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
-
-function collectNews(prev, next) {
-  const entries = next.log.filter((e) => e.n > prev.logCount && !NEWS_SKIP.has(e.key));
-  if (!entries.length) return null;
-  return { big: entries.some((e) => NEWS_BIG.has(e.key)), entries };
-}
+const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', event: '✉', searched: '🔎', stole: '✋' };
 
 /** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
 function newsText(e) {
@@ -802,11 +820,12 @@ function newsText(e) {
 }
 
 /** Zusatzzeile mit Details, z. B. Stimmungstext eines Ereignisses. */
-function newsDetail(e) {
+function newsDetail(e, { skipImmediate = false } = {}) {
   if (e.key === 'event') {
     const ev = ix().events[e.event];
     const fx = [];
-    if (ev.immediate && ev.immediate.length) fx.push(effectsText(ev.immediate));
+    // Die sofortigen Folgen stehen darunter je Figur als Marken; nur ohne solche Zeilen hier als Text.
+    if (!skipImmediate && ev.immediate && ev.immediate.length) fx.push(effectsText(ev.immediate));
     if (ev.terror && ev.terror.length) fx.push(`${t('game.terrorOn')}: ${effectsText(ev.terror)}`);
     if (ev.nextMidnight && ev.nextMidnight.length) fx.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
     if (ev.lock) fx.push(`${t('game.locks')}: ${term(ev.lock)}`);
@@ -822,22 +841,88 @@ function newsDetail(e) {
   return [];
 }
 
-function newsListHtml(entries) {
-  return `<ul class="news">${entries
-    .map((e) => {
-      const kind = NEWS_KIND[e.key] || 'neutral';
-      const big = NEWS_BIG.has(e.key);
-      const detail = big ? newsDetail(e) : [];
-      const die = e.key === 'searched' && e.face ? `<span class="die news-die" style="--die:${dieColor(ui.state.diceSet.find((x) => x.role === 'standard').die)}">${faceHtml(e.face)}</span>` : '';
-      return `<li class="${kind} ${big ? 'big' : ''}"><span class="ico" aria-hidden="true">${NEWS_ICON[kind]}</span><span>${esc(newsText(e))}${die}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></li>`;
+/** Ein einzelner Eintrag als Textzeile (mit Würfel beim Suchen und Details bei großen Meldungen). */
+function entryRowHtml(e, compact) {
+  const kind = NEWS_KIND[e.key] || 'neutral';
+  const detail = !compact && NEWS_BIG.has(e.key) ? newsDetail(e) : [];
+  const die = e.key === 'searched' && e.face ? `<span class="die news-die" style="--die:${dieColor(ui.state.diceSet.find((x) => x.role === 'standard').die)}">${faceHtml(e.face)}</span>` : '';
+  return `<div class="nrow txt ${kind}"><span class="ico" aria-hidden="true">${NEWS_ICON[kind]}</span><span class="ntext">${esc(newsText(e))}${die}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></div>`;
+}
+
+/** Zeilen eines Abschnitts: Figur mit ihren Marken, Leisten mit neuem Stand, sonst Text. */
+function rowsHtml(rows, compact) {
+  const s = ui.state;
+  return rows
+    .map((r) => {
+      if (r.kind === 'player') {
+        const p = s.players.find((x) => x.id === r.pid);
+        return `<div class="nrow who"><b>${esc(p ? playerLabel(p) : '')}</b><span class="chips">${r.fx.map((f) => effectChip(f)).join('')}</span></div>`;
+      }
+      if (r.kind === 'board') {
+        const max = { keys: s.boss.keysNeeded, doom: s.boss.doomMax };
+        return `<div class="nrow board"><span class="chips">${r.items.map((b) => `${effectChip(b.fx)}<small class="now">→ ${b.now}/${max[b.track]}</small>`).join('')}</span></div>`;
+      }
+      if (['itemGained', 'itemLost'].includes(r.e.key) && r.e.item) {
+        const p = s.players.find((x) => x.id === r.e.pid);
+        const good = r.e.key === 'itemGained';
+        const name = ix().items[r.e.item]?.name || term(r.e.item);
+        return `<div class="nrow who"><b>${esc(p ? playerLabel(p) : '')}</b><span class="chip ${good ? 'good' : 'bad'}" title="${esc(newsText(r.e))}"><span class="fx-ico" aria-hidden="true">🎒</span><b class="fx-n">${good ? '+' : '−'}</b><span class="fx-name">${esc(name)}</span></span></div>`;
+      }
+      return entryRowHtml(r.e, compact);
+    })
+    .join('');
+}
+
+/** Kopfzeile eines Abschnitts: was geschah (Abenteuer, Mitternacht, Ereignis …). */
+function sectionHeadHtml(e, tone, compact, hasRows = false) {
+  if (e.key === 'clockTick') return `<div class="nhead clock"><span class="ico" aria-hidden="true">${iconHtml('clock') || '🕛'}</span><span class="ntext">${esc(logText(e))}</span></div>`;
+  if (e.key === 'midnight') return `<div class="nhead midnight"><span class="ico" aria-hidden="true">${iconHtml('clock') || '🔔'}</span><span>${esc(term('midnight'))}</span></div>`;
+  const ico = HEAD_ICON[e.key] || NEWS_ICON[NEWS_KIND[e.key] || 'neutral'];
+  const detail = compact ? [] : newsDetail(e, { skipImmediate: hasRows });
+  return `<div class="nhead"><span class="ico" aria-hidden="true">${ico}</span><span class="ntext">${esc(newsText(e))}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></div>`;
+}
+
+/** Einträge als Abschnitte: Ursache oben, Folgen darunter, Ressourcen als Marken. */
+function sectionsHtml(entries, { compact = false } = {}) {
+  const secs = sectionize(entries.filter((e) => compact || !NEWS_SKIP.has(e.key)));
+  return `<ul class="news ${compact ? 'compact' : ''}">${secs
+    .map((sec) => {
+      const head = sec.head ? sectionHeadHtml(sec.head, sec.tone, compact, sec.rows.length > 0) : '';
+      const rows = rowsHtml(sec.rows, compact);
+      return `<li class="nsec ${sec.tone} ${head ? '' : 'nohead'}">${head}${rows ? `<div class="nrows">${rows}</div>` : ''}</li>`;
     })
     .join('')}</ul>`;
 }
 
-/** Kurze Zusammenfassung ohne eigenes Fenster (z. B. Belohnung nach einem Abenteuer). */
-function newsStripHtml() {
-  if (!ui.news || ui.news.big) return '';
-  return `<div class="newsstrip" role="status" data-act="newsOk">${newsListHtml(ui.news.entries)}</div>`;
+/** Kleine Meldung ohne Fenster (z. B. Fähigkeit benutzt): verschwindet nach ein paar Sekunden von selbst. */
+const TOAST_MS = 4500;
+function toastNewsHtml() {
+  const tn = ui.toast;
+  if (!tn) return '';
+  const age = Date.now() - tn.at;
+  if (age >= TOAST_MS) {
+    ui.toast = null;
+    return '';
+  }
+  return `<div class="newsstrip" role="status" data-act="toastOk" style="animation-delay:-${age}ms">${sectionsHtml(tn.entries)}</div>`;
+}
+
+/** Fenster nach einem Versuch: Geschafft/Gescheitert groß, darunter Belohnung bzw. Strafe als Marken. */
+function outcomeHtml(entries) {
+  const shown = entries.filter((e) => !NEWS_SKIP.has(e.key));
+  const i = shown.findLastIndex((e) => OUTCOME.has(e.key));
+  const head = shown[i];
+  const good = head.key !== 'adventureFailed';
+  const pre = shown.slice(0, i);
+  const rows = rowsHtml(rowsOf(shown.slice(i + 1)), false);
+  return `<div class="overlay outcome-overlay ${good ? 'good' : 'bad'}"><div class="dialog outcome" role="dialog" aria-label="${esc(t(good ? 'fx.success' : 'fx.failure'))}">
+    <div class="stamp" aria-hidden="true">${good ? '✓' : '✗'}</div>
+    <h2>${t(good ? 'fx.success' : 'fx.failure')}</h2>
+    <p class="what">${esc(newsText(head))}</p>
+    ${pre.length ? sectionsHtml(pre) : ''}
+    <h3 class="fx-title">${t(good ? 'game.reward' : 'game.penalty')}</h3>
+    <div class="nrows reward">${rows || `<span class="chip none">${esc(t('eff.none'))}</span>`}</div>
+    <button class="primary big" data-act="newsOk">${t('game.continue')}</button></div></div>`;
 }
 
 function overlayHtml(s) {
@@ -853,10 +938,14 @@ function overlayHtml(s) {
     return `<div class="overlay"><div class="dialog"><h2>${t('game.giveUpTitle')}</h2><p>${esc(what)}</p>
       <div class="row"><button class="primary" data-act="cancelMode">${t('game.giveUpNo')}</button><button class="warn" data-act="giveUp">${t('game.giveUpYes')}</button></div></div></div>`;
   }
-  if (ui.news && ui.news.big && !s.result) {
-    return `<div class="overlay news-overlay"><div class="dialog"><h2>${t('game.whatHappened')}</h2>${newsListHtml(ui.news.entries)}
+  const step = !s.result && ui.queue[0];
+  if (step && step.kind === 'news') {
+    if (step.mode === 'outcome') return outcomeHtml(step.entries);
+    return `<div class="overlay news-overlay"><div class="dialog"><h2>${t('game.whatHappened')}</h2>${sectionsHtml(step.entries)}
       <button class="primary big" data-act="newsOk">${t('game.continue')}</button></div></div>`;
   }
+  // Während die Uhr groß eingeblendet wird, wartet alles Weitere.
+  if (step && step.kind === 'clock') return '<div class="overlay clock-wait" aria-hidden="true"></div>';
   // Nach dem Fortsetzen zuerst das Gerät übergeben, sonst zuerst die offene Entscheidung des bisherigen Spielers.
   const choice = E.pendingChoice(s, ui.pack);
   if (choice && ui.handoff !== 'resume') return choiceHtml(s, choice);
@@ -1034,7 +1123,7 @@ function endHtml(s) {
     </section>
     ${mean() ? fameHtml(s) : ''}
     <section><h3>${t('game.players')}</h3><ul class="end-players">${players}</ul></section>
-    <section><h3>${t('end.lastEvents')}</h3>${newsListHtml(last)}</section>
+    <section><h3>${t('end.lastEvents')}</h3>${sectionsHtml(last)}</section>
     <div class="end-actions">
       <button class="primary big" data-act="again">${t('end.again')}</button>
       <button data-act="newSetup">${t('end.newSetup')}</button>
@@ -1081,14 +1170,10 @@ function renderGame() {
     stage = parts.head;
     tray = parts.dock;
   } else if (p.location === 'base') stage = baseHtml(s);
-  const burst = ui.burst
-    ? `<div class="burst ${ui.burst}" aria-hidden="true"><span class="burst-mark">${ui.burst === 'good' ? '✓' : '✗'}</span><b>${t(ui.burst === 'good' ? 'fx.success' : 'fx.failure')}</b></div>`
-    : '';
   return `<div class="screen game play ${ui.shake ? 'shake' : ''}">
-    ${burst}
     ${hudHtml(s)}
     ${tabsHtml(s)}
-    <main class="stage phase">${messageHtml()}${newsStripHtml()}${stage}</main>
+    <main class="stage phase">${messageHtml()}${toastNewsHtml()}${stage}</main>
     ${s.turn.phase === 'move' ? locbarHtml(s) : ''}
     <footer class="tray-dock">${turnRowHtml(s)}${tray}</footer>
     ${overlayHtml(s) || sheetHtml(s)}
@@ -1162,21 +1247,25 @@ function act(action, then = null) {
       ui.rolled = new Set(insts);
     }
     if (!next.result && next.players.length > 1 && next.turn.number !== prev.turn.number) ui.handoff = true;
-    ui.news = collectNews(prev, next);
+    const fresh = next.log.filter((e) => e.n > prev.logCount);
+    ui.queue = next.result ? [] : buildQueue(prev, next, fresh);
+    ui.toast = null;
+    const small = splitAtClock(fresh).before;
+    if (!next.result && newsKind(small) === 'small') ui.toast = { entries: small.filter((e) => !NEWS_SKIP.has(e.key)), at: Date.now() };
     ui.flash = new Set([next.doom !== prev.doom && 'doom', next.keys !== prev.keys && 'keys', next.clock !== prev.clock && 'clock'].filter(Boolean));
     ui.deltas = diffState(prev, next);
     ui.solvedNow = newlySolved(prev, next);
-    ui.burst = burstFor(prev, next);
     ui.shake = shakeFor(prev, next);
-    const cues = cuesFor(prev, next);
+    const cues = next.result ? cuesForEntries(fresh) : ui.queue.length ? [] : cuesForEntries(small);
     if (ui.rolled.size) cues.unshift('roll');
-    if (ui.handoff && !next.result) cues.push('turn');
     sound.playSequence(cues.slice(0, 4), 0.3);
-    if (ui.news && ui.news.entries.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
+    if (fresh.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
     if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
     if (next.result && !prev.result) ui.recorded = recordGame(gameRecord(next, ui.pack));
     persist();
     if (deferred && !next.result) return askDice(deferred);
+    if (!next.result) startStep(true);
+    if (!next.result && !ui.queue.length && ui.handoff) sound.play('turn', 0.3 * cues.length);
   } catch (err) {
     if (!(err instanceof E.RuleError)) {
       console.error(err);
@@ -1184,6 +1273,86 @@ function act(action, then = null) {
     } else ui.message = errorText(err);
   }
   render();
+}
+
+/**
+ * Reihenfolge der Meldungen nach einer Aktion (ab 0.11.0): erst das Ergebnis des Zugs (Fenster mit
+ * Belohnung/Strafe oder „Was geschieht“), dann die Uhr groß, dann die Folgen des Zugendes
+ * (Mitternacht, Ereignis …). Danach Gerät weitergeben bzw. offene Entscheidung.
+ */
+function buildQueue(prev, next, fresh) {
+  const q = [];
+  const { before, after, round } = splitAtClock(fresh);
+  const kb = newsKind(before);
+  if (kb === 'outcome' || kb === 'big') q.push({ kind: 'news', mode: kb, entries: before });
+  const midnight = fresh.some((e) => e.key === 'midnight');
+  if (next.clock !== prev.clock || midnight) {
+    q.push({ kind: 'clock', from: E.CLOCK_STEPS - prev.clock, to: turnsToMidnight(next), midnight, round });
+  }
+  if (newsKind(after)) q.push({ kind: 'news', mode: 'big', entries: after });
+  return q;
+}
+
+/** Aktiviert die vorderste Meldung: Klang abspielen bzw. Uhr einblenden. Leere Schlange → Zugwechsel. */
+function startStep(first = false) {
+  const step = ui.queue[0];
+  if (!step) {
+    if (!first && ui.handoff && !ui.state.result) sound.play('turn');
+    return;
+  }
+  if (step.kind === 'news') sound.playSequence(cuesForEntries(step.entries).slice(0, 3), 0.3);
+  else if (step.kind === 'clock') requestAnimationFrame(() => clockInterlude(step));
+}
+
+function nextStep() {
+  ui.queue.shift();
+  startStep();
+  render();
+}
+
+/**
+ * Uhr-Einblendung: Die Uhr zoomt aus der Kopfleiste in die Mitte, der Zeiger tickt weiter,
+ * um Mitternacht schlägt sie dreimal. Liegt außerhalb von #app, damit render() sie nicht neu startet.
+ * Antippen überspringt.
+ */
+function clockInterlude(step) {
+  const s = ui.state;
+  if (!s || ui.queue[0] !== step) return;
+  document.querySelector('.clockfx')?.remove();
+  const quick = reducedMotion();
+  const src = app.querySelector('.hud .clockdial, .hud .hourglass, .hud .ring');
+  const r = src ? src.getBoundingClientRect() : null;
+  const el = document.createElement('div');
+  el.className = `clockfx ${step.midnight ? 'midnight' : ''} ${quick ? 'quick' : ''}`;
+  if (r) {
+    const big = Math.min(innerWidth, innerHeight) * 0.62;
+    el.style.setProperty('--dx', `${r.left + r.width / 2 - innerWidth / 2}px`);
+    el.style.setProperty('--dy', `${r.top + r.height / 2 - innerHeight / 2}px`);
+    el.style.setProperty('--w', `${r.width.toFixed(0)}px`);
+    el.style.setProperty('--k', (big / r.width).toFixed(3));
+  }
+  const line = step.round ? t('clockfx.round', { n: step.round }) : t('clockfx.turnOver');
+  const left = step.midnight ? t('clockfx.newDay') : step.to > 1 ? t('clockfx.left', { n: step.to }) : t(s.boss.awake ? 'clockfx.lastBoss' : 'clockfx.last');
+  el.innerHTML = `<div class="clockfx-clock">${clockHtml(s, step.to, step.from)}${step.midnight ? '<span class="wave"></span><span class="wave w2"></span><span class="wave w3"></span>' : ''}</div>
+    <div class="clockfx-text"><small>${esc(line)}</small>${step.midnight ? `<b class="mid">${esc(term('midnight'))}</b>` : ''}<span>${esc(left)}</span></div>`;
+  el.setAttribute('role', 'status');
+  document.body.append(el);
+  // Ticken: sechs Schläge, während der Zeiger läuft; um Mitternacht danach drei Glockenschläge.
+  const tick0 = quick ? 0 : 0.45;
+  for (let i = 0; i < 6; i++) sound.play(i % 2 ? 'tock' : 'tick', tick0 + i * 0.2, 0.9);
+  if (step.midnight) for (let i = 0; i < 3; i++) sound.play('midnight', tick0 + 1.45 + i * 1.05);
+  if (step.midnight) vibrate([120, 900, 120, 900, 120]);
+  const ms = quick ? (step.midnight ? 2600 : 1200) : step.midnight ? 5600 : 2700;
+  let timer = null;
+  const finish = () => {
+    if (!el.isConnected) return;
+    clearTimeout(timer);
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 260);
+    if (ui.queue[0] === step) nextStep();
+  };
+  el.addEventListener('click', finish);
+  timer = setTimeout(finish, ms);
 }
 
 function askDice(action, then = null) {
@@ -1370,7 +1539,8 @@ const handlers = {
     ui.state = save.state;
     ui.undo = [];
     ui.screen = 'game';
-    ui.news = null;
+    ui.queue = [];
+    ui.toast = null;
     ui.recorded = false;
     ui.handoff = ui.state.players.length > 1 ? 'resume' : false;
     toTop();
@@ -1421,7 +1591,8 @@ const handlers = {
     }
     ui.screen = 'game';
     ui.undo = [];
-    ui.news = null;
+    ui.queue = [];
+    ui.toast = null;
     ui.recorded = false;
     ui.menu = false;
     ui.handoff = ui.state.players.length > 1;
@@ -1488,19 +1659,25 @@ const handlers = {
     act({ type: 'steal', from: d.pid });
   },
   newsOk() {
-    ui.news = null;
+    if (ui.queue[0] && ui.queue[0].kind === 'news') nextStep();
+    else render();
+  },
+  toastOk() {
+    ui.toast = null;
     render();
   },
   again() {
     // Gleiche Einstellungen wie zuletzt; nach einem fortgesetzten Spielstand aus dem Spielstand übernommen.
     if (!ui.setup) ui.setup = setupFromState(ui.state);
-    ui.news = null;
+    ui.queue = [];
+    ui.toast = null;
     handlers.startGame();
   },
   newSetup() {
     ui.setup = ui.setup || setupFromState(ui.state);
     ui.state = null;
-    ui.news = null;
+    ui.queue = [];
+    ui.toast = null;
     ui.screen = 'setup';
     render();
   },
@@ -1649,12 +1826,14 @@ const handlers = {
     ui.mode = null;
     ui.message = null;
     ui.expanded = null;
-    ui.news = null;
+    ui.queue = [];
+    ui.toast = null;
     ui.rolled = new Set();
     ui.deltas = null;
     ui.solvedNow = new Set();
-    ui.burst = null;
     ui.shake = false;
+    ui.queue = [];
+    ui.toast = null;
     ui.info = t('game.undone');
     sound.play('tap');
     persist();
@@ -1720,6 +1899,16 @@ app.addEventListener('click', (e) => {
       render();
     });
 });
+
+// Letzter Zug vor Mitternacht: leises Ticken im Sekundentakt (nur mit Ton, nur sichtbar, ohne Fenster davor).
+let tickTock = false;
+setInterval(() => {
+  const s = ui.state;
+  if (ui.screen !== 'game' || !s || s.result || document.hidden) return;
+  if (turnsToMidnight(s) !== 1 || ui.queue.length || ui.dice || ui.handoff || ui.menu) return;
+  tickTock = !tickTock;
+  sound.play(tickTock ? 'tick' : 'tock', 0, 0.3);
+}, 1000);
 
 // Wischen auf der Karte blättert bei der Ortswahl zum vorigen oder nächsten Ort.
 let touchStart = null;

@@ -159,7 +159,7 @@
   "cost.clock": "{clock} +1",
   "cost.res": "−{n} {res}",
   "log.setup": "Die Partie beginnt. Gegner: {boss}.",
-  "log.event": "Neues {event_t}: {event}.",
+  "log.event": "{event_t}: „{event}“",
   "log.moved": "{pid} geht zu {to}.",
   "log.rolled": "Wurf: {faces}",
   "log.rerolled": "Neuer Wurf: {faces}",
@@ -387,5 +387,15 @@
   "game.giveUpPenalty": "„{name}“ ist dann gescheitert. Strafe: {penalty}. Gelöste Aufgaben verfallen.",
   "game.giveUpBoss": "Dein Angriff in diesem Zug endet sofort.",
   "game.giveUpNo": "Weiterspielen",
-  "game.giveUpYes": "Aufgeben"
+  "game.giveUpYes": "Aufgeben",
+  "log.earlier": "Früher",
+  "log.thisTurn": "Dieser Zug",
+  "log.more": "Ältere Züge zeigen",
+  "log.less": "Weniger zeigen",
+  "clockfx.turnOver": "Der Zug ist vorbei",
+  "clockfx.round": "Runde {n} beginnt",
+  "clockfx.newDay": "Ein neuer Tag beginnt.",
+  "clockfx.left": "Noch {n} Züge bis {midnight}.",
+  "clockfx.last": "Nächster Zug ist der letzte vor {midnight}!",
+  "clockfx.lastBoss": "Nach dem nächsten Zug schlägt es {midnight}. Dann greift der Gegner an."
 }

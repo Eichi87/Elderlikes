@@ -71,7 +71,12 @@ const CUE_BY_KEY = [
 
 /** Klänge für die neuen Verlaufseinträge, höchstens `max`, ohne Doppelte. */
 export function cuesFor(prev, next, max = 3) {
-  const keys = new Set(next.log.filter((e) => e.n > prev.logCount).map((e) => e.key));
+  return cuesForEntries(next.log.filter((e) => e.n > prev.logCount), max);
+}
+
+/** Klänge für eine Liste von Verlaufseinträgen (ab 0.11.0 je Meldung getrennt abgespielt). */
+export function cuesForEntries(entries, max = 3) {
+  const keys = new Set(entries.map((e) => e.key));
   if (keys.has('won')) return ['victory'];
   if (keys.has('lost')) return ['defeat'];
   const out = [];

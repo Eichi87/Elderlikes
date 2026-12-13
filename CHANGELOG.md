@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.11.0] – 2026-12-13
+
+### Neu
+- **Die Zeit läuft sichtbar:** Am Ende jedes Zugs zoomt die Uhr aus der Kopfleiste groß in die Mitte, der Zeiger tickt hörbar ein Viertel weiter, darunter steht, wie viele Züge bis Mitternacht bleiben (bzw. dass eine neue Runde beginnt). Antippen überspringt. Sanduhr und Segmentring machen das genauso mit.
+- **Mitternacht schlägt:** Der Bildschirm wird dunkelrot, die Uhr schlägt dreimal (bei jedem Schlag eine Welle und ein Zucken), groß erscheint „Mitternacht“. Erst danach kommt das neue Ereignis.
+- **Ticken im letzten Zug:** Steht die Uhr kurz vor Mitternacht, tickt sie leise im Sekundentakt.
+- Neue Klänge `tick` und `tock` (Uhrwerk), Pakete können sie in `sounds.json` ersetzen.
+
+### Geändert
+- **Belohnung als Fenster:** Nach einem geschafften (oder gescheiterten) Abenteuer und nach einem besiegten Monster erscheint ein Fenster mit großem ✓ bzw. ✗ und darunter der Belohnung bzw. Strafe als Marken (Symbol + Zahl, je Figur). „Weiter“ schließt es. Der Streifen, der oben stehen blieb, bis man ihn wegtippte, ist weg.
+- **Reihenfolge nach dem Zug:** erst Ergebnis, dann die Uhr, dann Mitternacht/Ereignis, dann Gerät weitergeben.
+- **„Was geschieht“ lesbarer:** Meldungen sind nach Ursache gegliedert (z. B. „Mitternacht“, „Neues Ereignis“, „Schrecken!“), die Folgen stehen darunter als Marken je Figur statt als einzelne Textzeilen. Siegel und Verhängnis zeigen den neuen Stand („→ 2/4“).
+- **Verlauf nach Zügen:** Im Rucksack ist der Verlauf jetzt in Züge gegliedert („Runde 3 · Name“), neuester Zug oben, mit denselben Marken. Würfelwürfe und ähnliche Kleinigkeiten fehlen dort, damit das Wichtige auffällt.
+- Kleine Meldungen ohne Fenster schweben kurz oben ein und verschwinden nach 4,5 Sekunden von selbst.
+- Verlaufseinträge merken sich Zug, Runde und Spieler am Zug (für die Gliederung; ältere Spielstände funktionieren weiter).
+- Offline-Cache `elderlikes-0.11.0`.
+
 ## [0.10.0] – 2026-12-12
 
 ### Geändert
