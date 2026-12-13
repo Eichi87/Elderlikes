@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.13.0] – 2026-12-13
+
+### Neu
+- **Verlust selbst wählen:** Heißt es „1 Ausdauer oder 1 Verstand“ (auch beim Senken des Maximums, z. B. beim Angriff eines Großen Alten), fragt die App jetzt, was sinken soll. Vorgeschlagen ist der höhere Wert, die Vorschau zeigt die Werte danach und warnt, wenn die Figur dabei verloren ginge. Neue Spieloption „Verlust selbst wählen“, Standard an. Aus: Es trifft wie bisher automatisch den höheren Wert.
+
+### Geändert
+- **Helfen wie im Regelheft:** Die Helferin verliert 1 Ausdauer oder Verstand nur noch, wenn die unterstützte Aufgabe scheitert. Wurde ihr Würfel zum Lösen einer Aufgabe verwendet, bleibt sie verschont, auch wenn das Abenteuer danach scheitert.
+- Offline-Cache `elderlikes-0.13.0`.
+
 ## [0.12.1] – 2026-12-13
 
 Abgleich der Engine mit dem Regelheft der Grundlage, Abschnitt für Abschnitt.
