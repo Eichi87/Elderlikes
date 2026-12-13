@@ -531,3 +531,26 @@ Verfügbar über ein Spielformat (`modules.json` → `formats`). Ohne Format ble
 ### 27.4 Mehrfache Mitternacht
 
 - Mit `extraMidnightDoom` im Format gilt: Schlägt die Uhr in einem Zug mehrmals Mitternacht (etwa durch Uhr-Effekte), wirken die Mitternachtseffekte nur einmal, jede weitere Mitternacht kostet 1 Verhängnis.
+
+## 28. Stürme, Vorrat und Tagesleiste (ab App 0.20.0)
+
+Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24) mit Feldeffekten; neu sind Sturmmarken, ein gemeinsamer Vorrat und die Niederlage per Effekt.
+
+### 28.1 Sturmmarken
+
+- Ein Format mit `storms: true` nutzt die Sturmmarken aus `modules.json` → `storms` (je Marke `effects`, leer = ruhig, und `count`). Sie liegen gemischt und verdeckt bereit; der Vorrat ist begrenzt. Ist er leer, kommen keine Marken mehr dazu.
+- `placeStorms` legt n Marken verdeckt auf Abenteuer: nur auf normale ausliegende Abenteuer (auch verdeckte), nie auf Portal- oder Spezialabenteuer, höchstens `stormMax` (Standard 4) je Abenteuer. Die App legt jede Marke auf ein Abenteuer mit den wenigsten Marken (bei Gleichstand zufällig). In der eigenen Abenteuerphase nicht auf das eigene Abenteuer, außer alle anderen sind voll.
+- Zu Beginn der Abenteuerphase (nach dem Ziehen, nach „Beim Betreten“ und Begegnung) deckt die Figur alle Marken an ihrem Abenteuer auf und handelt ihre Effekte ab. Danach kommen sie zurück in den Vorrat, der neu gemischt wird.
+- `removeStorms` entfernt bis zu n Marken, zuerst von den Abenteuern mit den meisten. Wird ein Abenteuer ersetzt, gehen seine Marken zurück.
+- Zu Mitternacht kostet jedes Abenteuer mit vollen Sturmmarken 1 Verhängnis.
+
+### 28.2 Gemeinsamer Vorrat
+
+- Ein Format mit `supplies: n` beginnt mit einem gemeinsamen Vorrat von n. `gainSupply` erhöht ihn. `loseSupply` senkt ihn; jede fehlende Einheit kostet stattdessen 1 Leben. Ohne Vorrat im Spiel bleiben beide Effekte wirkungslos.
+- `noSupply`: Effekte, die zu Mitternacht wirken, wenn der Vorrat 0 ist (z. B. jede Figur verliert 1 Leben).
+
+### 28.3 Reihenfolge zu Mitternacht und Tagesleiste
+
+- Mit `midnightFirst` im Format wirken die Mitternachtseffekte des Formats (z. B. Tagesleiste +1) zuerst, dann zählen volle Sturmfelder, danach Erzfeind, Monster, Abenteuer und Ereignis wie in §22. Ohne `midnightFirst` gilt die Reihenfolge aus §24, die Sturmfelder zählen direkt nach dem Format.
+- Eine Tagesleiste ist eine Leiste mit Feldeffekten (z. B. `placeStorms`). Das letzte Feld kann „Sommer“ sein (+2 Verhängnis und `retreatTrack`, das vorletzte Feld wirkt dabei erneut) oder „Winter“ (`loseGame`).
+- `loseGame` beendet die Partie sofort als Niederlage.

@@ -62,7 +62,8 @@ function chooseMove(s, pack, p) {
       }
     }
     if (diff > dice + 1) continue;
-    const score = rewardValue(card) / Math.max(1, diff) - (diff > dice - 1 ? 1 : 0);
+    // Verdeckte Sturmmarken (§28.1) kosten im Schnitt etwas: leicht abwerten.
+    const score = rewardValue(card) / Math.max(1, diff) - (diff > dice - 1 ? 1 : 0) - 0.15 * (slot.storms || []).length;
     if (score > bestScore) {
       bestScore = score;
       best = slot;

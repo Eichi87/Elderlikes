@@ -88,6 +88,8 @@ export function effectText(e) {
     entrance: e.entrance ? modName('entrances', e.entrance) : t('eff.anEntrance'),
     track: e.track ? modName('tracks', e.track) : '',
     group: e.group ? modName('groups', e.group) : '',
+    storm_t: term('storm'),
+    supply_t: term('supply'),
     adventure: e.adventure ? ((pack && pack.adventures.find((x) => x.id === e.adventure)) || {}).name || e.adventure : '',
   };
   if (e.type === 'choose') return t('eff.choose', { text: (e.options || []).map((o) => effectsText(o)).join(t('eff.or')) });
@@ -127,11 +129,11 @@ export function itemUseText(def) {
 // Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
 const FALLBACK = {
   res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
-  choose: '⇄', any: '☝', stage: '⛰', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', gate: '⛩', group: '⚑', encounter: '❖', skill: '★', relic: '⚱',
+  choose: '⇄', any: '☝', stage: '⛰', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', gate: '⛩', group: '⚑', encounter: '❖', storm: '🌨', supply: '🥫', lost: '☠', skill: '★', relic: '⚱',
   item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
   portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
 };
-const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless', 'placeAdventure', 'nextStage', 'revealAdventure', 'closeGate', 'joinGroup', 'drawEncounter']);
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless', 'placeAdventure', 'nextStage', 'revealAdventure', 'closeGate', 'joinGroup', 'drawEncounter', 'removeStorms', 'gainSupply']);
 
 /** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
 function fxIcon(key) {
@@ -180,6 +182,11 @@ export function effectChip(e, { short = false } = {}) {
     case 'closeEntrance': case 'openEntrance': case 'flipEntrance': ico = fxIcon('entrance'); label = effectText(e); break;
     case 'openGate': case 'closeGate': ico = fxIcon('gate'); label = effectText(e); break;
     case 'joinGroup': case 'leaveGroup': ico = fxIcon('group'); label = effectText(e); break;
+    case 'placeStorms': ico = fxIcon('storm'); num = `+${n}`; label = term('storm'); break;
+    case 'removeStorms': ico = fxIcon('storm'); num = `−${n}`; label = term('storm'); break;
+    case 'gainSupply': ico = fxIcon('supply'); num = `+${n}`; label = term('supply'); break;
+    case 'loseSupply': ico = fxIcon('supply'); num = `−${n}`; label = term('supply'); break;
+    case 'loseGame': ico = fxIcon('lost'); label = effectText(e); break;
     case 'drawEncounter': ico = fxIcon('encounter'); label = effectText(e); break;
     case 'openPortal': ico = fxIcon('portal'); label = term('portal'); break;
     case 'spawnMonster': ico = fxIcon('monster'); label = term('monster'); break;

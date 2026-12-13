@@ -840,3 +840,7 @@ button.suggest small { display: block; opacity: .85; }
 .tile.gated { opacity: .7; }
 .tgroup { display: block; font-size: .8em; opacity: .85; }
 .gate-hint { margin: .2em 0; }
+/* Stürme und Vorrat (0.20.0) */
+.badge.storm { border-color: #7aa7c7; color: #9cc3dd; }
+.badge.storm.full { border-color: var(--bad, #b33); color: var(--bad, #b33); font-weight: 700; }
+.track.supply.empty b { color: var(--bad, #b33); }

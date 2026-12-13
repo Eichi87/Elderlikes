@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.20.0] – 2026-12-13
+
+Siebte Stufe des Erweiterungsplans: Stürme, gemeinsamer Vorrat und Tagesleiste (docs/RULES.md §28).
+
+### Neu
+- **Sturmmarken:** verdeckt, begrenzter Vorrat, höchstens 4 je Abenteuer; wer ein Abenteuer beginnt, deckt die Marken dort auf. Volle Abenteuer kosten zu Mitternacht Verhängnis.
+- **Gemeinsamer Vorrat:** gewinnen und verlieren; fehlender Vorrat kostet Leben; optional Mitternachtsfolgen bei Vorrat 0.
+- **Tagesleiste und Jahreszeit** über Leisten mit Feldeffekten; Formateffekte zu Mitternacht optional zuerst (`midnightFirst`).
+- Effekte `placeStorms`, `removeStorms`, `gainSupply`, `loseSupply`, `loseGame`.
+- Anzeige: 🌨-Marke mit Anzahl auf Karten und Kacheln, Vorrat in der Kopfleiste, Sturmmeldungen.
+- Testpaket 1.10.0 mit den Formaten „Schneesturm (Sommer)“ und „Schneesturm (Winter)“, Eingang „Das Winterlager“ und 18 Sturmmarken.
+
+### Geändert
+- KI meidet Abenteuer mit vielen Sturmmarken leicht.
+- Offline-Cache `elderlikes-0.20.0`.
+
 ## [0.19.0] – 2026-12-13
 
 Sechste Stufe des Erweiterungsplans: Tore, Begegnungen, Gruppen und mehrfache Mitternacht (docs/RULES.md §27).

@@ -54,6 +54,7 @@ export function indexPack(pack) {
     phobias: by(pack.modules && pack.modules.phobias),
     encounters: by(pack.modules && pack.modules.encounters),
     groups: by(pack.modules && pack.modules.groups),
+    storms: by(pack.modules && pack.modules.storms),
     epitaphs: by(pack.modules && pack.modules.epitaphs),
     battles: by(pack.modules && pack.modules.battles),
     entrances: by(pack.modules && pack.modules.entrances),
@@ -338,6 +339,9 @@ export function createGame(pack, opts = {}) {
   if (format) {
     s.entrances = (format.entrances || []).filter((id) => ix.entrances[id]).map((id) => ({ id, closed: false, flipped: false }));
     s.tracks = Object.fromEntries((format.tracks || []).filter((id) => ix.tracks[id]).map((id) => [id, ix.tracks[id].start || 0]));
+    // Stürme und Vorrat (§28).
+    if (format.storms) s.stormPool = shuffle(s, Object.values(ix.storms).flatMap((st) => Array(st.count || 1).fill(st.id)));
+    if (typeof format.supplies === 'number') s.supply = format.supplies;
   }
   s.monsterPool = pack.monsters.filter((m) => !m.boss || m.boss === boss.id).map((m) => m.id);
   for (const [id, d] of Object.entries(pack.dice.dice)) {
@@ -406,6 +410,8 @@ function drawAdventure(s, ix, deck, avoid = null) {
 
 function fillSlot(s, ix, i, hidden = !!s.hiddenNew) {
   const avoid = s.board[i] ? s.board[i].id : null;
+  // Sturmmarken eines abgelösten Abenteuers gehen zurück in den Vorrat (§28.1).
+  if (s.board[i] && (s.board[i].storms || []).length && s.stormPool) s.stormPool = shuffle(s, [...s.stormPool, ...s.board[i].storms]);
   s.board[i] = null;
   const id = drawAdventure(s, ix, 'adventure', avoid);
   if (!id) {
@@ -544,6 +550,78 @@ function joinGroup(s, ix, p, group, force) {
   }
   p.group = group;
   log(s, 'joinedGroup', { pid: p.id, group });
+}
+
+// ---------------------------------------------------------------- Stürme, Vorrat, Niederlage per Effekt (§28, ab 0.20.0)
+
+const stormMax = (s, ix) => (formatOf(s, ix) && formatOf(s, ix).stormMax) || 4;
+/** Höchstzahl Sturmmarken je Abenteuer (für die Anzeige). */
+export const stormLimit = (s, ix) => stormMax(s, ix);
+
+/** Abenteuer, auf die Sturmmarken dürfen: normale ausliegende Abenteuer, keine Portal- oder Spezialabenteuer. */
+function stormSlots(s, ix) {
+  return s.board.slice(0, BOARD_SIZE).filter((sl) => sl && !sl.portal && !sl.special && (sl.storms || []).length < stormMax(s, ix));
+}
+
+/**
+ * Sturmmarken verdeckt verteilen (§28.1). Die App legt jede Marke auf das Abenteuer mit den wenigsten Marken;
+ * in der eigenen Abenteuerphase nicht auf das eigene, außer alle anderen sind voll. Ist der Vorrat leer, passiert nichts.
+ */
+function placeStorms(s, ix, n) {
+  if (!s.stormPool) return;
+  const own = s.turn && s.turn.attempt && s.turn.attempt.target !== 'boss' ? s.turn.attempt.target : null;
+  let placed = 0;
+  for (let k = 0; k < n; k++) {
+    if (!s.stormPool.length) break;
+    let cand = stormSlots(s, ix);
+    if (cand.some((sl) => sl.uid !== own)) cand = cand.filter((sl) => sl.uid !== own);
+    if (!cand.length) break;
+    const min = Math.min(...cand.map((sl) => (sl.storms || []).length));
+    const best = cand.filter((sl) => (sl.storms || []).length === min);
+    const sl = best[randInt(s, best.length)];
+    (sl.storms = sl.storms || []).push(s.stormPool.shift());
+    placed++;
+  }
+  log(s, 'stormsPlaced', { n: placed });
+}
+
+/** Bis zu n Sturmmarken entfernen, zuerst von den Abenteuern mit den meisten. */
+function removeStorms(s, ix, n) {
+  let removed = 0;
+  for (let k = 0; k < n; k++) {
+    const withStorms = s.board.filter((sl) => sl && (sl.storms || []).length);
+    if (!withStorms.length) break;
+    const sl = withStorms.reduce((a, b) => (b.storms.length > a.storms.length ? b : a));
+    s.stormPool.push(sl.storms.pop());
+    removed++;
+  }
+  if (removed) {
+    s.stormPool = shuffle(s, s.stormPool);
+    log(s, 'stormsRemoved', { n: removed });
+  }
+}
+
+/** Zu Beginn der Abenteuerphase (§28.1): alle Sturmmarken am Ort aufdecken, abhandeln, zurück in den Vorrat. */
+function resolveStorms(s, ix, p, slot) {
+  if (!slot || !(slot.storms || []).length) return;
+  const list = slot.storms;
+  slot.storms = [];
+  for (const id of list) {
+    const st = ix.storms[id];
+    log(s, st && st.effects && st.effects.length ? 'storm' : 'stormCalm', { pid: p.id, storm: id });
+    applyEffects(s, ix, (st && st.effects) || [], { pid: p.id });
+  }
+  s.stormPool = shuffle(s, [...s.stormPool, ...list]);
+}
+
+/** Mitternacht (§28.1): je Abenteuer mit vollen Sturmmarken 1 Verhängnis. */
+function stormDoom(s, ix) {
+  if (!s.stormPool) return;
+  const full = s.board.filter((sl) => sl && (sl.storms || []).length >= stormMax(s, ix)).length;
+  if (full) {
+    log(s, 'stormDoom', { n: full });
+    addDoom(s, ix, full);
+  }
 }
 
 function openPortal(s, ix, asGate = false) {
@@ -1091,6 +1169,37 @@ export function applyEffects(s, ix, effects, ctx) {
         break;
       case 'drawEncounter':
         for (const p of targets) drawEncounter(s, ix, p);
+        break;
+      case 'placeStorms':
+        placeStorms(s, ix, e.n || 1);
+        break;
+      case 'removeStorms':
+        if (s.stormPool) removeStorms(s, ix, e.n || 1);
+        break;
+      case 'gainSupply':
+        if (typeof s.supply === 'number') {
+          s.supply += e.n || 1;
+          log(s, 'supplyGained', { n: e.n || 1, supply: s.supply });
+        }
+        break;
+      case 'loseSupply':
+        // Ohne Vorrat im Spiel entfällt der Effekt; fehlt Vorrat, kostet jede fehlende Einheit 1 Leben (§28.2).
+        if (typeof s.supply === 'number') {
+          for (const p of targets) {
+            for (let k = 0; k < (e.n || 1); k++) {
+              if (s.supply > 0) {
+                s.supply--;
+                log(s, 'supplyLost', { supply: s.supply });
+              } else loseRes(s, p, 'res_health', 1);
+            }
+          }
+        }
+        break;
+      case 'loseGame':
+        if (!s.result) {
+          s.result = 'lost';
+          log(s, 'lost', { how: 'effect' });
+        }
         break;
       case 'placeAdventure':
         placeAdventure(s, ix, e.adventure);
@@ -1684,9 +1793,20 @@ function midnight(s, ix) {
     }
   } else {
     // Reihenfolge (§22): Erzfeind, Monster, Abenteuer, dann Ereignis.
-    applyEffects(s, ix, ix.bosses[s.boss.id].midnight || [], { pid });
+    // Mit `midnightFirst` (§28.3) wirkt das Spielformat vor dem Erzfeind, danach zählen volle Sturmfelder.
+    const fm = formatOf(s, ix);
+    if (fm && fm.midnightFirst) {
+      applyEffects(s, ix, fm.midnight || [], { pid });
+      stormDoom(s, ix);
+    }
+    if (!s.result) applyEffects(s, ix, ix.bosses[s.boss.id].midnight || [], { pid });
     // Spielformat (§24): eigene Mitternachtseffekte, z. B. eine Leiste vorrücken.
-    if (s.options.format && ix.formats[s.options.format]) applyEffects(s, ix, ix.formats[s.options.format].midnight || [], { pid });
+    if (fm && !fm.midnightFirst) {
+      applyEffects(s, ix, fm.midnight || [], { pid });
+      stormDoom(s, ix);
+    }
+    // Ohne Vorrat (§28.2): Mitternachtsfolgen des Formats.
+    if (fm && typeof s.supply === 'number' && s.supply <= 0 && !s.result) applyEffects(s, ix, fm.noSupply || [], { pid });
     for (const slot of s.board.filter(Boolean))
       for (const m of slot.monsters.filter((x) => !x.defeated)) applyEffects(s, ix, (ix.monsters[m.id] && ix.monsters[m.id].midnight) || [], { pid });
     // Verdeckte Karten wirken mit ihrer Rückseite (§26).
@@ -2016,6 +2136,8 @@ const HANDLERS = {
     if (!toEntrance && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
     // Begegnungssymbol (§27.2): vor dem Versuch eine Begegnung abhandeln, auch beim Stehenbleiben.
     if (!toEntrance && findSlot(s, a.to) && ix.adventures[findSlot(s, a.to).slot.id].encounter) drawEncounter(s, ix, p);
+    // Sturmmarken (§28.1): zu Beginn der Abenteuerphase am eigenen Ort aufdecken.
+    if (!toEntrance && findSlot(s, a.to)) resolveStorms(s, ix, p, findSlot(s, a.to).slot);
     if (!stayed) fireTriggers(s, ix, p, 'move');
   },
 

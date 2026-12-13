@@ -19,6 +19,7 @@ export {
   pendingChoice,
   isOrdered,
   entranceView,
+  stormLimit,
   entranceLocs,
   isEntranceLoc,
   effectsFeasible,
