@@ -35,7 +35,8 @@
             "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack", "bless", "curse",
             "placeAdventure", "nextStage", "revealAdventure", "discardAdventure",
             "openGate", "closeGate", "joinGroup", "leaveGroup", "drawEncounter",
-            "placeStorms", "removeStorms", "gainSupply", "loseSupply", "loseGame"
+            "placeStorms", "removeStorms", "gainSupply", "loseSupply", "loseGame",
+            "gainFragment", "loseFragment", "activateAmulet", "flipTrack"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },
@@ -48,6 +49,7 @@
         "noMonster": { "type": "boolean" },
         "entrance": { "$ref": "#/$defs/id" },
         "track": { "$ref": "#/$defs/id" },
+        "pool": { "$ref": "#/$defs/id" },
         "adventure": { "$ref": "#/$defs/id" },
         "advDeck": { "$ref": "#/$defs/id" },
         "eventDeck": { "$ref": "#/$defs/id" },

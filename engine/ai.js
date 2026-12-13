@@ -41,6 +41,11 @@ function chooseMove(s, pack, p) {
     const missing = ab.res === 'res_health' ? hurt.maxHealth - hurt.health : hurt.maxSanity - hurt.sanity;
     if (missing > 0) return { type: 'useAbility', target: hurt.id };
   }
+  // Aufträge (§29.4) erfüllen, sobald die Trophäen reichen.
+  for (const c of p.contracts || []) {
+    const def = ix.monsters[c.id] && ix.monsters[c.id].contract;
+    if (def && trophyTotal(p) >= def.cost && !s.boss.awake) return { type: 'contract', uid: c.uid };
+  }
   const trophies = trophyTotal(p);
   const lowHealth = p.health <= 2 || p.sanity <= 2;
   const r = activeRules(s, ix);

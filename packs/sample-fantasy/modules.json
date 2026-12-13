@@ -273,6 +273,55 @@
           ]
         }
       ]
+    },
+    {
+      "id": "faehre",
+      "name": "Die Fähre",
+      "flavor": "Ein breites Boot mit einem Kapitän, der nie schläft.",
+      "base": true,
+      "actions": [
+        {
+          "label": "Lotsen bezahlen",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "retreatTrack",
+              "track": "dunkles-wasser"
+            }
+          ]
+        },
+        {
+          "label": "Nach Splittern tauchen",
+          "cost": {
+            "trophies": 4
+          },
+          "effects": [
+            {
+              "type": "gainFragment"
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Das Wrack der Fähre",
+        "flavor": "Was vom Boot übrig ist, liegt halb im Schilf.",
+        "actions": [
+          {
+            "label": "Wrack durchsuchen",
+            "cost": {
+              "trophies": 3
+            },
+            "effects": [
+              {
+                "type": "drawItem",
+                "deck": "item_common"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "tracks": [
@@ -479,6 +528,69 @@
           ]
         }
       ]
+    },
+    {
+      "id": "dunkles-wasser",
+      "name": "Dunkles Wasser",
+      "flavor": "Wie unruhig der Fluss ist.",
+      "length": 6,
+      "start": 3,
+      "spaces": [
+        {
+          "at": 6,
+          "push": true,
+          "label": "Das Flussvolk steigt",
+          "effects": [
+            {
+              "type": "spawnMonster",
+              "pool": "flussvolk",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 0,
+          "push": true,
+          "label": "Ruhiges Wasser",
+          "effects": [
+            {
+              "type": "removeDoom",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Dunkles Wasser (Tiefe)",
+        "flavor": "Jetzt zieht der Fluss nach unten.",
+        "spaces": [
+          {
+            "at": 6,
+            "push": true,
+            "label": "Sog",
+            "effects": [
+              {
+                "type": "addDoom",
+                "n": 1
+              },
+              {
+                "type": "spawnMonster",
+                "pool": "flussvolk"
+              }
+            ]
+          },
+          {
+            "at": 0,
+            "push": true,
+            "label": "Glitzern am Grund",
+            "effects": [
+              {
+                "type": "gainFragment"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "formats": [
@@ -605,6 +717,45 @@
         {
           "type": "placeStorms",
           "n": 2
+        }
+      ]
+    },
+    {
+      "id": "flussfahrt",
+      "name": "Die Flussfahrt",
+      "text": "Mit der Fähre flussabwärts. Das Flussvolk lauert in einem eigenen Vorrat: Besiegt man einen, zahlt man Lösegeld oder er taucht anderswo wieder auf. Liegen vier aus, sinkt die Fähre. Splitter einer Krone sperren in der zweiten Etappe Würfel, bis man sie findet. Aufträge bringen Belohnungen gegen Trophäen.",
+      "entrances": [
+        "faehre"
+      ],
+      "tracks": [
+        "dunkles-wasser"
+      ],
+      "hidden": true,
+      "faceUp": 3,
+      "specials": [
+        "ruf-des-flusses"
+      ],
+      "setup": [
+        {
+          "type": "gainFragment"
+        }
+      ],
+      "midnight": [
+        {
+          "type": "advanceTrack",
+          "track": "dunkles-wasser"
+        }
+      ],
+      "poolThresholds": [
+        {
+          "pool": "flussvolk",
+          "n": 4,
+          "effects": [
+            {
+              "type": "flipEntrance",
+              "entrance": "faehre"
+            }
+          ]
         }
       ]
     }
@@ -789,6 +940,23 @@
           "type": "spawnMonster"
         }
       ]
+    }
+  ],
+  "fragments": [
+    {
+      "id": "splitter-gold",
+      "name": "Goldener Splitter",
+      "die": "die_bonus_1"
+    },
+    {
+      "id": "splitter-rot",
+      "name": "Roter Splitter",
+      "die": "die_bonus_2"
+    },
+    {
+      "id": "splitter-grau",
+      "name": "Grauer Splitter",
+      "die": "die_base"
     }
   ]
 }

@@ -844,3 +844,8 @@ button.suggest small { display: block; opacity: .85; }
 .badge.storm { border-color: #7aa7c7; color: #9cc3dd; }
 .badge.storm.full { border-color: var(--bad, #b33); color: var(--bad, #b33); font-weight: 700; }
 .track.supply.empty b { color: var(--bad, #b33); }
+/* Splitter und Aufträge (0.21.0) */
+.track.fragments .frags { display: inline-flex; gap: 4px; margin-left: 6px; }
+.track.fragments .frag { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--die, #ccc); opacity: .35; }
+.track.fragments .frag.on { background: var(--die, #ccc); opacity: 1; }
+.contracts button { text-align: left; }

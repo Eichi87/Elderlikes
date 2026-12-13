@@ -20,6 +20,7 @@ export {
   isOrdered,
   entranceView,
   stormLimit,
+  trackDef,
   entranceLocs,
   isEntranceLoc,
   effectsFeasible,

@@ -1,5 +1,12 @@
 [
   { "id": "nebelwolf", "name": "Nebelwolf", "flavor": "Man hört ihn erst, wenn er schon zwischen den Zinnen steht.", "trophy": 1, "task": [{ "sym": "sym_c" }] },
   { "id": "aschekrieger", "name": "Aschekrieger", "flavor": "Eine Rüstung ohne Träger, die trotzdem marschiert.", "trophy": 2, "task": [{ "sym": "sym_c" }, { "sym": "sym_a", "n": 2 }], "lock": "die_bonus_1" },
-  { "id": "irrlicht", "name": "Irrlicht", "flavor": "Es leuchtet freundlich und führt verlässlich in den Abgrund.", "trophy": 1, "task": [{ "sym": "sym_b" }], "onDefeat": [{ "type": "gain", "res": "res_clue", "amount": 1 }], "midnight": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] }
+  { "id": "irrlicht", "name": "Irrlicht", "flavor": "Es leuchtet freundlich und führt verlässlich in den Abgrund.", "trophy": 1, "task": [{ "sym": "sym_b" }], "onDefeat": [{ "type": "gain", "res": "res_clue", "amount": 1 }], "midnight": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] },
+  {"id": "flussgaenger-1", "name": "Flussgänger", "flavor": "Nass bis auf die Knochen, und es stört ihn nicht.", "trophy": 1, "task": [{"sym": "sym_c"}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_health", "amount": 1}]},
+  {"id": "flussgaenger-2", "name": "Flussgänger", "flavor": "Nass bis auf die Knochen, und es stört ihn nicht.", "trophy": 1, "task": [{"sym": "sym_a", "n": 2}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_clue", "amount": 1}]},
+  {"id": "schilfhexe", "name": "Schilfhexe", "flavor": "Sie singt die Boote ans Ufer.", "trophy": 1, "task": [{"sym": "sym_b"}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_sanity", "amount": 1}]},
+  {"id": "strudelwaechter", "name": "Strudelwächter", "flavor": "Wo er schwimmt, dreht sich das Wasser falsch herum.", "trophy": 2, "task": [{"sym": "sym_c"}, {"sym": "sym_d"}], "pool": "flussvolk", "ransom": [{"type": "advanceClock"}]},
+  {"id": "flussschlamm", "name": "Flussschlamm", "flavor": "Er hat mehr Arme als nötig.", "trophy": 1, "task": [{"sym": "sym_a", "n": 3}], "pool": "flussvolk"},
+  {"id": "auftrag-faehrmann", "name": "Auftrag: Der Fährmann", "flavor": "Er bringt euch über den Fluss. Bezahlt wird später.", "trophy": 0, "task": [{"sym": "sym_a", "n": 2}], "formats": ["flussfahrt"], "contract": {"cost": 2, "reward": [{"type": "retreatTrack", "track": "dunkles-wasser", "n": 2}]}},
+  {"id": "auftrag-taucher", "name": "Auftrag: Der Taucher", "flavor": "Unten liegt etwas, das glänzt.", "trophy": 0, "task": [{"sym": "sym_b"}], "formats": ["flussfahrt"], "contract": {"cost": 3, "reward": [{"type": "gainFragment"}]}}
 ]

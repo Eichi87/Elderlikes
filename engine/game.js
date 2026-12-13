@@ -55,6 +55,7 @@ export function indexPack(pack) {
     encounters: by(pack.modules && pack.modules.encounters),
     groups: by(pack.modules && pack.modules.groups),
     storms: by(pack.modules && pack.modules.storms),
+    fragments: by(pack.modules && pack.modules.fragments),
     epitaphs: by(pack.modules && pack.modules.epitaphs),
     battles: by(pack.modules && pack.modules.battles),
     entrances: by(pack.modules && pack.modules.entrances),
@@ -251,6 +252,7 @@ function newPlayer(ix, cid, id, name) {
     eliminated: false,
     perDay: {},
     fame: 0,
+    contracts: [],
   };
 }
 
@@ -342,8 +344,22 @@ export function createGame(pack, opts = {}) {
     // Stürme und Vorrat (§28).
     if (format.storms) s.stormPool = shuffle(s, Object.values(ix.storms).flatMap((st) => Array(st.count || 1).fill(st.id)));
     if (typeof format.supplies === 'number') s.supply = format.supplies;
+    // Amulett-Fragmente (§29.3).
+    if (Object.keys(ix.fragments).length) {
+      s.fragPool = shuffle(s, Object.keys(ix.fragments));
+      s.fragments = [];
+      s.amulet = false;
+    }
   }
-  s.monsterPool = pack.monsters.filter((m) => !m.boss || m.boss === boss.id).map((m) => m.id);
+  // Monster mit `formats` (§29) gibt es nur in diesen Spielformaten.
+  const inGame = (m) => (!m.boss || m.boss === boss.id) && (!m.formats || m.formats.includes(s.options.format));
+  s.monsterPool = pack.monsters.filter((m) => inGame(m) && !m.pool).map((m) => m.id);
+  // Eigene Monstervorräte (§29.2), z. B. eine Legion, getrennt vom allgemeinen Vorrat.
+  const pools = pack.monsters.filter((m) => m.pool && inGame(m));
+  if (pools.length) {
+    s.pools = {};
+    for (const m of pools) (s.pools[m.pool] ||= []).push(m.id);
+  }
   for (const [id, d] of Object.entries(pack.dice.dice)) {
     for (let k = 0; k < d.count; k++) s.diceSet.push({ inst: `${id}#${k}`, die: id, role: d.role });
   }
@@ -624,6 +640,34 @@ function stormDoom(s, ix) {
   }
 }
 
+// ---------------------------------------------------------------- Amulett-Fragmente (§29.3, ab 0.21.0)
+
+const amuletSrc = (id) => 'amulet:' + id;
+
+function gainFragment(s, ix) {
+  if (!s.fragPool || !s.fragPool.length) return;
+  const id = s.fragPool.shift();
+  s.fragments.push(id);
+  log(s, 'fragmentGained', { fragment: id });
+  if (s.amulet) releaseLocks(s, amuletSrc(id));
+}
+
+function loseFragment(s, ix) {
+  if (!s.fragments || !s.fragments.length) return;
+  const id = s.fragments.splice(randInt(s, s.fragments.length), 1)[0];
+  s.fragPool = shuffle(s, [...s.fragPool, id]);
+  log(s, 'fragmentLost', { fragment: id });
+  if (s.amulet) lockDie(s, ix.fragments[id].die, amuletSrc(id));
+}
+
+/** Amulett anlegen: jedes fehlende Fragment sperrt einen Würfel seiner Art. */
+function activateAmulet(s, ix) {
+  if (!s.fragPool || s.amulet) return;
+  s.amulet = true;
+  log(s, 'amuletActive', { n: s.fragments.length });
+  for (const id of Object.keys(ix.fragments)) if (!s.fragments.includes(id)) lockDie(s, ix.fragments[id].die, amuletSrc(id));
+}
+
 function openPortal(s, ix, asGate = false) {
   // Mit Toren im Format öffnet ein Portal-Effekt ein Tor (§27.1).
   if (!asGate && formatOf(s, ix) && formatOf(s, ix).gates) return openGate(s, ix);
@@ -883,16 +927,35 @@ function doomSpace(s, ix, at) {
   applyEffects(s, ix, f.effects, { pid, src: 'doom' });
 }
 
-function spawnMonster(s, ix) {
+/** Monster zurück in seinen Vorrat: eigener Vorrat (`pool`) oder der allgemeine. */
+function toPool(s, ix, id) {
+  const pool = ix.monsters[id] && ix.monsters[id].pool;
+  if (pool && s.pools) (s.pools[pool] ||= []).push(id);
+  else s.monsterPool.push(id);
+}
+
+/**
+ * Monster erscheint (§11). `pool`: aus einem eigenen Vorrat (§29.2); `id`: genau dieses Monster (schon aus dem Vorrat
+ * genommen); `exclude`: dieses Abenteuer nicht (Wiedererscheinen einer Legion).
+ */
+function spawnMonster(s, ix, { pool = null, id = null, exclude = null } = {}) {
   if (s.boss.awake) return;
-  if (!s.monsterPool.length) {
+  const src = pool ? (s.pools && s.pools[pool]) || [] : s.monsterPool;
+  if (!id && !src.length) {
     log(s, 'monsterPoolEmpty');
     return;
   }
-  const slots = s.board.filter((sl) => sl && !sl.special);
-  if (!slots.length) return;
-  const mid = s.monsterPool.splice(randInt(s, s.monsterPool.length), 1)[0];
-  const options = monsterOptions(s, ix, null);
+  const slots = s.board.filter((sl) => sl && !sl.special && sl.uid !== exclude);
+  if (!slots.length) {
+    if (id) toPool(s, ix, id);
+    return;
+  }
+  const mid = id || src.splice(randInt(s, src.length), 1)[0];
+  let options = monsterOptions(s, ix, null);
+  if (exclude) {
+    options = options.filter((o) => o.slot !== exclude);
+    if (!options.length) options = slots.map((sl) => ({ slot: sl.uid, i: null }));
+  }
   // Zufall wie bisher; bei der Option "placeMonsters" ist das nur ein vorläufiger Platz (§11).
   const chosen = pick(s, options);
   const target = findSlot(s, chosen.slot).slot;
@@ -903,6 +966,22 @@ function spawnMonster(s, ix) {
   if (choose) pendingList(s).push({ type: 'placeMonster', muid: m.uid, monster: mid });
   const mon = ix.monsters[mid];
   if (mon.lock) lockDie(s, mon.lock, m.uid);
+  checkThresholds(s, ix);
+}
+
+/** Schwellen des Formats (§29.2): sobald n Monster eines Vorrats ausliegen, einmalig Effekte (z. B. Eingang umdrehen). */
+function checkThresholds(s, ix) {
+  const fm = formatOf(s, ix);
+  if (!fm || !fm.poolThresholds) return;
+  s.thresholds ||= [];
+  fm.poolThresholds.forEach((th, i) => {
+    if (s.thresholds.includes(i)) return;
+    const n = s.board.filter(Boolean).reduce((k, sl) => k + sl.monsters.filter((m) => !m.defeated && ix.monsters[m.id].pool === th.pool).length, 0);
+    if (n < th.n) return;
+    s.thresholds.push(i);
+    log(s, 'poolThreshold', { n });
+    applyEffects(s, ix, th.effects, { pid: s.turn ? activePlayer(s).id : s.players[0].id });
+  });
 }
 
 /**
@@ -1089,7 +1168,7 @@ export function applyEffects(s, ix, effects, ctx) {
         for (let k = 0; k < (e.n || 1); k++) openPortal(s, ix);
         break;
       case 'spawnMonster':
-        for (let k = 0; k < (e.n || 1); k++) spawnMonster(s, ix);
+        for (let k = 0; k < (e.n || 1); k++) spawnMonster(s, ix, { pool: e.pool || null });
         break;
       case 'addDoom':
         addDoom(s, ix, e.n || 1, e.noMonster);
@@ -1195,6 +1274,25 @@ export function applyEffects(s, ix, effects, ctx) {
           }
         }
         break;
+      case 'respawnMonster':
+        log(s, 'monsterRespawns', { monster: e.monster });
+        spawnMonster(s, ix, { id: e.monster, exclude: e.exclude });
+        break;
+      case 'gainFragment':
+        for (let k = 0; k < (e.n || 1); k++) gainFragment(s, ix);
+        break;
+      case 'loseFragment':
+        for (let k = 0; k < (e.n || 1); k++) loseFragment(s, ix);
+        break;
+      case 'activateAmulet':
+        activateAmulet(s, ix);
+        break;
+      case 'flipTrack':
+        if (s.tracks && e.track in s.tracks && ix.tracks[e.track].back) {
+          (s.trackFlipped ||= {})[e.track] = !s.trackFlipped[e.track];
+          log(s, 'trackFlipped', { track: e.track });
+        }
+        break;
       case 'loseGame':
         if (!s.result) {
           s.result = 'lost';
@@ -1293,7 +1391,8 @@ function offerPlayer(s, ix, effect, pid) {
 
 function offerMonster(s, ix, pid) {
   const mons = [];
-  for (const slot of s.board.filter(Boolean)) for (const m of slot.monsters) if (!m.defeated) mons.push({ muid: m.uid });
+  // Aufträge (§29.4) lassen sich nicht wegschicken.
+  for (const slot of s.board.filter(Boolean)) for (const m of slot.monsters) if (!m.defeated && !ix.monsters[m.id].contract) mons.push({ muid: m.uid });
   if (!mons.length) return;
   if (mons.length === 1) return returnMonster(s, ix, mons[0].muid);
   pushPick(s, { kind: 'monster', pid, options: mons });
@@ -1304,7 +1403,7 @@ function returnMonster(s, ix, muid) {
   if (!f) return;
   f.slot.monsters = f.slot.monsters.filter((m) => m !== f.m);
   releaseLocks(s, muid);
-  s.monsterPool.push(f.m.id);
+  toPool(s, ix, f.m.id);
   log(s, 'monsterReturned', { monster: f.m.id, adventure: f.slot.id });
 }
 
@@ -1416,9 +1515,16 @@ function setEntrance(s, ix, e, change) {
 }
 
 /** Szenarioleiste bewegen (§24.2). Felder wirken beim Betreten; `push`-Felder erst, wenn über das Ende hinaus geschoben wird. */
+/** Aktive Seite einer Leiste (§29.1): Rückseite nach `flipTrack`. */
+export function trackDef(s, ix, id) {
+  const def = ix.tracks[id];
+  if (!def || !def.back || !(s.trackFlipped && s.trackFlipped[id])) return def;
+  return { ...def, name: def.back.name || def.name, flavor: def.back.flavor || def.flavor, spaces: def.back.spaces || [] };
+}
+
 function moveTrack(s, ix, id, dir, n, pid) {
   if (!s.tracks || !(id in s.tracks)) return;
-  const def = ix.tracks[id];
+  const def = trackDef(s, ix, id);
   for (let k = 0; k < n && !s.result; k++) {
     const from = s.tracks[id];
     const to = Math.max(0, Math.min(def.length, from + dir));
@@ -1489,6 +1595,8 @@ function devour(s, ix, p) {
   for (const t of p.trophies) returnTrophy(s, t);
   p.trophies = [];
   p.clues = 0;
+  for (const c of p.contracts || []) toPool(s, ix, c.id);
+  p.contracts = [];
   const isActive = s.turn && activePlayer(s).id === p.id;
   // In diesem Zug besiegte Monster hätte die Figur erst am Ende der Aktionsphase bekommen. Als Trophäen einer
   // verlorenen Figur gehen sie zurück in den Pool, statt der Ersatzfigur zuzufallen (ab 0.12.1).
@@ -1497,7 +1605,7 @@ function devour(s, ix, p) {
       for (const m of slot.monsters.filter((x) => s.turn.defeated.includes(x.uid))) {
         slot.monsters = slot.monsters.filter((x) => x !== m);
         releaseLocks(s, m.uid);
-        s.monsterPool.push(m.id);
+        toPool(s, ix, m.id);
       }
     }
     s.turn.defeated = [];
@@ -1689,6 +1797,20 @@ function collectDefeated(s, ix) {
       slot.monsters = slot.monsters.filter((x) => x.uid !== muid);
       releaseLocks(s, muid);
       const mon = ix.monsters[m.id];
+      // Auftrag (§29.4): kein Trophäe, sondern ein Auftrag vor der Figur.
+      if (mon.contract) {
+        p.contracts.push({ uid: m.uid, id: m.id });
+        log(s, 'contractTaken', { pid: p.id, monster: m.id });
+        continue;
+      }
+      // Monster aus eigenem Vorrat (§29.2): Lösegeld zahlen oder es erscheint anderswo wieder.
+      if (mon.pool) {
+        log(s, 'monsterDefeated', { pid: p.id, monster: m.id });
+        if (mon.ransom && mon.ransom.length)
+          offerEffects(s, ix, [mon.ransom, [{ type: 'respawnMonster', monster: m.id, exclude: slot.uid }]], p.id, { kind: 'ransom', monster: m.id });
+        else toPool(s, ix, m.id);
+        continue;
+      }
       p.trophies.push({ kind: 'monster', id: m.id, value: mon.trophy });
       addFame(s, p, mon.trophy);
       log(s, 'monsterDefeated', { pid: p.id, monster: m.id });
@@ -1710,7 +1832,7 @@ function attemptSucceeded(s, ix) {
       if (def && def.task !== undefined && card.tasks[def.task] && card.tasks[def.task].group === p.group && !s.turn.defeated.includes(m.uid)) {
         slot.monsters = slot.monsters.filter((x) => x !== m);
         releaseLocks(s, m.uid);
-        s.monsterPool.push(m.id);
+        toPool(s, ix, m.id);
       }
     }
   }
@@ -2117,6 +2239,19 @@ const HANDLERS = {
     log(s, 'stole', { pid: p.id, victim: v.id, item: inst.id });
   },
 
+  /** Auftrag erfüllen (§29.4): zu Beginn der Bewegungsphase Trophäen im angegebenen Wert ausgeben. */
+  contract(s, ix, a) {
+    if (s.turn.phase !== 'move' || s.boss.awake) fail('wrongPhase');
+    const p = activePlayer(s);
+    const c = (p.contracts || []).find((x) => x.uid === a.uid);
+    if (!c) fail('badTarget');
+    const def = ix.monsters[c.id].contract;
+    if (!payTrophies(s, p, def.cost)) fail('notEnoughTrophies');
+    p.contracts = p.contracts.filter((x) => x !== c);
+    log(s, 'contractDone', { pid: p.id, monster: c.id });
+    applyEffects(s, ix, def.reward || [], { pid: p.id });
+  },
+
   move(s, ix, a) {
     if (s.turn.phase !== 'move') fail('wrongPhase');
     const p = activePlayer(s);
@@ -2403,7 +2538,7 @@ const HANDLERS = {
           const m = slot.monsters.find((x) => x.uid === a.monster && !x.defeated);
           if (m) target = m;
         }
-        if (!target) fail('badTarget');
+        if (!target || ix.monsters[target.id].contract) fail('badTarget');
         target.defeated = true;
         s.turn.defeated.push(target.uid);
         log(s, 'monsterBanished', { monster: target.id });
