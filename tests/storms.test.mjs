@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, apply, indexPack, applyEffects, pendingChoice } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
-import { fixturePack } from './helpers.mjs';
+import { fixturePack, setup } from './helpers.mjs';
 
 async function game(format = 'schneesturm-sommer', seed = 3, options = {}) {
   const pack = await fixturePack();
-  const s = createGame(pack, { seed, characters: [null], options: { format, ...options } });
+  const s = createGame(pack, { seed, characters: [null], options: { ...setup(format), ...options } });
   return { pack, s, ix: indexPack(pack) };
 }
 
@@ -139,7 +139,7 @@ test('KI spielt ganze Partien im Sturmformat (Sommer und Winter)', async () => {
   for (const format of ['schneesturm-sommer', 'schneesturm-winter']) {
     for (const seed of [1, 2, 3, 4]) {
       const pack = await fixturePack();
-      let s = createGame(pack, { seed, characters: [null, null], options: { format } });
+      let s = createGame(pack, { seed, characters: [null, null], options: { ...setup(format) } });
       for (let i = 0; i < 3000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
       assert.ok(s.result, `${format} Seed ${seed}: Partie endet`);
     }
@@ -187,7 +187,7 @@ test('Selbst verteilen: in der eigenen Abenteuerphase nicht aufs eigene Abenteue
 test('KI spielt mit selbst verteilten Sturmmarken', async () => {
   for (const seed of [1, 2, 3]) {
     const pack = await fixturePack();
-    let s = createGame(pack, { seed, characters: [null, null], options: { format: 'schneesturm-winter', placeStorms: true } });
+    let s = createGame(pack, { seed, characters: [null, null], options: { ...setup('schneesturm-winter'), placeStorms: true } });
     for (let i = 0; i < 4000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
     assert.ok(s.result, `Seed ${seed}: Partie endet`);
   }

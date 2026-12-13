@@ -849,3 +849,9 @@ button.suggest small { display: block; opacity: .85; }
 .track.fragments .frag { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--die, #ccc); opacity: .35; }
 .track.fragments .frag.on { background: var(--die, #ccc); opacity: 1; }
 .contracts button { text-align: left; }
+
+/* Aufbau aus Bausteinen (§24, ab 0.24.0) */
+.seg.chips { flex-wrap: wrap; }
+.seg.chips button { flex: 1 1 auto; }
+.seg.chips .ord { display: inline-block; min-width: 1.2em; border-radius: 50%; background: #1b1710; color: var(--accent); font-size: .8rem; text-align: center; }
+.layout .sub { margin: 6px 0 0; font-weight: 600; }

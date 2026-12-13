@@ -62,7 +62,8 @@ export function indexPack(pack) {
     battles: by(pack.modules && pack.modules.battles),
     entrances: by(pack.modules && pack.modules.entrances),
     tracks: by(pack.modules && pack.modules.tracks),
-    formats: by(pack.modules && pack.modules.formats),
+    decks: by(pack.modules && pack.modules.decks),
+    mechanics: (pack.modules && pack.modules.mechanics) || {},
   };
   indexCache.set(pack, ix);
   return ix;
@@ -86,7 +87,12 @@ export const DEFAULT_OPTIONS = Object.freeze({
   epicBattle: false, // Modul Epischer Endkampf (§23.3): Kampfkarten bestimmen Angriffsreihenfolge und Zusatzeffekte
   placeStorms: false, // Sturmmarken selbst verteilen (§28.1, ab 0.23.0), sonst auf das Abenteuer mit den wenigsten
   exhibit: false, // Modul Ausstellung (§30.5, ab 0.22.0): zusätzliche Aktionen an der Basis bzw. am ersten Eingang
-  format: null, // Spielformat aus modules.json (§24, ab 0.16.0): Eingänge, Leisten, Aufbau
+  // Aufbau aus Bausteinen (§24, ab 0.24.0): frei kombinierbar, alles aus modules.json.
+  entrances: [], // Eingänge statt der Basis (der erste ersetzt die Basis); leer = Basis
+  tracks: [], // Szenarioleisten
+  deck: null, // Abenteuerstapel aus modules.decks; null = Hauptstapel
+  hidden: false, // Abenteuer verdeckt auslegen (§26)
+  mech: {}, // Mechanik-Schalter aus modules.mechanics, z. B. { gates: true, storms: true }
 });
 
 /** Ob ein Modul in dieser Partie aktiv ist: Option an und das Paket hat Karten dafür. */
@@ -324,9 +330,9 @@ export function createGame(pack, opts = {}) {
     monsterSpaces: boss.monsterSpaces || [],
     awake: false,
   };
-  // Spielformat (§24, §26): eigener Abenteuer- und Ereignisstapel. Ohne Format: die normalen Karten.
-  const format = s.options.format && ix.formats[s.options.format];
-  if (s.options.format && !format) s.options.format = null;
+  // Aufbau aus Bausteinen (§24): Eingänge, Leisten, Stapel und Mechaniken. Ohne Auswahl: Grundspiel.
+  const format = composeLayout(ix, s.options);
+  s.layout = format;
   s.advDeck = (format && format.deck) || 'main';
   s.decks.adventure = shuffle(s, advDeckIds(ix, s.advDeck));
   s.decks.portal = shuffle(s, pack.adventures.filter((a) => a.portal).map((a) => a.id));
@@ -358,9 +364,8 @@ export function createGame(pack, opts = {}) {
       s.amulet = false;
     }
   }
-  // Monster mit `formats` (§29) gibt es nur in diesen Spielformaten.
-  const fmt = s.options.format && ix.formats[s.options.format];
-  const inGame = (m) => (!m.boss || m.boss === boss.id || (fmt && fmt.allBossMonsters)) && (!m.formats || m.formats.includes(s.options.format));
+  // Monster mit `requires` (§29) gibt es nur mit diesem Baustein bzw. dieser Mechanik.
+  const inGame = (m) => (!m.boss || m.boss === boss.id || (format && format.allBossMonsters)) && requiresMet(format, m.requires);
   s.monsterPool = pack.monsters.filter((m) => inGame(m) && !m.pool).map((m) => m.id);
   // Eigene Monstervorräte (§29.2), z. B. eine Legion, getrennt vom allgemeinen Vorrat.
   const pools = pack.monsters.filter((m) => m.pool && inGame(m));
@@ -605,16 +610,94 @@ function discardAdventure(s, ix) {
   fillSlot(s, ix, i);
 }
 
-/** Aktives Spielformat oder null. */
-function formatOf(s, ix) {
-  return (s.options && s.options.format && ix.formats[s.options.format]) || null;
+/** Aktiver Aufbau (aus Bausteinen zusammengesetzt) oder null im Grundspiel. */
+function formatOf(s) {
+  return s.layout || null;
+}
+
+/** Mechaniken (§24.4): nur mit Eintrag in modules.mechanics und den nötigen Inhalten. */
+export function mechanicAvailable(ix, key) {
+  if (!ix.mechanics[key]) return false;
+  if (key === 'gates') return Object.values(ix.adventures).some((a) => a.portal);
+  if (key === 'storms') return Object.keys(ix.storms).length > 0;
+  if (key === 'fragments') return Object.keys(ix.fragments).length > 0;
+  if (key === 'expedition') return Object.keys(ix.expeditions).length > 0;
+  return MECHANICS.includes(key);
+}
+export const MECHANICS = Object.freeze(['gates', 'extraMidnightDoom', 'storms', 'supplies', 'fragments', 'expedition', 'allBossMonsters']);
+
+/**
+ * Setzt den Aufbau aus den gewählten Bausteinen zusammen (§24): Eingänge, Leisten, ein Abenteuerstapel,
+ * verdeckt oder offen, dazu Mechanik-Schalter. Jeder Baustein kann `setup`, `midnight`, `specials` und
+ * `poolThresholds` mitbringen; eine Leiste rückt ohne eigenes `midnight` zu jeder Mitternacht vor.
+ * Rückgabe null, wenn nichts gewählt ist (Grundspiel).
+ */
+export function composeLayout(ix, o = {}) {
+  const uniq = (a) => [...new Set(Array.isArray(a) ? a : [])];
+  const ents = uniq(o.entrances).filter((id) => ix.entrances[id]);
+  const trs = uniq(o.tracks).filter((id) => ix.tracks[id]);
+  const dk = (o.deck && ix.decks[o.deck]) || null;
+  const mech = MECHANICS.filter((k) => o.mech && o.mech[k] && mechanicAvailable(ix, k));
+  if (!ents.length && !trs.length && !dk && !o.hidden && !mech.length) return null;
+  const L = {
+    entrances: ents,
+    tracks: trs,
+    deckId: dk ? dk.id : null,
+    deck: dk ? dk.adventures || dk.id : 'main',
+    eventDeck: (dk && dk.eventDeck) || null,
+    hidden: !!o.hidden,
+    faceUp: dk && typeof dk.faceUp === 'number' ? dk.faceUp : 3,
+    specials: [],
+    setup: [],
+    midnight: [],
+    poolThresholds: [],
+    mech,
+  };
+  const M = ix.mechanics;
+  for (const k of mech) {
+    const def = M[k] || {};
+    L.setup.push(...(def.setup || []));
+    if (k === 'gates') L.gates = def.n || 2;
+    else if (k === 'storms') {
+      L.storms = true;
+      if (def.max) L.stormMax = def.max;
+    } else if (k === 'supplies') {
+      L.supplies = typeof def.start === 'number' ? def.start : 5;
+      L.noSupply = def.noSupply || [];
+    } else if (k === 'expedition') L.expedition = def.n || 6;
+    else L[k] = true;
+  }
+  const blocks = [...ents.map((id) => ix.entrances[id]), ...trs.map((id) => ix.tracks[id]), ...(dk ? [dk] : [])];
+  for (const b of blocks) {
+    L.specials.push(...(b.specials || []).filter((id) => !L.specials.includes(id)));
+    L.setup.push(...(b.setup || []));
+    L.poolThresholds.push(...(b.poolThresholds || []));
+  }
+  for (const id of trs) {
+    const tr = ix.tracks[id];
+    if (tr.midnightFirst) L.midnightFirst = true;
+    L.midnight.push(...(tr.midnight || [{ type: 'advanceTrack', track: id }]));
+  }
+  for (const b of [...ents.map((id) => ix.entrances[id]), ...(dk ? [dk] : [])]) L.midnight.push(...(b.midnight || []));
+  return L;
+}
+
+/** Bedingung `requires` (§29) an Monstern: alle genannten Bausteine bzw. Mechaniken müssen gewählt sein. */
+function requiresMet(L, req) {
+  if (!req) return true;
+  if (!L) return false;
+  if (req.entrance && !L.entrances.includes(req.entrance)) return false;
+  if (req.track && !L.tracks.includes(req.track)) return false;
+  if (req.deck && L.deckId !== req.deck) return false;
+  if (req.mechanic && !L.mech.includes(req.mechanic)) return false;
+  return true;
 }
 
 // ---------------------------------------------------------------- Tore, Begegnungen, Gruppen (§27, ab 0.19.0)
 
 /** Tor öffnen (§27.1): Portal-Abenteuer auslegen und mit einem offenen normalen Abenteuer verbinden. */
 function openGate(s, ix) {
-  const fm = formatOf(s, ix);
+  const fm = formatOf(s);
   const open = s.board.filter((sl) => sl && sl.gateFor).length;
   if (open >= fm.gates) {
     log(s, 'gatesExhausted');
@@ -682,7 +765,7 @@ function joinGroup(s, ix, p, group, force) {
 
 // ---------------------------------------------------------------- Stürme, Vorrat, Niederlage per Effekt (§28, ab 0.20.0)
 
-const stormMax = (s, ix) => (formatOf(s, ix) && formatOf(s, ix).stormMax) || 4;
+const stormMax = (s, ix) => (formatOf(s) && formatOf(s).stormMax) || 4;
 /** Höchstzahl Sturmmarken je Abenteuer (für die Anzeige). */
 export const stormLimit = (s, ix) => stormMax(s, ix);
 
@@ -788,7 +871,7 @@ function activateAmulet(s, ix) {
 
 function openPortal(s, ix, asGate = false) {
   // Mit Toren im Format öffnet ein Portal-Effekt ein Tor (§27.1).
-  if (!asGate && formatOf(s, ix) && formatOf(s, ix).gates) return openGate(s, ix);
+  if (!asGate && formatOf(s) && formatOf(s).gates) return openGate(s, ix);
   const id = drawAdventure(s, ix, 'portal');
   if (!id) {
     log(s, 'deckEmpty', { deck: 'portal' });
@@ -1090,7 +1173,7 @@ function spawnMonster(s, ix, { pool = null, id = null, exclude = null } = {}) {
 
 /** Schwellen des Formats (§29.2): sobald n Monster eines Vorrats ausliegen, einmalig Effekte (z. B. Eingang umdrehen). */
 function checkThresholds(s, ix) {
-  const fm = formatOf(s, ix);
+  const fm = formatOf(s);
   if (!fm || !fm.poolThresholds) return;
   s.thresholds ||= [];
   fm.poolThresholds.forEach((th, i) => {
@@ -1354,7 +1437,7 @@ export function applyEffects(s, ix, effects, ctx) {
         for (const p of targets) cursePlayer(s, ix, p);
         break;
       case 'openGate':
-        if (formatOf(s, ix) && formatOf(s, ix).gates) for (let k = 0; k < (e.n || 1); k++) openGate(s, ix);
+        if (formatOf(s) && formatOf(s).gates) for (let k = 0; k < (e.n || 1); k++) openGate(s, ix);
         else for (let k = 0; k < (e.n || 1); k++) openPortal(s, ix);
         break;
       case 'closeGate': {
@@ -2067,7 +2150,7 @@ function midnight(s, ix) {
   } else {
     // Reihenfolge (§22): Erzfeind, Monster, Abenteuer, dann Ereignis.
     // Mit `midnightFirst` (§28.3) wirkt das Spielformat vor dem Erzfeind, danach zählen volle Sturmfelder.
-    const fm = formatOf(s, ix);
+    const fm = formatOf(s);
     if (fm && fm.midnightFirst) {
       applyEffects(s, ix, fm.midnight || [], { pid });
       stormDoom(s, ix);
@@ -2146,7 +2229,7 @@ function endTurn(s, ix) {
       log(s, 'clockTick', { pos: s.clock, toMidnight: s.clock === 0 ? CLOCK_STEPS : CLOCK_STEPS - s.clock });
       if (s.turn.crossed) midnight(s, ix);
       // Mehrfach Mitternacht in einem Zug (§27.4): Effekte nur einmal, jede weitere kostet 1 Verhängnis.
-      if (s.turn.crossings > 1 && formatOf(s, ix) && formatOf(s, ix).extraMidnightDoom && !s.result) {
+      if (s.turn.crossings > 1 && formatOf(s) && formatOf(s).extraMidnightDoom && !s.result) {
         log(s, 'extraMidnight', { n: s.turn.crossings - 1 });
         addDoom(s, ix, s.turn.crossings - 1);
       }

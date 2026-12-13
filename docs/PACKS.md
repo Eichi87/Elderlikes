@@ -139,7 +139,7 @@ Karten für Module aus den Erweiterungen. Jedes Modul ist eine Spieloption (Stan
 - **Grabinschriften:** `effects` wirken für die Ersatzfigur, sonst für die Figur am Zug.
 - **Kampfkarten:** `first` (`players` oder `boss`) bestimmt, wer in dieser Runde zuerst angreift. `start` wirkt beim Aufdecken, `onTurn` zu Beginn jedes Angriffs einer Figur, `bossAttack` zusätzlich zum Angriff des Erzfeindes. Eine Karte ohne `first` ist ein Kampfereignis: nur `start`, danach wird die nächste Karte aufgedeckt. Mindestens eine Karte braucht `first`.
 
-### Spielformate, Eingänge und Leisten (ab App 0.16.0)
+### Bausteine: Eingänge, Leisten, Stapel und Mechaniken (ab App 0.16.0, frei kombinierbar ab 0.24.0)
 
 ```json
 {
@@ -152,14 +152,25 @@ Karten für Module aus den Erweiterungen. Jedes Modul ist eine Spieloption (Stan
     { "id": "leiste", "name": "…", "length": 5, "start": 0,
       "spaces": [{ "at": 3, "label": "…", "effects": [ … ] }, { "at": 5, "push": true, "effects": [ … ] }] }
   ],
-  "formats": [
-    { "id": "format", "name": "…", "text": "Kurzbeschreibung für die Vorbereitung",
-      "entrances": ["tor", "…"], "tracks": ["leiste"], "setup": [ … ], "midnight": [ … ] }
-  ]
+  "decks": [
+    { "id": "stadt", "name": "…", "text": "Kurzbeschreibung für die Vorbereitung",
+      "adventures": "stadt", "eventDeck": "…", "faceUp": 3, "specials": ["…"], "setup": [ … ] }
+  ],
+  "mechanics": {
+    "gates": { "n": 2, "setup": [{ "type": "openGate" }] },
+    "extraMidnightDoom": {},
+    "storms": { "max": 4, "setup": [{ "type": "placeStorms", "n": 2 }] },
+    "supplies": { "start": 5, "noSupply": [ … ] },
+    "fragments": { "setup": [{ "type": "gainFragment" }] },
+    "expedition": { "n": 6, "setup": [{ "type": "gainExpedition" }] },
+    "allBossMonsters": {}
+  }
 }
 ```
 
-Der erste Eingang eines Formats ist der Startort. Neue Effekte: `closeEntrance`, `openEntrance`, `flipEntrance` (optional `entrance`), `advanceTrack`, `retreatTrack` (`track`, optional `n`). Regeln: RULES.md §24.
+Es gibt keine festen Spielformate mehr (`formats` entfällt ab 0.24.0). In der Vorbereitung wählt man Eingänge, Leisten, einen Stapel, „verdeckt auslegen“ und Mechanik-Schalter frei. Eingänge, Leisten und Stapel dürfen `setup`, `midnight`, `specials` und `poolThresholds` mitbringen; Leisten zusätzlich `midnightFirst`. Eine Leiste ohne `midnight` rückt zu jeder Mitternacht vor. Mechaniken erscheinen nur, wenn sie unter `mechanics` stehen. Monster können mit `requires` (`entrance`, `track`, `deck`, `mechanic`) an einen Baustein gebunden werden. Wo unten bei älteren Abschnitten „Formate optional“ steht, gehört das Feld ab 0.24.0 an den passenden Baustein bzw. unter `mechanics`.
+
+Der zuerst gewählte Eingang ist der Startort. Neue Effekte: `closeEntrance`, `openEntrance`, `flipEntrance` (optional `entrance`), `advanceTrack`, `retreatTrack` (`track`, optional `n`). Regeln: RULES.md §24.
 
 ### Fertigkeiten und Relikte (ab App 0.16.0)
 
@@ -183,7 +194,7 @@ Formate optional: `gates` (1–6, höchstens so viele offene Tore; dann wird aus
 
 ### Omenleiste, eigene Monstervorräte, Splitter, Aufträge (ab App 0.21.0)
 
-Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 wirken beim Zurücksetzen über den Anfang. Monster optional: `pool` (eigener Vorrat), `ransom` (Effekte, nur mit `pool`), `formats` (nur in diesen Formaten), `contract` (`cost` Trophäenwert, `reward`). `modules.json` optional: `fragments` (`id`, `name`, `die`). Formate optional: `poolThresholds` (`pool`, `n`, `effects`), `fragments` (true: Splitter im Spiel). Effekte: `spawnMonster` mit `pool`, `gainFragment`, `loseFragment`, `activateAmulet`, `flipTrack` (`track`). Regeln: RULES.md §29.
+Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 wirken beim Zurücksetzen über den Anfang. Monster optional: `pool` (eigener Vorrat), `ransom` (Effekte, nur mit `pool`), `requires` (nur mit diesem Baustein, ab 0.24.0; früher `formats`), `contract` (`cost` Trophäenwert, `reward`). `modules.json` optional: `fragments` (`id`, `name`, `die`). Formate optional: `poolThresholds` (`pool`, `n`, `effects`), `fragments` (true: Splitter im Spiel). Effekte: `spawnMonster` mit `pool`, `gainFragment`, `loseFragment`, `activateAmulet`, `flipTrack` (`track`). Regeln: RULES.md §29.
 
 ### Expedition, Spezialabenteuer-Gruppen, Kammern, Ausstellung (ab App 0.22.0)
 

@@ -7,6 +7,6 @@
   {"id": "schilfhexe", "name": "Schilfhexe", "flavor": "Sie singt die Boote ans Ufer.", "trophy": 1, "task": [{"sym": "sym_b"}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_sanity", "amount": 1}]},
   {"id": "strudelwaechter", "name": "Strudelwächter", "flavor": "Wo er schwimmt, dreht sich das Wasser falsch herum.", "trophy": 2, "task": [{"sym": "sym_c"}, {"sym": "sym_d"}], "pool": "flussvolk", "ransom": [{"type": "advanceClock"}]},
   {"id": "flussschlamm", "name": "Flussschlamm", "flavor": "Er hat mehr Arme als nötig.", "trophy": 1, "task": [{"sym": "sym_a", "n": 3}], "pool": "flussvolk"},
-  {"id": "auftrag-faehrmann", "name": "Auftrag: Der Fährmann", "flavor": "Er bringt euch über den Fluss. Bezahlt wird später.", "trophy": 0, "task": [{"sym": "sym_a", "n": 2}], "formats": ["flussfahrt"], "contract": {"cost": 2, "reward": [{"type": "retreatTrack", "track": "dunkles-wasser", "n": 2}]}},
-  {"id": "auftrag-taucher", "name": "Auftrag: Der Taucher", "flavor": "Unten liegt etwas, das glänzt.", "trophy": 0, "task": [{"sym": "sym_b"}], "formats": ["flussfahrt"], "contract": {"cost": 3, "reward": [{"type": "gainFragment"}]}}
+  {"id": "auftrag-faehrmann", "name": "Auftrag: Der Fährmann", "flavor": "Er bringt euch über den Fluss. Bezahlt wird später.", "trophy": 0, "task": [{"sym": "sym_a", "n": 2}], "requires": {"entrance": "faehre"}, "contract": {"cost": 2, "reward": [{"type": "retreatTrack", "track": "dunkles-wasser", "n": 2}]}},
+  {"id": "auftrag-taucher", "name": "Auftrag: Der Taucher", "flavor": "Unten liegt etwas, das glänzt.", "trophy": 0, "task": [{"sym": "sym_b"}], "requires": {"entrance": "faehre"}, "contract": {"cost": 3, "reward": [{"type": "gainFragment"}]}}
 ]
