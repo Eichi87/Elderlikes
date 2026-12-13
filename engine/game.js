@@ -10,7 +10,7 @@ import { ENGINE_VERSION, SAVE_FORMAT } from './version.js';
 import { randInt, pick, shuffle } from './rng.js';
 import { SYM, satisfies, costConds } from './dice.js';
 
-export const ITEM_DECKS = Object.freeze(['item_common', 'item_rare', 'spell', 'ally']);
+export const ITEM_DECKS = Object.freeze(['item_common', 'item_rare', 'spell', 'ally', 'skill', 'relic']);
 export const BOARD_SIZE = 6;
 export const CLOCK_STEPS = 4;
 export const MAX_PLAYERS = 4;
@@ -54,6 +54,9 @@ export function indexPack(pack) {
     phobias: by(pack.modules && pack.modules.phobias),
     epitaphs: by(pack.modules && pack.modules.epitaphs),
     battles: by(pack.modules && pack.modules.battles),
+    entrances: by(pack.modules && pack.modules.entrances),
+    tracks: by(pack.modules && pack.modules.tracks),
+    formats: by(pack.modules && pack.modules.formats),
   };
   indexCache.set(pack, ix);
   return ix;
@@ -75,6 +78,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   phobias: false, // Modul Phobien (§23.1, ab 0.15.0): Verstand 0 vor dem Erwachen → Phobie statt Verlust der Figur
   epitaphs: false, // Modul Grabinschriften (§23.2): Geht eine Figur verloren, wird eine gezogen und abgehandelt
   epicBattle: false, // Modul Epischer Endkampf (§23.3): Kampfkarten bestimmen Angriffsreihenfolge und Zusatzeffekte
+  format: null, // Spielformat aus modules.json (§24, ab 0.16.0): Eingänge, Leisten, Aufbau
 });
 
 /** Ob ein Modul in dieser Partie aktiv ist: Option an und das Paket hat Karten dafür. */
@@ -324,6 +328,13 @@ export function createGame(pack, opts = {}) {
     s.decks.battle = shuffle(s, Object.keys(ix.battles));
     s.battle = null;
   }
+  // Spielformat (§24): Eingänge statt Basis, Szenarioleisten.
+  const format = s.options.format && ix.formats[s.options.format];
+  if (s.options.format && !format) s.options.format = null;
+  if (format) {
+    s.entrances = (format.entrances || []).filter((id) => ix.entrances[id]).map((id) => ({ id, closed: false, flipped: false }));
+    s.tracks = Object.fromEntries((format.tracks || []).filter((id) => ix.tracks[id]).map((id) => [id, ix.tracks[id].start || 0]));
+  }
   s.monsterPool = pack.monsters.filter((m) => !m.boss || m.boss === boss.id).map((m) => m.id);
   for (const [id, d] of Object.entries(pack.dice.dice)) {
     for (let k = 0; k < d.count; k++) s.diceSet.push({ inst: `${id}#${k}`, die: id, role: d.role });
@@ -343,6 +354,7 @@ export function createGame(pack, opts = {}) {
     fillSlot(s, ix, i);
   }
   log(s, 'setup', { boss: boss.id });
+  if (format) applyEffects(s, ix, format.setup || [], { pid: activePlayer(s).id });
   applyEffects(s, ix, boss.setup || [], { pid: activePlayer(s).id });
   drawEvent(s, ix);
   settle(s, ix);
@@ -762,6 +774,34 @@ function addBonusDie(s, dieId, ignoresLock = false) {
   log(s, 'dieAdded', { die: dieId });
 }
 
+/** Holt bis zu n Würfel einer Art in den Wurf zurück (Relikte, §24.3). Nie mehr als vorhanden. Rückgabe: Anzahl. */
+function restoreDice(s, ix, dieId, n) {
+  const at = s.turn.attempt;
+  let got = 0;
+  for (let k = 0; k < n; k++) {
+    const gone = at.dice.find((d) => d.die === dieId && d.st === 'gone');
+    if (gone) {
+      gone.st = 'pool';
+      gone.face = null;
+      s.turn.usedBonus = s.turn.usedBonus.filter((x) => x !== gone.inst);
+      got++;
+      continue;
+    }
+    if (ix.dice[dieId] && ix.dice[dieId].role === 'bonus') {
+      const back = s.turn.usedBonus.find((inst) => inst.startsWith(dieId + '#') && !at.dice.some((x) => x.inst === inst && x.st !== 'used'));
+      if (back) s.turn.usedBonus = s.turn.usedBonus.filter((x) => x !== back);
+      try {
+        addBonusDie(s, dieId);
+        got++;
+      } catch (err) {
+        if (!(err instanceof RuleError)) throw err;
+      }
+    }
+  }
+  if (got) log(s, 'diceRestored', { die: dieId, n: got });
+  return got;
+}
+
 export function applyEffects(s, ix, effects, ctx) {
   for (const e of effects || []) {
     if (s.result) return;
@@ -867,6 +907,21 @@ export function applyEffects(s, ix, effects, ctx) {
         break;
       case 'choose':
         offerEffects(s, ix, e.options, ctx.pid, { kind: 'effects' });
+        break;
+      case 'closeEntrance':
+        setEntrance(s, ix, e, 'close');
+        break;
+      case 'openEntrance':
+        setEntrance(s, ix, e, 'open');
+        break;
+      case 'flipEntrance':
+        setEntrance(s, ix, e, 'flip');
+        break;
+      case 'advanceTrack':
+        moveTrack(s, ix, e.track, 1, e.n || 1, ctx.pid);
+        break;
+      case 'retreatTrack':
+        moveTrack(s, ix, e.track, -1, e.n || 1, ctx.pid);
         break;
       case 'skipClock':
         if (s.turn) s.turn.skipClock = true;
@@ -979,6 +1034,98 @@ function resolvePick(s, ix, c, index) {
   else if (c.kind === 'item') loseItemInst(s, ix, playerById(s, c.pid), o.uid);
   else if (c.kind === 'player') applyEffects(s, ix, [c.effect], { pid: o.target });
   else applyEffects(s, ix, o.effects, { pid: c.pid });
+}
+
+// ---------------------------------------------------------------- Eingänge und Leisten (§24, ab 0.16.0)
+
+export const isEntranceLoc = (loc) => loc === 'base' || (typeof loc === 'string' && loc.startsWith('e:'));
+
+/** Eingang hinter einem Ort: 'base' ist der erste Eingang des Formats, 'e:<id>' ein weiterer. */
+function entranceAt(s, loc) {
+  if (!s.entrances || !s.entrances.length) return null;
+  if (loc === 'base') return s.entrances[0];
+  return s.entrances.find((e) => 'e:' + e.id === loc && e !== s.entrances[0]) || null;
+}
+
+/** Sichtbare Seite eines Eingangs mit Zustand; ohne Format null (klassische Basis). */
+export function entranceView(s, ix, loc) {
+  const st = entranceAt(s, loc);
+  if (!st) return null;
+  const def = ix.entrances[st.id];
+  const side = st.flipped && def.back ? def.back : def;
+  return {
+    id: st.id,
+    loc: st === s.entrances[0] ? 'base' : 'e:' + st.id,
+    name: side.name,
+    flavor: side.flavor,
+    base: !!side.base,
+    mandatory: !!side.mandatory,
+    actions: st.closed ? [] : side.actions || [],
+    closed: st.closed,
+    flipped: st.flipped,
+  };
+}
+
+export function entranceLocs(s) {
+  return (s.entrances || []).map((e, i) => (i === 0 ? 'base' : 'e:' + e.id));
+}
+
+function entranceAffordable(s, ix, p, ent, i) {
+  const act = ent && ent.actions[i];
+  if (!act) return false;
+  const c = act.cost || {};
+  if (c.trophies && trophyTotal(p) < c.trophies) return false;
+  if (c.clues && p.clues < c.clues) return false;
+  return effectsFeasible(s, ix, act.effects || [], p.id);
+}
+
+function useEntrance(s, ix, p, ent, index) {
+  if (!ent) fail('badOption');
+  const act = ent.actions[index];
+  if (!act || !entranceAffordable(s, ix, p, ent, index)) fail('badOption');
+  const c = act.cost || {};
+  if (c.trophies && !payTrophies(s, p, c.trophies)) fail('notEnoughTrophies');
+  if (c.clues) p.clues -= c.clues;
+  log(s, 'entranceUsed', { pid: p.id, entrance: ent.id, index });
+  applyEffects(s, ix, act.effects || [], { pid: p.id });
+}
+
+function setEntrance(s, ix, e, change) {
+  const list = s.entrances || [];
+  if (!list.length) return;
+  let st;
+  if (e.entrance) st = list.find((x) => x.id === e.entrance);
+  else if (change === 'flip') st = list[0];
+  else {
+    const cand = list.filter((x) => (change === 'close' ? !x.closed : x.closed));
+    st = cand.length ? cand[randInt(s, cand.length)] : null;
+  }
+  if (!st) return;
+  if (change === 'close' && !st.closed) st.closed = true;
+  else if (change === 'open' && st.closed) st.closed = false;
+  else if (change === 'flip' && ix.entrances[st.id].back) st.flipped = !st.flipped;
+  else return;
+  log(s, 'entrance' + change[0].toUpperCase() + change.slice(1), { entrance: st.id });
+}
+
+/** Szenarioleiste bewegen (§24.2). Felder wirken beim Betreten; `push`-Felder erst, wenn über das Ende hinaus geschoben wird. */
+function moveTrack(s, ix, id, dir, n, pid) {
+  if (!s.tracks || !(id in s.tracks)) return;
+  const def = ix.tracks[id];
+  for (let k = 0; k < n && !s.result; k++) {
+    const from = s.tracks[id];
+    const to = Math.max(0, Math.min(def.length, from + dir));
+    if (to === from) {
+      const f = (def.spaces || []).find((x) => x.at === from && x.push);
+      log(s, 'trackPushed', { track: id, pos: from });
+      if (f) applyEffects(s, ix, f.effects, { pid });
+      continue;
+    }
+    s.tracks[id] = to;
+    log(s, 'trackMoved', { track: id, pos: to, dir });
+    const f = (def.spaces || []).find((x) => x.at === to && !x.push);
+    if (f) applyEffects(s, ix, f.effects, { pid });
+  }
 }
 
 function gainKeys(s, n, pid) {
@@ -1311,6 +1458,8 @@ function midnight(s, ix) {
   } else {
     // Reihenfolge (§22): Erzfeind, Monster, Abenteuer, dann Ereignis.
     applyEffects(s, ix, ix.bosses[s.boss.id].midnight || [], { pid });
+    // Spielformat (§24): eigene Mitternachtseffekte, z. B. eine Leiste vorrücken.
+    if (s.options.format && ix.formats[s.options.format]) applyEffects(s, ix, ix.formats[s.options.format].midnight || [], { pid });
     for (const slot of s.board.filter(Boolean))
       for (const m of slot.monsters.filter((x) => !x.defeated)) applyEffects(s, ix, (ix.monsters[m.id] && ix.monsters[m.id].midnight) || [], { pid });
     for (const slot of s.board.filter(Boolean)) applyEffects(s, ix, ix.adventures[slot.id].midnight || [], { pid });
@@ -1532,22 +1681,31 @@ const HANDLERS = {
   move(s, ix, a) {
     if (s.turn.phase !== 'move') fail('wrongPhase');
     const p = activePlayer(s);
-    if (a.to !== 'base' && !findSlot(s, a.to)) fail('badTarget', a.to);
+    const toEntrance = isEntranceLoc(a.to);
+    if (toEntrance && a.to !== 'base' && !entranceAt(s, a.to)) fail('badTarget', a.to);
+    if (!toEntrance && !findSlot(s, a.to)) fail('badTarget', a.to);
     const stayed = p.location === a.to;
     p.location = a.to;
     s.turn.phase = 'action';
-    if (a.to !== 'base') createAttempt(s, a.to);
-    log(s, 'moved', { pid: p.id, to: a.to === 'base' ? 'base' : findSlot(s, a.to).slot.id });
+    if (!toEntrance) createAttempt(s, a.to);
+    log(s, 'moved', { pid: p.id, to: toEntrance ? a.to : findSlot(s, a.to).slot.id });
     // Beim Betreten (§22): nur wer neu hinzieht, nicht wer stehen bleibt.
-    if (a.to !== 'base' && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
+    if (!toEntrance && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
     if (!stayed) fireTriggers(s, ix, p, 'move');
   },
 
   base(s, ix, a) {
     const p = activePlayer(s);
-    if (s.turn.phase !== 'action' || p.location !== 'base' || s.turn.baseDone) fail('wrongPhase');
+    if (s.turn.phase !== 'action' || !isEntranceLoc(p.location) || s.turn.baseDone) fail('wrongPhase');
     const r = rules(s, ix);
-    if (a.action === 'heal') {
+    const ent = entranceView(s, ix, p.location);
+    // An Eingängen ohne Basisfunktionen (§24) nur deren eigene Aktionen oder nichts tun.
+    if (ent && !ent.base && ['heal', 'search', 'shop'].includes(a.action)) fail('badOption');
+    if (a.action === 'entrance') {
+      useEntrance(s, ix, p, ent, a.index);
+    } else if (a.action === 'rest' && ent && ent.mandatory && ent.actions.some((x, i) => entranceAffordable(s, ix, p, ent, i))) {
+      fail('mustUseEntrance');
+    } else if (a.action === 'heal') {
       if (a.option === 'free') {
         if (r.noFreeHeal) fail('ruleBlocked', 'noFreeHeal');
         if (!['res_health', 'res_sanity'].includes(a.res)) fail('badRes');
@@ -1584,7 +1742,7 @@ const HANDLERS = {
       else if (a.item === 'key') gainKeys(s, 1, p.id);
       else drawItems(s, ix, p, a.item, 1);
       log(s, 'bought', { pid: p.id, item: a.item });
-    } else if (a.action !== 'rest') fail('badOption');
+    } else if (a.action !== 'rest' && a.action !== 'entrance') fail('badOption');
     s.turn.baseDone = true;
   },
 
@@ -1821,6 +1979,11 @@ const HANDLERS = {
         s.doom = Math.max(0, s.doom - (u.amount || 1));
         log(s, 'doomRemoved', { doom: s.doom });
         break;
+      case 'restoreDice':
+        // Relikt (§24.3): vor dem Wurf Würfel zurückholen, auch nach einem misslungenen Wurf abgelegte.
+        requireAttempt(s, false);
+        if (!restoreDice(s, ix, u.die, u.n || 1)) fail('dieUnavailable', u.die);
+        break;
       default:
         fail('notUsable');
     }
@@ -1829,6 +1992,7 @@ const HANDLERS = {
       log(s, 'itemUsed', { pid: p.id, item: inst.id });
       if (def.perDay) p.perDay[inst.uid] = true;
       else if (p.items.some((i) => i.uid === inst.uid)) returnItem(s, ix, p, inst.uid);
+      applyEffects(s, ix, def.after || [], { pid: p.id });
     }
   },
 

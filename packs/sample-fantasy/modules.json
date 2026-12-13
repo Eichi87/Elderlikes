@@ -1,19 +1,307 @@
 {
   "phobias": [
-    { "id": "angst-vor-dunkelheit", "name": "Angst vor der Dunkelheit", "flavor": "Ohne Fackel geht er keinen Schritt mehr.", "triggers": [{ "on": "midnight", "effects": [{ "type": "lose", "res": "res_health", "amount": 1 }] }] },
-    { "id": "zittrige-haende", "name": "Zittrige Hände", "flavor": "Die Würfel rutschen ihm immer wieder aus der Hand.", "rules": { "noFocus": true } },
-    { "id": "verfolgungswahn", "name": "Verfolgungswahn", "flavor": "Jemand folgt ihm. Ganz sicher.", "triggers": [{ "on": "move", "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] }] },
-    { "id": "schreckhaft", "name": "Schreckhaft", "flavor": "Ein Rabe, und schon liegt er am Boden.", "triggers": [{ "on": "terror", "effects": [{ "type": "lose", "res": "res_health", "amount": 1 }] }] }
+    {
+      "id": "angst-vor-dunkelheit",
+      "name": "Angst vor der Dunkelheit",
+      "flavor": "Ohne Fackel geht er keinen Schritt mehr.",
+      "triggers": [
+        {
+          "on": "midnight",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_health",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zittrige-haende",
+      "name": "Zittrige Hände",
+      "flavor": "Die Würfel rutschen ihm immer wieder aus der Hand.",
+      "rules": {
+        "noFocus": true
+      }
+    },
+    {
+      "id": "verfolgungswahn",
+      "name": "Verfolgungswahn",
+      "flavor": "Jemand folgt ihm. Ganz sicher.",
+      "triggers": [
+        {
+          "on": "move",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schreckhaft",
+      "name": "Schreckhaft",
+      "flavor": "Ein Rabe, und schon liegt er am Boden.",
+      "triggers": [
+        {
+          "on": "terror",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_health",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
   ],
   "epitaphs": [
-    { "id": "letzte-worte", "name": "Letzte Worte", "flavor": "Er flüsterte einen Namen. Er war wichtig.", "effects": [{ "type": "gain", "res": "res_clue", "amount": 1, "target": "all" }] },
-    { "id": "stilles-grab", "name": "Ein stilles Grab", "flavor": "Niemand weiß, wer hier liegt.", "effects": [{ "type": "addDoom", "n": 1 }] },
-    { "id": "ehrenwache", "name": "Ehrenwache", "flavor": "Die Wache salutiert, als der Sarg vorbeigetragen wird.", "effects": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] }
+    {
+      "id": "letzte-worte",
+      "name": "Letzte Worte",
+      "flavor": "Er flüsterte einen Namen. Er war wichtig.",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "stilles-grab",
+      "name": "Ein stilles Grab",
+      "flavor": "Niemand weiß, wer hier liegt.",
+      "effects": [
+        {
+          "type": "addDoom",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "id": "ehrenwache",
+      "name": "Ehrenwache",
+      "flavor": "Die Wache salutiert, als der Sarg vorbeigetragen wird.",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    }
   ],
   "battles": [
-    { "id": "sturmangriff", "name": "Sturmangriff", "flavor": "Die Helden stürmen vor, bevor der Schatten sich sammelt.", "first": "players" },
-    { "id": "schattenwelle", "name": "Schattenwelle", "flavor": "Eine Welle aus Finsternis rollt über den Hof.", "first": "boss", "bossAttack": [{ "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] },
-    { "id": "letzte-bastion", "name": "Letzte Bastion", "flavor": "Rücken an Rücken stehen sie auf der Mauer.", "first": "players", "onTurn": [{ "type": "gain", "res": "res_health", "amount": 1 }] },
-    { "id": "atempause", "name": "Atempause", "flavor": "Für einen Herzschlag weicht der Schatten zurück.", "start": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] }
+    {
+      "id": "sturmangriff",
+      "name": "Sturmangriff",
+      "flavor": "Die Helden stürmen vor, bevor der Schatten sich sammelt.",
+      "first": "players"
+    },
+    {
+      "id": "schattenwelle",
+      "name": "Schattenwelle",
+      "flavor": "Eine Welle aus Finsternis rollt über den Hof.",
+      "first": "boss",
+      "bossAttack": [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "letzte-bastion",
+      "name": "Letzte Bastion",
+      "flavor": "Rücken an Rücken stehen sie auf der Mauer.",
+      "first": "players",
+      "onTurn": [
+        {
+          "type": "gain",
+          "res": "res_health",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "atempause",
+      "name": "Atempause",
+      "flavor": "Für einen Herzschlag weicht der Schatten zurück.",
+      "start": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "burgtor",
+      "name": "Das Burgtor",
+      "flavor": "Hier sammeln sich alle, die noch stehen.",
+      "base": true,
+      "actions": [
+        {
+          "label": "Späher aussenden",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "retreatTrack",
+              "track": "belagerung"
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Das gebrochene Tor",
+        "flavor": "Die Flügel hängen schief in den Angeln.",
+        "actions": [
+          {
+            "cost": {
+              "trophies": 3
+            },
+            "effects": [
+              {
+                "type": "flipEntrance"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "wehrgang",
+      "name": "Der Wehrgang",
+      "flavor": "Von hier aus sieht man das Lager des Feindes.",
+      "actions": [
+        {
+          "cost": {
+            "trophies": 1
+          },
+          "effects": [
+            {
+              "type": "gain",
+              "res": "res_clue",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "cost": {
+            "trophies": 4
+          },
+          "effects": [
+            {
+              "type": "drawItem",
+              "deck": "relic"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kapelle-der-wache",
+      "name": "Die Wachkapelle",
+      "flavor": "Kerzen für die Gefallenen, Gebete für die Lebenden.",
+      "mandatory": true,
+      "actions": [
+        {
+          "effects": [
+            {
+              "type": "gain",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "belagerung",
+      "name": "Belagerung",
+      "flavor": "Wie nah das Heer des Schattenfürsten schon ist.",
+      "length": 5,
+      "start": 1,
+      "spaces": [
+        {
+          "at": 3,
+          "label": "Sturmleitern",
+          "effects": [
+            {
+              "type": "closeEntrance",
+              "entrance": "wehrgang"
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "label": "Bresche",
+          "effects": [
+            {
+              "type": "flipEntrance"
+            },
+            {
+              "type": "addDoom",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "push": true,
+          "label": "Ansturm",
+          "effects": [
+            {
+              "type": "addDoom",
+              "n": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "formats": [
+    {
+      "id": "belagerung",
+      "name": "Die Belagerung",
+      "text": "Statt des Burghofs gibt es drei Eingänge. Die Belagerungsleiste rückt zu jedem Wachwechsel vor.",
+      "entrances": [
+        "burgtor",
+        "wehrgang",
+        "kapelle-der-wache"
+      ],
+      "tracks": [
+        "belagerung"
+      ],
+      "setup": [
+        {
+          "type": "drawItem",
+          "deck": "skill"
+        }
+      ],
+      "midnight": [
+        {
+          "type": "advanceTrack",
+          "track": "belagerung"
+        }
+      ]
+    }
   ]
 }

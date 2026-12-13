@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.16.0] – 2026-12-13
+
+Dritte Stufe des Erweiterungsplans: Spielformate mit Eingängen und Szenarioleisten, Fertigkeiten und Relikte (docs/RULES.md §24).
+
+### Neu
+- **Spielformat** in der Vorbereitung wählbar, wenn das Paket welche hat. Ein Format bringt Eingänge statt der Basis, Szenarioleisten, Aufbau- und Mitternachtseffekte mit.
+- **Eingänge:** mehrere Orte mit eigenen Aktionen (Kosten in Trophäen/Hinweisen), optional mit Basisfunktionen, Pflicht-Eingänge, schließen/öffnen und umdrehen (Rückseite). In der Ortsleiste, der Übersicht und als eigener Aktionsbildschirm.
+- **Szenarioleisten** in der Kopfleiste mit Feldern, die beim Betreten oder beim Schieben über das Ende wirken.
+- **Fertigkeiten und Relikte** als neue Kartenarten. Relikte holen vor dem Wurf Würfel zurück, auch abgelegte. Gegenstände können Effekte nach der Benutzung haben (`after`).
+- Neue Effekte `closeEntrance`, `openEntrance`, `flipEntrance`, `advanceTrack`, `retreatTrack`.
+- Testpaket „Die Feste am Nebelpass“ 1.6.0 mit dem Format „Die Belagerung“ (3 Eingänge, Belagerungsleiste), einer Fertigkeit und einem Relikt.
+
+### Geändert
+- Die KI nutzt Eingänge und zieht zum Heilen an einen Eingang mit Basisfunktionen.
+- Offline-Cache `elderlikes-0.16.0`.
+
 ## [0.15.0] – 2026-12-13
 
 Zweite Stufe des Erweiterungsplans: die drei Module aus „Grave Consequences“ (docs/RULES.md §23). Jedes ist eine eigene Spieloption, Standard aus.

@@ -139,6 +139,32 @@ Karten für Module aus den Erweiterungen. Jedes Modul ist eine Spieloption (Stan
 - **Grabinschriften:** `effects` wirken für die Ersatzfigur, sonst für die Figur am Zug.
 - **Kampfkarten:** `first` (`players` oder `boss`) bestimmt, wer in dieser Runde zuerst angreift. `start` wirkt beim Aufdecken, `onTurn` zu Beginn jedes Angriffs einer Figur, `bossAttack` zusätzlich zum Angriff des Erzfeindes. Eine Karte ohne `first` ist ein Kampfereignis: nur `start`, danach wird die nächste Karte aufgedeckt. Mindestens eine Karte braucht `first`.
 
+### Spielformate, Eingänge und Leisten (ab App 0.16.0)
+
+```json
+{
+  "entrances": [
+    { "id": "tor", "name": "…", "flavor": "…", "base": true, "mandatory": false,
+      "actions": [{ "label": "…", "cost": { "trophies": 2, "clues": 1 }, "effects": [ … ] }],
+      "back": { "name": "…", "flavor": "…", "actions": [ … ] } }
+  ],
+  "tracks": [
+    { "id": "leiste", "name": "…", "length": 5, "start": 0,
+      "spaces": [{ "at": 3, "label": "…", "effects": [ … ] }, { "at": 5, "push": true, "effects": [ … ] }] }
+  ],
+  "formats": [
+    { "id": "format", "name": "…", "text": "Kurzbeschreibung für die Vorbereitung",
+      "entrances": ["tor", "…"], "tracks": ["leiste"], "setup": [ … ], "midnight": [ … ] }
+  ]
+}
+```
+
+Der erste Eingang eines Formats ist der Startort. Neue Effekte: `closeEntrance`, `openEntrance`, `flipEntrance` (optional `entrance`), `advanceTrack`, `retreatTrack` (`track`, optional `n`). Regeln: RULES.md §24.
+
+### Fertigkeiten und Relikte (ab App 0.16.0)
+
+In `items.json` gibt es die Kartenarten `skill` und `relic` (Begriffe `skill`, `relic` in `terms.json` umbenennbar). Fertigkeiten dürfen `perDay` haben. Neuer Gebrauch `restoreDice` mit `die` und optional `n`. Jeder Gegenstand darf `after` (Effekte nach der Benutzung) haben.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

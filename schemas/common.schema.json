@@ -8,7 +8,7 @@
     "symbol": { "enum": ["sym_a", "sym_b", "sym_c", "sym_d", "sym_e"] },
     "taskSymbol": { "enum": ["sym_a", "sym_b", "sym_c", "sym_d"] },
     "dieId": { "type": "string", "pattern": "^die_[a-z0-9_]+$" },
-    "deck": { "enum": ["item_common", "item_rare", "spell", "ally"] },
+    "deck": { "enum": ["item_common", "item_rare", "spell", "ally", "skill", "relic"] },
     "playerRes": { "enum": ["res_health", "res_sanity"] },
     "anyRes": { "enum": ["res_health", "res_sanity", "res_clue", "res_victory", "res_key", "res_doom", "choice"] },
     "cond": {
@@ -31,7 +31,8 @@
           "enum": [
             "gain", "lose", "loseMax", "healFull", "drawItem", "gainKey", "openPortal", "spawnMonster",
             "addDoom", "removeDoom", "addDie", "failAdventure", "discardDice", "advanceClock", "loseItem",
-            "choose", "skipClock", "returnMonster", "loseKey"
+            "choose", "skipClock", "returnMonster", "loseKey",
+            "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },
@@ -42,6 +43,8 @@
         "sym": { "$ref": "#/$defs/symbol" },
         "target": { "enum": ["self", "all", "any"] },
         "noMonster": { "type": "boolean" },
+        "entrance": { "$ref": "#/$defs/id" },
+        "track": { "$ref": "#/$defs/id" },
         "options": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "#/$defs/effects" } }
       }
     },
