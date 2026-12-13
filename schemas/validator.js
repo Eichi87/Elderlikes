@@ -156,7 +156,7 @@ function eachEffect(list, fn, where) {
   });
 }
 
-function checkConds(conds, where, errors) {
+function checkConds(conds, where, errors, ctx) {
   const counts = conds.filter((c) => c.sym === 'sym_a');
   if (counts.length > 1) errors.push(`${where}: höchstens eine Zählbedingung (sym_a) pro Aufgabe`);
   for (const [i, c] of conds.entries()) {
@@ -164,7 +164,8 @@ function checkConds(conds, where, errors) {
     if (kinds.length !== 1) errors.push(`${where}[${i}]: genau eines von sym, any, cost angeben`);
     if (c.sym && c.sym !== 'sym_a' && c.n) errors.push(`${where}[${i}]: "n" nur bei sym_a`);
     if (c.sym === 'sym_a' && !c.n) errors.push(`${where}[${i}]: sym_a braucht "n"`);
-    if (c.cost && c.cost !== 'clock' && !c.n) errors.push(`${where}[${i}]: Kosten brauchen "n"`);
+    if (c.cost && !['clock', 'curse'].includes(c.cost) && !c.n) errors.push(`${where}[${i}]: Kosten brauchen "n"`);
+    if (c.cost === 'curse' && ctx && !ctx.roles.has('curse')) errors.push(`${where}[${i}]: Fluch als Kosten braucht einen Würfel mit role "curse"`);
   }
   if (!conds.some((c) => !c.cost)) errors.push(`${where}: mindestens eine Würfelbedingung nötig`);
 }
@@ -189,6 +190,8 @@ function checkEffect(e, where, errors, ctx) {
   if (e.type === 'loseMax' && !['res_health', 'res_sanity', 'choice'].includes(e.res)) errors.push(`${where}: "loseMax" nur für Ausdauer/Seele`);
   if (e.options && e.type !== 'choose') errors.push(`${where}: "options" nur bei "choose"`);
   if (e.target === 'any' && e.type !== 'gain') errors.push(`${where}: target "any" nur bei "gain"`);
+  if (e.type === 'bless' && !ctx.roles.has('blessing')) errors.push(`${where}: "bless" braucht einen Würfel mit role "blessing"`);
+  if (e.type === 'curse' && !ctx.roles.has('curse')) errors.push(`${where}: "curse" braucht einen Würfel mit role "curse"`);
   if (e.track && !(ctx.tracks || new Set()).has(e.track)) errors.push(`${where}: unbekannte Leiste "${e.track}"`);
   if (e.entrance && !(ctx.entrances || new Set()).has(e.entrance)) errors.push(`${where}: unbekannter Eingang "${e.entrance}"`);
   if (e.track && !['advanceTrack', 'retreatTrack'].includes(e.type)) errors.push(`${where}: "track" nur bei advanceTrack/retreatTrack`);
@@ -222,7 +225,12 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     errors.push(`pack.json: Paket braucht App-Version ${meta.minEngine} oder neuer (installiert: ${engineVersion})`);
   }
   const dice = data['dice.json'].dice;
-  const ctx = { dice };
+  const ctx = { dice, roles: new Set(Object.values(dice).map((d) => d.role)) };
+  for (const role of ['blessing', 'curse']) {
+    const list = Object.entries(dice).filter(([, d]) => d.role === role);
+    if (list.length > 1) errors.push(`dice.json: höchstens ein Würfel mit role "${role}"`);
+    if (list.some(([, d]) => d.count !== 1)) errors.push(`dice.json: Würfel mit role "${role}" braucht count 1`);
+  }
   const terms = data['terms.json'];
   if (!Object.values(dice).some((d) => d.role === 'standard')) errors.push('dice.json: mindestens ein Würfel mit role "standard" nötig');
   for (const [id, d] of Object.entries(dice)) {
@@ -308,7 +316,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   if (adventures.filter((a) => !a.portal).length < 6) errors.push('adventures.json: mindestens 6 normale Abenteuer nötig');
   for (const a of adventures) {
     const w = `adventures.json:${a.id}`;
-    a.tasks.forEach((t, i) => checkConds(t.conds, `${w}.tasks[${i}]`, errors));
+    a.tasks.forEach((t, i) => checkConds(t.conds, `${w}.tasks[${i}]`, errors, ctx));
     (a.monsterSlots || []).forEach((m, i) => {
       if (m.type !== 'extra' && (m.task === undefined || m.task >= a.tasks.length)) errors.push(`${w}.monsterSlots[${i}]: gültiges "task" nötig`);
       if (m.type === 'partial') {
@@ -323,14 +331,14 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   }
   for (const m of data['monsters.json']) {
     const w = `monsters.json:${m.id}`;
-    checkConds(m.task, `${w}.task`, errors);
+    checkConds(m.task, `${w}.task`, errors, ctx);
     if (m.boss && !ids['bosses.json'].has(m.boss)) errors.push(`${w}: unbekannter Erzfeind "${m.boss}"`);
     if (m.lock && !dice[m.lock]) errors.push(`${w}: unbekannter Würfel "${m.lock}"`);
     for (const k of ['onDefeat', 'midnight']) eachEffect(m[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
   }
   for (const b of data['bosses.json']) {
     const w = `bosses.json:${b.id}`;
-    checkConds(b.fight, `${w}.fight`, errors);
+    checkConds(b.fight, `${w}.fight`, errors, ctx);
     if (b.fight.some((c) => c.cost)) errors.push(`${w}.fight: keine Kosten im Endkampf`);
     if (b.monsterSpaces.some((x) => x > b.doom)) errors.push(`${w}: Monsterfeld außerhalb der Leiste`);
     for (const f of b.doomSpaces || []) {

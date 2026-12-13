@@ -165,6 +165,10 @@ Der erste Eingang eines Formats ist der Startort. Neue Effekte: `closeEntrance`,
 
 In `items.json` gibt es die Kartenarten `skill` und `relic` (Begriffe `skill`, `relic` in `terms.json` umbenennbar). Fertigkeiten dürfen `perDay` haben. Neuer Gebrauch `restoreDice` mit `die` und optional `n`. Jeder Gegenstand darf `after` (Effekte nach der Benutzung) haben.
 
+### Segen und Fluch (ab App 0.17.0)
+
+In `dice.json` je ein Würfel mit `"role": "blessing"` und `"role": "curse"` (`count` 1, meist dieselben Seiten wie der Standardwürfel). Dann gibt es die Effekte `bless` und `curse` (auch mit `target: "all"`) und die Aufgabenkosten `{ "cost": "curse" }`. Regeln: RULES.md §25.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

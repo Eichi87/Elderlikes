@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.17.0] – 2026-12-13
+
+Vierte Stufe des Erweiterungsplans: Segen und Fluch (docs/RULES.md §25).
+
+### Neu
+- **Segen:** zusätzlicher Würfel zu Beginn jedes Abenteuers; verfällt beim Scheitern oder Erwachen; doppelter Segen → Hinweis oder Karte nach Wahl.
+- **Fluch:** Fluchwürfel wird mitgewürfelt und nimmt bei gleichem Ergebnis sich und einen anderen Würfel weg; verfällt beim Bestehen oder Erwachen; ein zweiter Fluch kostet die Figur. Segen und Fluch heben sich gegenseitig auf.
+- Effekte `bless`, `curse`, Aufgabenkosten `cost: "curse"`, Würfelrollen `blessing` und `curse` in `dice.json`.
+- Anzeige: ☀/☾ im Reiter, Fluchwürfel mit Erklärung unter dem Wurf.
+- Testpaket 1.7.0: Segens- und Fluchwürfel, „Segen erbitten“ in der Wachkapelle, Expertenereignis „Der Fluch der Nebelhexe“.
+
+### Geändert
+- Die KI meidet Aufgaben mit Fluch als Kosten, wenn sie schon verflucht ist.
+- Offline-Cache `elderlikes-0.17.0`.
+
 ## [0.16.0] – 2026-12-13
 
 Dritte Stufe des Erweiterungsplans: Spielformate mit Eingängen und Szenarioleisten, Fertigkeiten und Relikte (docs/RULES.md §24).

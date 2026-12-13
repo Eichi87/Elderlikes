@@ -817,3 +817,9 @@ button.suggest small { display: block; opacity: .85; }
 .track.scen .cells i.on { background: var(--accent, var(--text)); border-color: var(--accent, var(--text)); }
 .grid1 { display: grid; gap: .4em; }
 .card.base.closed, .tile.base.closed { opacity: .7; }
+
+/* Segen und Fluch (ab 0.17.0) */
+.tab-bag.blessed { margin-left: .35em; color: var(--good); }
+.tab-bag.cursed { margin-left: .35em; color: var(--danger); }
+.tray-row.cursed { align-items: center; }
+.die.cursed-die { box-shadow: 0 0 0 2px var(--danger); }

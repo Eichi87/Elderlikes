@@ -59,6 +59,7 @@ function resName(res) {
 
 export function condHtml(c) {
   if (c.cost === 'clock') return `<span class="cond cost">${esc(t('cost.clock'))}</span>`;
+  if (c.cost === 'curse') return `<span class="cond cost">${esc(t('cost.curse'))}</span>`;
   if (c.cost === 'doom') return `<span class="cond cost">${esc(t('cost.doom', { n: c.n || 1 }))}</span>`;
   if (c.cost) return `<span class="cond cost">${esc(t('cost.res', { n: c.n, res: term(c.cost) }))}</span>`;
   if (c.any) return `<span class="cond any">${symIcon(c.any[0])}<i>/</i>${symIcon(c.any[1])}</span>`;
@@ -124,11 +125,11 @@ export function itemUseText(def) {
 // Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
 const FALLBACK = {
   res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
-  choose: '⇄', any: '☝', track: '▸', entrance: '⌂', skill: '★', relic: '⚱',
+  choose: '⇄', any: '☝', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', skill: '★', relic: '⚱',
   item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
   portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
 };
-const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack']);
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless']);
 
 /** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
 function fxIcon(key) {
@@ -169,6 +170,8 @@ export function effectChip(e, { short = false } = {}) {
     case 'skipClock': ico = fxIcon('clock'); num = '✋'; label = t('fx.skipClock'); break;
     case 'returnMonster': ico = fxIcon('monster'); num = '↩'; label = t('fx.returnMonster'); break;
     case 'choose': ico = fxIcon('choose'); label = effectText(e); break;
+    case 'bless': ico = fxIcon('bless'); label = t('fx.bless'); break;
+    case 'curse': ico = fxIcon('curse'); label = t('fx.curse'); break;
     case 'advanceTrack': ico = fxIcon('track'); num = `+${n}`; label = modName('tracks', e.track); break;
     case 'retreatTrack': ico = fxIcon('track'); num = `−${n}`; label = modName('tracks', e.track); break;
     case 'closeEntrance': case 'openEntrance': case 'flipEntrance': ico = fxIcon('entrance'); label = effectText(e); break;

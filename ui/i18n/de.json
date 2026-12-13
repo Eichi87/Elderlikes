@@ -499,5 +499,20 @@
   "log.entranceFlip": "„{entrance}“ wird umgedreht.",
   "log.trackMoved": "{track}: {pos}",
   "log.trackPushed": "{track} ist am Ende angekommen.",
-  "log.diceRestored": "{n} {die} kommen zurück in den Wurf."
+  "log.diceRestored": "{n} {die} kommen zurück in den Wurf.",
+  "cost.curse": "verflucht werden",
+  "eff.bless": "Segen",
+  "eff.curse": "Fluch",
+  "fx.bless": "Segen",
+  "fx.curse": "Fluch",
+  "fx.blessed": "gesegnet: zusätzlicher Würfel in jedem Abenteuer",
+  "fx.cursed": "verflucht: Fluchwürfel nimmt gleiche Würfel weg",
+  "game.curseDie": "Fluch",
+  "game.curseHint": "Zeigt er dasselbe wie ein anderer Würfel, gehen beide weg.",
+  "log.blessed": "{pid} ist gesegnet.",
+  "log.cursed": "{pid} ist verflucht.",
+  "log.curseLifted": "Der Fluch auf {pid} ist gebrochen.",
+  "log.blessingLost": "{pid} verliert den Segen.",
+  "log.curseDevours": "Ein zweiter Fluch trifft {pid}.",
+  "log.curseMatched": "Der Fluch frisst einen Würfel: {face}"
 }
