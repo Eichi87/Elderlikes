@@ -144,3 +144,45 @@ export function turnsOf(log, skip = LOG_SKIP) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- Uhr (ab 0.16.1)
+
+/**
+ * Züge bis Mitternacht, den laufenden mitgezählt (Uhr rückt am Zugende vor, §5, §9). Hat die Uhr in diesem Zug
+ * Mitternacht schon erreicht (z. B. durch eine Aufgabe mit Zeitkosten), schlägt es am Ende dieses Zugs: dann 1.
+ */
+export function turnsToMidnight(s, steps) {
+  if (s.turn && s.turn.crossed && !s.result) return 1;
+  return steps - s.clock;
+}
+
+/**
+ * Uhr-Einblendung nach einer Aktion, oder null, wenn die Uhr sich nicht bewegt hat. `from`/`to` sind
+ * Zeigerstellungen (Viertel bis 12 Uhr, 4 = genau 12). `ahead`: Mitternacht hat geschlagen, die Uhr steht aber
+ * schon weiter (Aufgabe mit Zeitkosten plus Zugende, oder ein Ereignis mit „Uhr +1“, §9).
+ */
+export function clockStep(prev, next, fresh, steps) {
+  const midnight = fresh.some((e) => e.key === 'midnight');
+  if (next.clock === prev.clock && !midnight) return null;
+  return {
+    from: steps - prev.clock,
+    to: steps - next.clock,
+    midnight,
+    turnEnd: fresh.some((e) => e.key === 'clockTick'),
+    ahead: midnight && next.clock > 0,
+  };
+}
+
+/**
+ * Winkel des Uhrzeigers (Grad ab 12 Uhr) für Stellung `n` und, falls er läuft, ab Stellung `fromN`.
+ * Läuft der Zeiger über 12 hinaus, bleibt er dort kurz stehen (`mid`), bevor er weiterläuft.
+ */
+export function handAngles(n, fromN, steps) {
+  const seg = 360 / steps;
+  let to = (steps - n) * seg;
+  if (fromN === null || fromN === undefined) return { from: to - seg, to, mid: null };
+  const from = (steps - fromN) * seg;
+  // Über Mitternacht: der Zeiger läuft weiter bis oben, nicht rückwärts.
+  if (to <= from) to += 360;
+  return { from, to, mid: from < 360 && to > 360 ? 360 : null };
+}

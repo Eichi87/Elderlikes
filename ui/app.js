@@ -7,7 +7,7 @@ import * as music from './music.js';
 import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesForEntries, shakeFor, animateRolls, reducedMotion } from './fx.js';
-import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKind, turnsOf } from './news.js';
+import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles } from './news.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
@@ -281,8 +281,10 @@ function optionsHtml(s) {
 
 // ---------------------------------------------------------------- Spielbildschirm
 
-/** Züge bis Mitternacht, den laufenden mitgezählt (Uhr rückt am Zugende vor, §5, §9). */
-const turnsToMidnight = (s) => E.CLOCK_STEPS - s.clock;
+/** Züge bis Mitternacht, den laufenden mitgezählt (Uhr rückt am Zugende vor, §5, §9); 1, wenn es am Zugende schlägt. */
+const turnsToMidnight = (s) => toMid(s, E.CLOCK_STEPS);
+/** Zeigerstellung der Uhr: Viertel bis 12 Uhr (4 = genau 12). */
+const dialPos = (s) => E.CLOCK_STEPS - s.clock;
 
 function clockLine(s) {
   const n = turnsToMidnight(s);
@@ -316,13 +318,8 @@ function arcPath(r, from, to) {
 function clockDialHtml(s, n, face, fromN = null) {
   const steps = E.CLOCK_STEPS;
   const seg = 360 / steps;
-  let angle = (steps - n) * seg;
-  let fromAngle = angle - seg;
-  if (fromN !== null) {
-    fromAngle = (steps - fromN) * seg;
-    // Über Mitternacht: der Zeiger läuft weiter bis oben, nicht rückwärts.
-    if (angle <= fromAngle) angle += 360;
-  }
+  const { from: fromAngle, to: angle, mid } = handAngles(n, fromN, steps);
+  const soon = turnsToMidnight(s) === 1;
   const ticks = Array.from({ length: 12 }, (_, i) => {
     const a = i * 30;
     const major = a % seg === 0;
@@ -337,9 +334,9 @@ function clockDialHtml(s, n, face, fromN = null) {
       <path class="past" d="${arcPath(44, 0, angle)}"/>
       <path class="night" d="${arcPath(44, 360 - seg, 360)}"/>${ticks}
       <path class="midmark" d="M50 5 L45.5 14 H54.5 Z"/>`;
-  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${soon ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
     <svg viewBox="0 0 100 100" aria-hidden="true">${base}
-      <g class="hand" style="--to:${angle}deg;--from:${fromAngle}deg"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
+      <g class="hand ${mid !== null ? 'via-mid' : ''}" style="--to:${angle}deg;--from:${fromAngle}deg${mid !== null ? `;--mid:${mid}deg` : ''}"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
       <circle class="hub" cx="50" cy="50" r="4.5"/></svg></div>`;
 }
 
@@ -370,24 +367,28 @@ function clockHourglassHtml(s, n) {
     </svg></div>`;
 }
 
-/** Die Uhr in der vom Paket gewählten Darstellung; `fromN` lässt den Zeiger von dort loslaufen. */
+/**
+ * Die Uhr in der vom Paket gewählten Darstellung. `n` ist die Zeigerstellung (Viertel bis 12 Uhr), `fromN` lässt
+ * den Zeiger von dort loslaufen. Ring und Sanduhr zeigen die Züge bis Mitternacht (am Zugende fällige: 1).
+ */
 function clockHtml(s, n, fromN = null) {
   const cf = clockFace();
-  return cf.style === 'ring' ? clockRingHtml(s, n) : cf.style === 'hourglass' ? clockHourglassHtml(s, n) : clockDialHtml(s, n, cf.image, fromN);
+  const left = Math.min(n, turnsToMidnight(s));
+  return cf.style === 'ring' ? clockRingHtml(s, left) : cf.style === 'hourglass' ? clockHourglassHtml(s, left) : clockDialHtml(s, n, cf.image, fromN);
 }
 
 /** Kopfleiste: Uhr, daneben die Leisten und das Ereignis. */
 function hudHtml(s) {
   const n = turnsToMidnight(s);
   const cf = clockFace();
-  const clock = clockHtml(s, n);
+  const clock = clockHtml(s, dialPos(s));
   const doomPct = Math.round((s.doom / s.boss.doomMax) * 100);
   const keyPct = Math.round((s.keys / s.boss.keysNeeded) * 100);
   const d = ui.deltas || {};
   return `<header class="hud">
     ${clock}
     <div class="hud-main">
-      <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
+      <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(s.turn && s.turn.crossed ? t('game.midnightPending') : t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
       <div class="tracks">
         <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
         <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
@@ -1582,10 +1583,8 @@ function buildQueue(prev, next, fresh) {
   const { before, after, round } = splitAtClock(fresh);
   const kb = newsKind(before);
   if (kb === 'outcome' || kb === 'big') q.push({ kind: 'news', mode: kb, entries: before });
-  const midnight = fresh.some((e) => e.key === 'midnight');
-  if (next.clock !== prev.clock || midnight) {
-    q.push({ kind: 'clock', from: E.CLOCK_STEPS - prev.clock, to: turnsToMidnight(next), midnight, round });
-  }
+  const cs = clockStep(prev, next, fresh, E.CLOCK_STEPS);
+  if (cs) q.push({ kind: 'clock', ...cs, round });
   if (newsKind(after)) q.push({ kind: 'news', mode: 'big', entries: after });
   return q;
 }
@@ -1628,8 +1627,12 @@ function clockInterlude(step) {
     el.style.setProperty('--w', `${r.width.toFixed(0)}px`);
     el.style.setProperty('--k', (big / r.width).toFixed(3));
   }
-  const line = step.round ? t('clockfx.round', { n: step.round }) : t('clockfx.turnOver');
-  const left = step.midnight ? t('clockfx.newDay') : step.to > 1 ? t('clockfx.left', { n: step.to }) : t(s.boss.awake ? 'clockfx.lastBoss' : 'clockfx.last');
+  const line = step.round ? t('clockfx.round', { n: step.round }) : step.turnEnd === false ? t('clockfx.timePasses') : t('clockfx.turnOver');
+  // Mitten im Zug (Aufgabe mit Zeitkosten): Stand für diesen Zug; nach Mitternacht mit vorgestellter Uhr: neuer Stand.
+  const left = step.midnight
+    ? step.ahead ? t('clockfx.newDayAhead', { n: step.to }) : t('clockfx.newDay')
+    : step.turnEnd === false ? clockLine(s)
+    : step.to > 1 ? t('clockfx.left', { n: step.to }) : t(s.boss.awake ? 'clockfx.lastBoss' : 'clockfx.last');
   el.innerHTML = `<div class="clockfx-clock">${clockHtml(s, step.to, step.from)}${step.midnight ? '<span class="wave"></span><span class="wave w2"></span><span class="wave w3"></span>' : ''}</div>
     <div class="clockfx-text"><small>${esc(line)}</small>${step.midnight ? `<b class="mid">${esc(term('midnight'))}</b>` : ''}<span>${esc(left)}</span></div>`;
   el.setAttribute('role', 'status');
@@ -1639,7 +1642,7 @@ function clockInterlude(step) {
   for (let i = 0; i < 6; i++) sound.play(i % 2 ? 'tock' : 'tick', tick0 + i * 0.2, 0.9);
   if (step.midnight) for (let i = 0; i < 3; i++) sound.play('midnight', tick0 + 1.45 + i * 1.05);
   if (step.midnight) vibrate([120, 900, 120, 900, 120]);
-  const ms = quick ? (step.midnight ? 2600 : 1200) : step.midnight ? 5600 : 2700;
+  const ms = quick ? (step.midnight ? 2600 : 1200) : step.midnight ? (step.ahead ? 6400 : 5600) : 2700;
   let timer = null;
   const finish = () => {
     if (!el.isConnected) return;
