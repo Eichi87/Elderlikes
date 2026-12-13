@@ -20,6 +20,12 @@ Dritte Stufe des Erweiterungsplans: Spielformate mit Eingängen und Szenarioleis
 - Die KI nutzt Eingänge und zieht zum Heilen an einen Eingang mit Basisfunktionen.
 - Offline-Cache `elderlikes-0.16.0`.
 
+## [0.15.1] – 2026-12-13
+
+### Geändert
+- **Würfelsperren in der Übersicht:** Sperrt ein Abenteuer einen Würfel, zeigt seine Kachel in der Ortsübersicht jetzt neben dem Trophäenwert einen kleinen Würfel in dessen Farbe mit Schloss 🔒 (Tippen/Hovern: „Sperrt: Seeglaswürfel“).
+- Offline-Cache `elderlikes-0.15.1`.
+
 ## [0.15.0] – 2026-12-13
 
 Zweite Stufe des Erweiterungsplans: die drei Module aus „Grave Consequences“ (docs/RULES.md §23). Jedes ist eine eigene Spieloption, Standard aus.
