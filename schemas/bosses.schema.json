@@ -16,6 +16,19 @@
       "doom": { "type": "integer", "minimum": 4, "maximum": 20 },
       "keys": { "type": "integer", "minimum": 1, "maximum": 20 },
       "monsterSpaces": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 20 }, "uniqueItems": true },
+      "doomSpaces": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "effects"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 1, "maximum": 19 },
+            "effects": { "$ref": "common.schema.json#/$defs/effects" }
+          }
+        }
+      },
       "fight": { "$ref": "common.schema.json#/$defs/conds" },
       "setup": { "$ref": "common.schema.json#/$defs/effects" },
       "attack": { "$ref": "common.schema.json#/$defs/effects" }

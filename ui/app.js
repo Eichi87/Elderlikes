@@ -377,12 +377,73 @@ function hudHtml(s) {
     <div class="hud-main">
       <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
       <div class="tracks">
-        <div class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 ? 'critical' : ''}" title="${esc(term('res_doom'))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b><span class="bar"><span style="width:${doomPct}%"></span></span></div>
+        <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
         <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
       </div>
       ${eventHtml(s)}
     </div>
   </header>`;
+}
+
+// ---------------------------------------------------------------- Verhängnisleiste (0.12.0)
+
+/** Felder der Leiste: Nummer, belegt, Monsterfeld, eigener Effekt, letztes Feld (Erwachen). */
+function doomFields(s) {
+  const spaces = E.doomSpacesOf(ix(), s.boss.id);
+  return Array.from({ length: s.boss.doomMax }, (_, i) => {
+    const n = i + 1;
+    const fx = spaces.find((f) => f.at === n);
+    return { n, on: n <= s.doom, mon: s.boss.monsterSpaces.includes(n), fx: fx ? fx.effects : null, last: n === s.boss.doomMax };
+  });
+}
+
+const MON_ICON = () => iconHtml('monster') || '<span aria-hidden="true">☠</span>';
+
+/** Leiste als Felder; `big` mit Nummern und Symbolen (Erklärfenster). */
+function doomCellsHtml(s, big = false) {
+  const flash = ui.flash.has('doom');
+  const cells = doomFields(s)
+    .map((f) => {
+      const cls = ['dc', f.on && 'on', f.mon && 'mon', f.fx && 'fx', f.last && 'last', flash && f.n === s.doom && 'now'].filter(Boolean).join(' ');
+      const mark = f.last ? '<span class="dc-m">✹</span>' : f.mon ? `<span class="dc-m">${MON_ICON()}</span>` : f.fx ? '<span class="dc-m">✶</span>' : '';
+      return `<i class="${cls}">${big ? `<small>${f.n}</small>` : ''}${mark}</i>`;
+    })
+    .join('');
+  const n = s.boss.doomMax;
+  return `<span class="doomcells ${big ? 'big' : ''}" style="--cols:${n <= 8 ? n : Math.ceil(n / 2)}" aria-hidden="true">${cells}</span>`;
+}
+
+/** Erklärfenster zur Leiste: was auf welchem Feld geschieht, wie weit es noch ist. */
+function doomSheetHtml(s) {
+  if (!ui.doomInfo) return '';
+  const boss = ix().bosses[s.boss.id];
+  const fields = doomFields(s);
+  const next = fields.find((f) => !f.on && (f.mon || f.fx));
+  const left = s.boss.doomMax - s.doom;
+  let status;
+  if (s.boss.awake) status = t('doom.fight', { boss: boss.name, n: s.doom });
+  else {
+    status = t(left === 1 ? 'doom.leftOne' : 'doom.left', { n: left, boss: boss.name });
+    if (next) status += ' ' + t(next.mon ? 'doom.nextMonster' : 'doom.nextEffect', { n: next.n - s.doom });
+  }
+  const num = (f) => `<span class="dc ${f.on ? 'on' : ''} ${f.mon ? 'mon' : ''} ${f.fx ? 'fx' : ''} ${f.last ? 'last' : ''}"><small>${f.n}</small></span>`;
+  const rows = fields
+    .filter((f) => f.mon || f.fx || f.last)
+    .map((f) => {
+      const what = [];
+      if (f.mon) what.push(`<span class="chip bad">${MON_ICON()}<span class="fx-name">${esc(t('doom.monster'))}</span></span>`);
+      if (f.fx) what.push(effectChips(f.fx));
+      if (f.last) what.push(`<span class="chip bad"><span class="fx-ico" aria-hidden="true">✹</span><span class="fx-name">${esc(t('doom.awaken', { boss: boss.name }))}</span></span>`);
+      return `<li class="${f.on ? 'past' : ''}">${num(f)}<span class="chips">${what.join('')}</span></li>`;
+    })
+    .join('');
+  return `<div class="overlay doom-overlay" data-act="closeDoom"><div class="dialog doom-sheet" role="dialog" aria-label="${esc(t('doom.title'))}">
+    <h2>${iconHtml('res_doom')}${esc(t('doom.title'))}</h2>
+    <p class="doom-status ${s.boss.awake ? 'fight' : left <= 2 ? 'soon' : ''}">${esc(status)}</p>
+    ${doomCellsHtml(s, true)}
+    <ul class="doomlegend">${rows}</ul>
+    <p class="hint">${esc(t(s.boss.awake ? 'doom.ruleFight' : 'doom.rule', { keys: s.keys, need: s.boss.keysNeeded }))}</p>
+    <button class="primary" data-act="closeDoom">${t('game.continue')}</button></div></div>`;
 }
 
 // Ersatzsymbole, wenn das Paket keine eigenen Symbole für die Werte mitbringt.
@@ -805,13 +866,13 @@ function logText(e) {
 
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
-  devoured: 'bad', eliminated: 'bad', awakened: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
+  devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
   adventureFailed: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
   adventureWon: 'good', monsterDefeated: 'good', monsterBanished: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
-const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', event: '✉', searched: '🔎', stole: '✋' };
+const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', event: '✉', searched: '🔎', stole: '✋' };
 
 /** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
 function newsText(e) {
@@ -1176,7 +1237,7 @@ function renderGame() {
     <main class="stage phase">${messageHtml()}${toastNewsHtml()}${stage}</main>
     ${s.turn.phase === 'move' ? locbarHtml(s) : ''}
     <footer class="tray-dock">${turnRowHtml(s)}${tray}</footer>
-    ${overlayHtml(s) || sheetHtml(s)}
+    ${overlayHtml(s) || doomSheetHtml(s) || sheetHtml(s)}
   </div>`;
 }
 
@@ -1856,6 +1917,14 @@ const handlers = {
     useAbility();
   },
   noop() {},
+  openDoom() {
+    ui.doomInfo = true;
+    render();
+  },
+  closeDoom() {
+    ui.doomInfo = false;
+    render();
+  },
   openSheet() {
     ui.sheet = true;
     render();

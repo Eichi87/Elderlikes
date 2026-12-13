@@ -274,6 +274,7 @@ Fällt `res_health` oder `res_sanity` auf 0:
 ## 12. Verhängnis und Erwachen
 
 - Jedes Verhängnis belegt das nächste freie Feld der Leiste. Auf Monsterfeldern erscheint zusätzlich ein Monster.
+- **Sonderfelder (Erweiterung, ab 0.12.0):** Ein Erzfeind kann Felder mit eigenen Effekten haben. Sie wirken, sobald das Verhängnis das Feld erreicht (auch erneut), nach einem Monster auf demselben Feld und nicht mehr im Endkampf.
 - **Leiste voll:**
   - Haben die Spieler im selben Moment die nötigen Siegel erreicht, gewinnen sie.
   - Sonst erwacht der Erzfeind.
