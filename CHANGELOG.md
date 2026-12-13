@@ -16,6 +16,21 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 - Pakete mit `doomSpaces` brauchen App 0.12.0 (`minEngine`).
 - Offline-Cache `elderlikes-0.12.0`.
 
+## [0.11.1] – 2026-12-13
+
+### Neu
+- **Vorschläge beim Würfeln (💡):** Im Würfelbereich erscheinen Gegenstände oder die Fähigkeit der Figur, die gerade helfen. Ein Tipp setzt sie ein, die passenden Würfel wählt die App selbst.
+  - Vor dem Wurf: Zusatzwürfel holen (Verbündete und Fähigkeit immer, Einweg-Gegenstände nur bei schweren Orten und beim Großen Alten).
+  - Nach dem Wurf, wenn noch nichts passt: Seite ändern, aber nur, wenn danach wirklich eine Aufgabe lösbar ist (mit Anzeige „👁 wird zu 📖“). Kostenloser Neuwurf genau der Würfel, die zu keiner Aufgabe passen (gestrichelt markiert).
+  - Kreatur am Ort sofort besiegen, wenn ein Gegenstand das kann; heilen, wenn Gesundheit oder Verstand auf 1 steht.
+  - Einweg-Gegenstände tragen den Zusatz „wird verbraucht“. Jeder Vorschlag wird vorher per Probelauf geprüft; nichts geschieht ohne Tipp.
+- Engine: `suggestUses(state, pack)` liefert die Vorschläge als fertige Aktionen.
+
+### Geändert
+- **Hinweis ohne Auswahl wirft alle Würfel neu:** Ist nach einem Wurf kein Würfel angetippt, heißt der Knopf „Hinweis: alle neu werfen“ und wirft für einen Hinweis den ganzen Wurf neu. Mit Auswahl bleibt es wie bisher („Hinweis: Auswahl neu werfen“). Regelkonform nach §6.4 („beliebig viele Würfel“).
+- Engine: Aktion `reroll` kennt `all: true` (alle Würfel des Wurfs). Funktioniert auch mit echten Würfeln am Tisch.
+- Offline-Cache `elderlikes-0.11.1`.
+
 ## [0.11.0] – 2026-12-13
 
 ### Neu

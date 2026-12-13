@@ -1250,9 +1250,11 @@ const HANDLERS = {
     const p = activePlayer(s);
     if (rules(s, ix).noClues) fail('ruleBlocked', 'noClues');
     if (p.clues < 1) fail('noClues');
-    if (!a.dice || !a.dice.length) fail('badDie');
+    // a.all: alle Würfel des Wurfs neu werfen (§6.4 „beliebig viele“), ohne sie einzeln auszuwählen.
+    const dice = a.all ? at.dice.filter((d) => d.st === 'pool' && d.face).map((d) => d.inst) : a.dice;
+    if (!dice || !dice.length) fail('badDie');
     p.clues--;
-    rerollDice(s, ix, at, a.dice);
+    rerollDice(s, ix, at, dice);
   },
 
   solve(s, ix, a) {
