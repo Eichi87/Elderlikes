@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.14.1] – 2026-12-13
+
+### Geändert
+- **Würfelsperren in der Übersicht:** Sperrt ein Abenteuer einen Würfel, zeigt seine Kachel in der Ortsübersicht jetzt neben dem Trophäenwert einen kleinen Würfel in dessen Farbe mit Schloss 🔒 (Tippen/Hovern: „Sperrt: Seeglaswürfel“).
+- Offline-Cache `elderlikes-0.14.1`.
+
 ## [0.14.0] – 2026-12-13
 
 Erste Stufe des Erweiterungsplans: gemeinsame Bausteine, die mehrere Erweiterungen brauchen (docs/RULES.md §22).
