@@ -66,6 +66,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   chooseCharacter: false, // Spieler wählt die Ersatzfigur (§10), sonst Zufall
   mean: false, // Ellenbogen-Modus: Ruhm, Beute klauen, Hilfe gegen Anteil, Plündern
   tableDice: false, // Mit echten W6 am Tisch würfeln: Augen kommen mit der Aktion (action.faces), §19
+  chooseLoss: false, // „Ausdauer oder Verstand“-Verluste wählt der Spieler selbst, sonst trifft es den höheren Wert (§2, ab 0.13.0)
 });
 export const MEAN_KEY_FAME = 3;
 const opt = (s, key) => !!(s.options && s.options[key]);
@@ -456,12 +457,36 @@ function choiceRes(p) {
 }
 
 function loseRes(s, p, res, amount) {
-  if (res === 'choice') res = choiceRes(p);
+  if (res === 'choice') {
+    res = choiceRes(p);
+    askLoss(s, p, { res, amount, max: false });
+  }
   if (res === 'res_health') p.health -= amount;
   else if (res === 'res_sanity') p.sanity -= amount;
   else if (res === 'res_clue') p.clues = Math.max(0, p.clues - amount);
   else if (res === 'res_victory') return payTrophies(s, p, amount, true);
   log(s, 'lose', { pid: p.id, res, amount });
+}
+
+function lowerMax(p, res, n) {
+  if (res === 'res_health') {
+    p.maxHealth -= n;
+    p.health = Math.min(p.health, p.maxHealth);
+  } else {
+    p.maxSanity -= n;
+    p.sanity = Math.min(p.sanity, p.maxSanity);
+  }
+}
+
+/**
+ * Option chooseLoss (§2): Die App zieht vorläufig vom höheren Wert ab und fragt danach. Würde schon der
+ * höhere Wert auf 0 fallen, gilt das auch für den anderen, dann gibt es nichts zu wählen.
+ */
+function askLoss(s, p, c) {
+  if (!opt(s, 'chooseLoss') || p.eliminated) return;
+  const left = c.max ? (c.res === 'res_health' ? p.maxHealth : p.maxSanity) : c.res === 'res_health' ? p.health : p.sanity;
+  if (left - c.amount <= 0) return;
+  pendingList(s).push({ type: 'loss', id: s.nextUid++, pid: p.id, ...c });
 }
 
 function gainClues(s, ix, p, amount) {
@@ -655,6 +680,9 @@ function validChoice(s, ix, c) {
         const options = monsterOptions(s, ix, c.muid);
         if (options.length > 1) return { ...c, options, current: { slot: f.slot.uid, i: f.m.slot } };
       }
+    } else if (c.type === 'loss') {
+      const p = playerById(s, c.pid);
+      if (p && !p.eliminated && !s.result) return { ...c, options: ['res_health', 'res_sanity'] };
     } else if (c.type === 'character') {
       const p = playerById(s, c.pid);
       if (p && !p.eliminated && p.characterId === c.current && !s.result && s.unusedCharacters.length)
@@ -718,13 +746,10 @@ export function applyEffects(s, ix, effects, ctx) {
       case 'loseMax':
         for (const p of targets) {
           const res = e.res === 'choice' ? (p.maxHealth >= p.maxSanity ? 'res_health' : 'res_sanity') : e.res;
-          if (res === 'res_health') {
-            p.maxHealth -= e.amount;
-            p.health = Math.min(p.health, p.maxHealth);
-          } else {
-            p.maxSanity -= e.amount;
-            p.sanity = Math.min(p.sanity, p.maxSanity);
-          }
+          const cur = res === 'res_health' ? 'health' : 'sanity';
+          const before = p[cur];
+          lowerMax(p, res, e.amount);
+          if (e.res === 'choice') askLoss(s, p, { res, amount: e.amount, max: true, curLost: before - p[cur] });
           log(s, 'loseMax', { pid: p.id, res, amount: e.amount });
         }
         break;
@@ -1020,6 +1045,7 @@ function attemptFailed(s, ix) {
   const card = ix.adventures[found.slot.id];
   log(s, 'adventureFailed', { pid: p.id, adventure: found.slot.id });
   for (const hid of at.assisters) {
+    if ((at.assistDone || []).includes(hid)) continue;
     const h = playerById(s, hid);
     if (h && !h.eliminated) loseRes(s, h, 'choice', 1);
   }
@@ -1178,7 +1204,7 @@ const HANDLERS = {
   choose(s, ix, a) {
     const c = pendingChoice(s, packFromIx(ix));
     if (!c) fail('noChoice');
-    s.pending = s.pending.filter((x) => !(x.type === c.type && (x.muid === c.muid && x.pid === c.pid)));
+    s.pending = s.pending.filter((x) => !(x.type === c.type && x.muid === c.muid && x.pid === c.pid && x.id === c.id));
     if (c.type === 'placeMonster') {
       const o = c.options.find((x) => x.slot === a.slot && (x.i ?? null) === (a.i ?? null));
       if (!o) fail('badTarget');
@@ -1188,6 +1214,22 @@ const HANDLERS = {
       from.m.slot = o.i;
       to.monsters.push(from.m);
       log(s, 'monsterPlaced', { monster: from.m.id, adventure: to.id, slot: o.i ?? null });
+    } else if (c.type === 'loss') {
+      if (!c.options.includes(a.res)) fail('badTarget');
+      const p = playerById(s, c.pid);
+      if (a.res !== c.res) {
+        const [from, to] = c.res === 'res_health' ? ['health', 'sanity'] : ['sanity', 'health'];
+        const Max = (k) => 'max' + k[0].toUpperCase() + k.slice(1);
+        if (c.max) {
+          p[Max(from)] += c.amount;
+          p[from] = Math.min(p[Max(from)], p[from] + c.curLost);
+          lowerMax(p, a.res, c.amount);
+        } else {
+          p[from] = Math.min(p[Max(from)], p[from] + c.amount);
+          p[to] -= c.amount;
+        }
+      }
+      log(s, 'lossChosen', { pid: p.id, res: a.res, amount: c.amount, max: c.max });
     } else if (c.type === 'character') {
       if (!c.options.includes(a.character)) fail('badTarget');
       const p = playerById(s, c.pid);
@@ -1325,6 +1367,8 @@ const HANDLERS = {
       returnSpellIfEmpty(s, h);
     }
     at.kept = at.kept.filter((k) => !fromKept.includes(k));
+    // Helfen: Wird der Würfel der Helferin zum Lösen verwendet, ist die unterstützte Aufgabe gelungen (§6.5).
+    for (const k of fromKept) if (k.by === 'assist') (at.assistDone ||= []).push(k.pid);
     for (const c of costConds(task.conds)) {
       if (c.cost === 'clock') advanceClock(s, c.n || 1);
       else loseRes(s, p, c.cost, c.n);

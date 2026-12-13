@@ -25,6 +25,7 @@ Markierung „(ergänzt)“: Die Regel ist in der Grundlage nicht eindeutig gere
 
 - Heilung kann das Maximum nie überschreiten.
 - Effekte können auch das Maximum selbst senken.
+- Verluste „nach Wahl“ (`res_health` oder `res_sanity`) wählt der betroffene Spieler. In der App nur mit der Option „Verlust selbst wählen“ (Standard an), sonst trifft es den höheren Wert (siehe 18).
 - Fällt `res_health` oder `res_sanity` auf 0, ist die Figur **verloren** (siehe 10).
 
 Gemeinsame Ressourcen: `res_key` (gesammelte Siegel) und `res_doom` (Marker auf der Verhängnisleiste).
@@ -135,7 +136,7 @@ Würden die Kosten `res_health` oder `res_sanity` auf 0 oder darunter senken, da
 | Art | Wann | Regeln |
 |---|---|---|
 | **Fokussieren** | nach einem Fehlwurf, nach dem Ablegen | Einen Würfel mit seinem Ergebnis auf der eigenen Figur ablegen. Höchstens einmal pro Zug. Nicht im selben Wurf, in dem eine Aufgabe gelöst wird. |
-| **Helfen lassen** | nach einem Fehlwurf, nach dem Ablegen | Eine andere Figur auf demselben Abenteuer stimmt zu, und ein Würfel wird mit seinem Ergebnis bei ihr abgelegt. Höchstens einmal pro Wurf. Jede Figur kann höchstens einmal pro Zug helfen. Scheitert der aktive Spieler an der unterstützten Aufgabe, verliert die Helferin nach Wahl 1 `res_health` oder 1 `res_sanity`. |
+| **Helfen lassen** | nach einem Fehlwurf, nach dem Ablegen | Eine andere Figur auf demselben Abenteuer stimmt zu, und ein Würfel wird mit seinem Ergebnis bei ihr abgelegt. Höchstens einmal pro Wurf. Jede Figur kann höchstens einmal pro Zug helfen. Scheitert der aktive Spieler an der unterstützten Aufgabe, verliert die Helferin nach Wahl 1 `res_health` oder 1 `res_sanity`. Technisch: Die Strafe fällt an, wenn das Abenteuer scheitert, ohne dass ihr Würfel zum Lösen einer Aufgabe verwendet wurde (ab 0.13.0; vorher bei jedem Scheitern). |
 | **Zauber** | nach einem Wurf | Gesicherte Würfel bleiben über Züge hinweg liegen und dürfen von jedem Spieler in dessen Zug genutzt werden. |
 
 Nach einem Fehlwurf ist nur Fokussieren **oder** Helfen lassen erlaubt. In späteren Würfen desselben Zugs ist die jeweils andere Option möglich.
@@ -346,6 +347,7 @@ Vor jeder Partie einstellbar. Die App merkt sich die Auswahl für die nächste P
 |---|---|---|
 | Monsterplatz selbst wählen | an | Abschnitt 11: Bei mehreren möglichen Plätzen wählt der Spieler. Aus: Zufall. |
 | Ersatzfigur selbst wählen | an | Abschnitt 10.3: Der Spieler wählt die neue Figur aus den unbenutzten. Aus: Zufall. |
+| Verlust selbst wählen | an | Abschnitt 2: Bei Verlusten nach Wahl entscheidet der Spieler. Aus: Es trifft den höheren Wert (ab 0.13.0). |
 | Ellenbogen-Modus | aus | Nur ab 2 Figuren. Regeln siehe unten. |
 
 Technisch: Entsteht eine solche Entscheidung mitten in einer Effektkette, setzt die Engine das Monster bzw. die Figur zunächst vorläufig (zufällig) ein und fragt danach. Bis die Entscheidung getroffen ist, ist keine andere Aktion möglich. Eine gewählte Ersatzfigur ersetzt die vorläufige vollständig (volle Werte, eigene Startausrüstung).
@@ -392,7 +394,7 @@ Die Engine wurde Abschnitt für Abschnitt mit dem Regelheft der Grundlage (deuts
 
 **Bewusste Abweichungen und Automatiken (unverändert):**
 
-- Entscheidungen innerhalb von Effekten trifft die App selbst: Verlust von `res_health` oder `res_sanity` nach Wahl (es trifft die Ressource mit mehr Rest), welche Trophäen beim Bezahlen abgegeben werden (möglichst wenig Überzahlung), welcher Würfel nach einem Fehlwurf abgelegt wird (§6.3).
+- Entscheidungen innerhalb von Effekten trifft die App selbst: welche Trophäen beim Bezahlen abgegeben werden (möglichst wenig Überzahlung), welcher Würfel nach einem Fehlwurf abgelegt wird (§6.3).
 - 1 bis 4 Figuren statt 1 bis 8 (§16), leere Stapel (§17), Spieloptionen und Ellenbogen-Modus (§18), Schritt zurück (§19), echte Würfel (§20), Sonderfelder der Verhängnisleiste (§12).
-- Die Hilfe-Strafe trifft die Helferin, wenn das Abenteuer scheitert, nicht schon beim Scheitern einer einzelnen Aufgabe.
+- Seit 0.13.0 auf Daniels Wunsch wie im Regelheft: Hilfe-Strafe nur, wenn die unterstützte Aufgabe nicht gelöst wurde; Verlust nach Wahl entscheidet der Spieler (Option, Standard an).
 - Fähigkeiten, die im Original auch im Zug anderer Spieler wirken, nutzt die App nur im eigenen Zug.

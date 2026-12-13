@@ -104,3 +104,68 @@ test('Geht die aktive Figur verloren, fallen in diesem Zug besiegte Monster nich
   assert.equal(s.monsterPool.length, pool + 1);
   assert.ok(!s.board.some((x) => x && x.monsters.some((y) => y.uid === m.uid)));
 });
+
+// ---------------------------------------------------------------- 0.13.0: Helfen und Verlust nach Wahl
+
+test('chooseLoss: Verlust nach Wahl wird vorläufig vom höheren Wert abgezogen und lässt sich umlegen', async () => {
+  const { pack, s: s0, ix } = await game();
+  let s = s0;
+  s.options.chooseLoss = true;
+  const p = s.players[0];
+  p.health = 5; p.maxHealth = 5; p.sanity = 3; p.maxSanity = 4;
+  applyEffects(s, ix, [{ type: 'lose', res: 'choice', amount: 2 }], { pid: p.id });
+  assert.equal(p.health, 3);
+  assert.throws(() => apply(s, pack, { type: 'move', to: 'base' }), /pendingChoice/);
+  s = apply(s, pack, { type: 'choose', res: 'res_sanity' });
+  assert.equal(s.players[0].health, 5);
+  assert.equal(s.players[0].sanity, 1);
+});
+
+test('chooseLoss: Maximum nach Wahl senken lässt sich umlegen', async () => {
+  const { pack, s: s0, ix } = await game();
+  let s = s0;
+  s.options.chooseLoss = true;
+  const p = s.players[0];
+  p.health = 5; p.maxHealth = 5; p.sanity = 3; p.maxSanity = 4;
+  applyEffects(s, ix, [{ type: 'loseMax', res: 'choice', amount: 1 }], { pid: p.id });
+  assert.deepEqual([p.health, p.maxHealth], [4, 4]);
+  s = apply(s, pack, { type: 'choose', res: 'res_sanity' });
+  const q = s.players[0];
+  assert.deepEqual([q.health, q.maxHealth, q.sanity, q.maxSanity], [5, 5, 3, 3]);
+});
+
+test('chooseLoss: keine Frage, wenn beide Werte ohnehin auf 0 fallen, und ohne Option', async () => {
+  const { s, ix } = await game();
+  const p = s.players[0];
+  applyEffects(s, ix, [{ type: 'lose', res: 'choice', amount: 1 }], { pid: p.id });
+  assert.equal(s.pending.length, 0);
+  s.options.chooseLoss = true;
+  p.health = 1; p.sanity = 1;
+  applyEffects(s, ix, [{ type: 'lose', res: 'choice', amount: 1 }], { pid: p.id });
+  assert.equal(s.pending.length, 0);
+});
+
+test('Helfen: Strafe nur, wenn der Würfel der Helferin nicht zum Lösen kam', async () => {
+  const pack = await fixturePack();
+  const ids = [pack.characters[0].id, pack.characters[1].id];
+  for (const used of [false, true]) {
+    let s = createGame(pack, { seed: 5, characters: ids });
+    const me = s.players[s.turn.index];
+    const helper = s.players.find((p) => p !== me);
+    const slot = s.board[0];
+    helper.location = slot.uid;
+    s = apply(s, pack, { type: 'move', to: slot.uid });
+    const at = s.turn.attempt;
+    const die = at.dice[0];
+    die.st = 'kept';
+    at.kept.push({ inst: die.inst, die: die.die, face: { sym: 'sym_a', value: 1 }, pid: helper.id, by: 'assist' });
+    at.assisters.push(helper.id);
+    s.turn.assisters.push(helper.id);
+    if (used) at.assistDone = [helper.id];
+    const before = s.players.find((p) => p.id === helper.id);
+    const sum = before.health + before.sanity;
+    s = apply(s, pack, { type: 'giveUp' });
+    const h = s.players.find((p) => p.id === helper.id);
+    assert.equal(h.health + h.sanity, used ? sum : sum - 1, `used=${used}`);
+  }
+});

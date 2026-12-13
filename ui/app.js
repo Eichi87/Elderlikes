@@ -61,7 +61,7 @@ const ui = {
 // ---------------------------------------------------------------- Spieloptionen (gemerkt für die nächste Partie)
 
 const OPTIONS_KEY = 'elderlikes.options';
-const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, mean: false, tableDice: false };
+const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false };
 function loadOptions() {
   try {
     return { ...OPTION_DEFAULTS, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
@@ -264,7 +264,7 @@ function optionsHtml(s) {
   };
   // Echte W6 gehen nur, wenn jede Würfelart des Pakets genau sechs Seiten hat.
   const sixSided = Object.values(ui.pack.dice.dice).every((d) => d.faces.length === 6);
-  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}</fieldset>`;
+  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}</fieldset>`;
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -1081,6 +1081,26 @@ function placementPreview(s, slot, card, preview, muid, i) {
 
 /** Offene Entscheidung: Monsterplatz oder Ersatzfigur. */
 function choiceHtml(s, c) {
+  if (c.type === 'loss') {
+    const p = player(c.pid);
+    const name = p.name || t('choice.playerN', { n: s.players.indexOf(p) + 1 });
+    const opts = c.options
+      .map((res) => {
+        const key = res === 'res_health' ? 'Health' : 'Sanity';
+        // Vorschau: Wert nach dem Verlust, falls diese Ressource gewählt wird (die vorläufige ist schon abgezogen).
+        const v = p[key.toLowerCase()];
+        const m = p['max' + key];
+        const now = res === c.res ? { v, m } : c.max ? { v: Math.min(v, m - c.amount), m: m - c.amount } : { v: v - c.amount, m };
+        const dies = now.v <= 0;
+        return `<button class="choice ${dies ? 'warn' : ''}" data-act="chooseLoss" data-res="${res}">
+          <b>${esc(term(res))}</b><small>${esc(t(c.max ? 'choice.lossMaxAfter' : 'choice.lossAfter', { v: now.v, m: now.m }))}</small>
+          ${dies ? `<small>${esc(t('choice.lossDies'))}</small>` : ''}
+          ${res === c.res ? `<span class="badge">${esc(t('game.suggested'))}</span>` : ''}</button>`;
+      })
+      .join('');
+    return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(t(c.max ? 'choice.lossMaxTitle' : 'choice.lossTitle', { name, n: c.amount }))}</h2>
+      <p class="hint">${esc(t('choice.lossHint'))}</p><div class="choices">${opts}</div></div></div>`;
+  }
   if (c.type === 'placeMonster') {
     const mon = ix().monsters[c.monster];
     const opts = c.options
@@ -1744,6 +1764,9 @@ const handlers = {
   },
   placeMonster(d) {
     act({ type: 'choose', slot: d.slot, i: d.i === '' ? null : Number(d.i) });
+  },
+  chooseLoss(d) {
+    act({ type: 'choose', res: d.res });
   },
   chooseChar(d) {
     act({ type: 'choose', character: d.id });
