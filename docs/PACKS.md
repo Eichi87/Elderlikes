@@ -91,6 +91,21 @@ Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--t
 
 Pflicht: `id`, `name`, `flavor`, `trophy`, `tasks`, `reward`, `penalty`. Optional: `portal`, `ordered`, `monsterSlots` (`extra`, `replace` mit `task`, `partial` mit `task` und `covers`), `terror`, `midnight`, `lock` (Würfel-ID).
 
+## Erzfeinde und Verhängnisleiste
+
+Pflicht: `id`, `name`, `title`, `flavor`, `doom` (Länge der Leiste, 4–20), `keys` (benötigte Siegel), `monsterSpaces` (Felder, auf denen ein Monster erscheint), `fight` (Kampfaufgabe), `setup`, `attack`.
+
+Optional ab App 0.12.0: `doomSpaces`, Sonderfelder mit eigenen Effekten. Jedes Feld `{ "at": <Feld>, "effects": [ … ] }` wirkt, sobald das Verhängnis dieses Feld erreicht, auch erneut nach Entfernen und Wiederauffüllen. Im Endkampf wirken Sonderfelder nicht. `at` muss vor dem letzten Feld liegen (das gehört dem Erwachen) und darf nur einmal vorkommen; ein Feld darf gleichzeitig Monsterfeld sein (erst Monster, dann Effekt). Effekte ohne `target: "all"` treffen die Figur am Zug. Pakete mit `doomSpaces` sollten `"minEngine": "0.12.0"` setzen.
+
+```json
+"doomSpaces": [
+  { "at": 6, "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] },
+  { "at": 9, "effects": [{ "type": "openPortal" }] }
+]
+```
+
+Die App zeigt die Leiste mit allen Feldern in der Kopfleiste; Antippen erklärt jedes Feld.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

@@ -741,6 +741,54 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .nrow .chip { white-space: normal; text-align: left; }
 .nsec.nohead .nrows { padding-left: 0; }
 
+/* ------------------------------------------------------------------
+   Verhängnisleiste 0.12.0: einzelne Felder statt Balken. Belegte Felder
+   rot, Monsterfelder und Sonderfelder markiert, letztes Feld = Erwachen.
+   Antippen öffnet die Erklärung. Nur Paket-Variablen.
+   ------------------------------------------------------------------ */
+button.track.doom { min-height: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; justify-content: flex-start; align-items: baseline; gap: 0 6px; flex-wrap: wrap; }
+.doomcells { flex-basis: 100%; display: flex; gap: 2px; margin-top: 2px; }
+.doomcells .dc { flex: 1 1 0; min-width: 0; height: 10px; position: relative; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: var(--bg-elev); border: 1px solid var(--card-edge); font-style: normal; transition: background .4s ease; }
+.doomcells .dc.on { background: var(--danger); border-color: color-mix(in srgb, var(--danger) 70%, #000); }
+.doomcells .dc.mon { border-color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+.doomcells .dc.fx { border-color: var(--accent); }
+.doomcells .dc.last { border-color: var(--text); border-radius: 2px 6px 6px 2px; }
+.doomcells .dc-m { display: none; }
+/* In der Kopfleiste: Monsterfeld als Punkt oben, Sonderfeld als Raute, Erwachen als Rand */
+.doomcells:not(.big) .dc.mon::after, .doomcells:not(.big) .dc.fx::after { content: ''; position: absolute; top: -4px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+.doomcells:not(.big) .dc.fx::after { background: var(--accent); border-radius: 1px; transform: rotate(45deg); }
+.doomcells:not(.big) .dc.on.mon::after, .doomcells:not(.big) .dc.on.fx::after { opacity: .5; }
+.doomcells .dc.now { animation: doom-in .9s ease-out; }
+@keyframes doom-in { 0% { transform: scale(1); } 30% { transform: scale(1.5); box-shadow: 0 0 10px var(--danger); } 100% { transform: scale(1); } }
+.track.doom.critical .dc.on { animation: pulse-bar 1.6s ease-in-out infinite; }
+.track.doom.fight b { color: var(--accent); }
+.play .doomcells { margin-top: 3px; }
+.play .doomcells .dc { height: 9px; }
+
+/* Erklärfenster */
+.doom-overlay .dialog { max-height: 88vh; overflow-y: auto; text-align: left; }
+.doom-sheet h2 { display: flex; align-items: center; gap: 8px; }
+.doom-status { font-weight: 600; }
+.doom-status.soon { color: var(--danger); }
+.doom-status.fight { color: var(--accent); }
+.doomcells.big { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 5px; margin: 4px 0; }
+.doomcells.big .dc, .doomlegend .dc { height: 40px; flex-direction: column; gap: 0; border-radius: 6px; border-width: 2px; font-size: .9rem; line-height: 1; }
+.doomcells.big .dc small, .doomlegend .dc small { color: inherit; font-weight: 700; font-size: .8rem; }
+.doomcells.big .dc.on { color: #fff; }
+.doomcells.big .dc-m { display: block; font-size: .85rem; line-height: 1; }
+.doomcells.big .dc-m .icon, .doomcells.big .dc-m img, .doomcells.big .dc-m svg { width: 14px; height: 14px; }
+.doomcells.big .dc.last { border-radius: 6px 14px 14px 6px; }
+.doomlegend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.doomlegend li { display: flex; align-items: center; gap: 10px; }
+.doomlegend li.past { opacity: .55; }
+.doomlegend .dc { flex: none; width: 34px; display: flex; align-items: center; justify-content: center; background: var(--bg-elev); border: 2px solid var(--card-edge); }
+.doomlegend .dc.on { background: var(--danger); color: #fff; }
+.doomlegend .dc.mon { border-color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+.doomlegend .dc.fx { border-color: var(--accent); }
+.doomlegend .dc.last { border-color: var(--text); }
+.doomlegend .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .doomcells .dc.now, .track.doom.critical .dc.on { animation: none; } .doomcells .dc { transition: none; } }
+
 /* 0.11.1: Vorschläge für Gegenstände/Fähigkeit im Würfel-Dock; betroffene Würfel gestrichelt markiert. */
 .suggestions { display: flex; flex-direction: column; gap: 6px; }
 button.suggest { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 12px; min-height: 0; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }

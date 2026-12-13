@@ -18,6 +18,7 @@ export {
   activeRules,
   pendingChoice,
   autoDiscard,
+  doomSpacesOf,
   monsterOptions,
   fameRanking,
   DEFAULT_OPTIONS,

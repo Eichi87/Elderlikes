@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.12.0] – 2026-12-13
+
+### Neu
+- **Die Verhängnisleiste ist sichtbar:** Statt Zahl und Balken zeigt die Kopfleiste jetzt die einzelnen Felder der Leiste. Belegte Felder sind rot, Monsterfelder haben einen Punkt, Sonderfelder eine Raute, das letzte Feld (Erwachen) ist abgerundet. Ein neues Verhängnis springt sichtbar auf sein Feld; kurz vor dem Ende pulsieren die belegten Felder.
+- **Leiste antippen erklärt sie:** Ein Fenster zeigt alle Felder groß mit Nummer und Symbol, darunter, was auf welchem Feld geschieht (Monster erscheint, Effekt des Sonderfelds, Erwachen), wie viele Felder bis zum Erwachen bleiben und wann das nächste Monster- oder Sonderfeld kommt. Im Endkampf zeigt es, wie viel Verhängnis noch abzutragen ist.
+- **Sonderfelder für Pakete:** Erzfeinde können in `bosses.json` → `doomSpaces` Felder mit eigenen Effekten haben (`{ "at": 6, "effects": [...] }`). Sie wirken jedes Mal, wenn das Verhängnis das Feld erreicht, aber nicht mehr im Endkampf. Das letzte Feld ist dem Erwachen vorbehalten. Der Validator prüft Lage und doppelte Felder. Erreichte Sonderfelder erscheinen als eigene Meldung.
+- Die Erzfeinde der eingebauten Pakete haben je ein bis zwei Sonderfelder (Kingsport 1.1.0, Nebelpass 1.3.0), z. B. verlieren alle 1 Verstand oder ein zusätzliches Monster erscheint. Vater Dagon wird dadurch etwas schwerer.
+
+### Geändert
+- Pakete mit `doomSpaces` brauchen App 0.12.0 (`minEngine`).
+- Offline-Cache `elderlikes-0.12.0`.
+
 ## [0.11.1] – 2026-12-13
 
 ### Neu

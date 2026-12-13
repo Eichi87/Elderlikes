@@ -11,6 +11,19 @@
    8,
    11
   ],
+  "doomSpaces": [
+   {
+    "at": 6,
+    "effects": [
+     {
+      "type": "lose",
+      "res": "res_sanity",
+      "amount": 1,
+      "target": "all"
+     }
+    ]
+   }
+  ],
   "fight": [
    {
     "sym": "sym_d"
@@ -63,6 +76,30 @@
    6,
    9
   ],
+  "doomSpaces": [
+   {
+    "at": 5,
+    "effects": [
+     {
+      "type": "lose",
+      "res": "res_health",
+      "amount": 1,
+      "target": "all"
+     }
+    ]
+   },
+   {
+    "at": 7,
+    "effects": [
+     {
+      "type": "lose",
+      "res": "res_sanity",
+      "amount": 1,
+      "target": "all"
+     }
+    ]
+   }
+  ],
   "fight": [
    {
     "sym": "sym_c"
@@ -102,6 +139,27 @@
    5,
    8,
    11
+  ],
+  "doomSpaces": [
+   {
+    "at": 6,
+    "effects": [
+     {
+      "type": "spawnMonster"
+     }
+    ]
+   },
+   {
+    "at": 10,
+    "effects": [
+     {
+      "type": "lose",
+      "res": "res_sanity",
+      "amount": 1,
+      "target": "all"
+     }
+    ]
+   }
   ],
   "fight": [
    {

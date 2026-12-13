@@ -549,7 +549,21 @@ function addDoom(s, ix, n, noMonster = false) {
     s.doom++;
     log(s, 'doom', { doom: s.doom });
     if (!s.boss.awake && !noMonster && s.boss.monsterSpaces.includes(s.doom)) spawnMonster(s, ix);
+    if (!s.boss.awake) doomSpace(s, ix, s.doom);
   }
+}
+
+/** Felder der Leiste mit eigenem Effekt (ab 0.12.0, `doomSpaces` im Erzfeind). Greifen bei jedem Betreten. */
+export function doomSpacesOf(ix, bossId) {
+  return (ix.bosses[bossId] && ix.bosses[bossId].doomSpaces) || [];
+}
+
+function doomSpace(s, ix, at) {
+  const f = doomSpacesOf(ix, s.boss.id).find((x) => x.at === at);
+  if (!f) return;
+  log(s, 'doomSpace', { at, effects: f.effects });
+  const pid = s.turn ? activePlayer(s).id : null;
+  applyEffects(s, ix, f.effects, { pid, src: 'doom' });
 }
 
 function spawnMonster(s, ix) {

@@ -275,6 +275,11 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     checkConds(b.fight, `${w}.fight`, errors);
     if (b.fight.some((c) => c.cost)) errors.push(`${w}.fight: keine Kosten im Endkampf`);
     if (b.monsterSpaces.some((x) => x > b.doom)) errors.push(`${w}: Monsterfeld außerhalb der Leiste`);
+    for (const f of b.doomSpaces || []) {
+      if (f.at >= b.doom) errors.push(`${w}.doomSpaces: Feld ${f.at} muss vor dem letzten Feld liegen`);
+      eachEffect(f.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.doomSpaces.${f.at}`);
+    }
+    if (new Set((b.doomSpaces || []).map((f) => f.at)).size !== (b.doomSpaces || []).length) errors.push(`${w}.doomSpaces: Feld doppelt`);
     for (const k of ['setup', 'attack']) eachEffect(b[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
   }
   for (const ev of data['events.json']) {

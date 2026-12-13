@@ -184,6 +184,7 @@
   "log.monsterPoolEmpty": "Es gibt keine weiteren Monster.",
   "log.doom": "{res_doom} steigt auf {doom}.",
   "log.doomRemoved": "{res_doom} sinkt auf {doom}.",
+  "log.doomSpace": "Feld {at} der {res_doom}-Leiste ist erreicht.",
   "log.keyGained": "{res_key}: {keys}",
   "log.midnight": "{midnight}!",
   "log.bossAttack": "{boss} greift an!",
@@ -405,5 +406,16 @@
   "clockfx.newDay": "Ein neuer Tag beginnt.",
   "clockfx.left": "Noch {n} Züge bis {midnight}.",
   "clockfx.last": "Nächster Zug ist der letzte vor {midnight}!",
-  "clockfx.lastBoss": "Nach dem nächsten Zug schlägt es {midnight}. Dann greift der Gegner an."
+  "clockfx.lastBoss": "Nach dem nächsten Zug schlägt es {midnight}. Dann greift der Gegner an.",
+  "doom.title": "{res_doom}-Leiste",
+  "doom.open": "{res_doom} {doom} von {max}. Leiste erklären",
+  "doom.left": "Noch {n} Felder, dann erwacht {boss}.",
+  "doom.leftOne": "Nur noch 1 Feld, dann erwacht {boss}!",
+  "doom.nextMonster": "Nächstes Monsterfeld in {n}.",
+  "doom.nextEffect": "Nächstes Sonderfeld in {n}.",
+  "doom.fight": "Endkampf gegen {boss}: Leert die Leiste ({n} übrig), dann habt ihr gewonnen.",
+  "doom.monster": "{monster} erscheint",
+  "doom.awaken": "{boss} erwacht",
+  "doom.rule": "Steigt {res_doom}, wird das nächste Feld belegt. Auf markierten Feldern geschieht sofort etwas. Habt ihr vorher {need} {res_key} gesammelt (jetzt {keys}), gewinnt ihr.",
+  "doom.ruleFight": "Jede gelöste Kampfaufgabe leert ein Feld. Steigt {res_doom} im Endkampf, erscheinen keine {monsters} mehr, und Sonderfelder wirken nicht mehr."
 }

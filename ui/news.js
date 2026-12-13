@@ -7,7 +7,7 @@ export const NEWS_SKIP = new Set(['rolled', 'rerolled', 'moved', 'taskSolved', '
 // Im Verlauf (Rucksack) bleiben Ortswechsel und benutzte Gegenstände/Fähigkeiten sichtbar.
 export const LOG_SKIP = new Set(['rolled', 'rerolled', 'dieDiscarded', 'diceDiscarded', 'faceChanged', 'diceHeld', 'holdReleased', 'clockAdvanced', 'focused', 'taskSolved']);
 // Einträge, die ein eigenes Fenster brauchen.
-export const NEWS_BIG = new Set(['searched', 'event', 'monsterSpawned', 'midnight', 'bossAttack', 'devoured', 'newCharacter', 'eliminated', 'awakened', 'portalOpened', 'terror', 'monsterPoolEmpty']);
+export const NEWS_BIG = new Set(['searched', 'event', 'monsterSpawned', 'midnight', 'bossAttack', 'devoured', 'newCharacter', 'eliminated', 'awakened', 'portalOpened', 'terror', 'monsterPoolEmpty', 'doomSpace']);
 // Ausgang eines Versuchs: wird als Fenster mit Belohnung bzw. Strafe gezeigt.
 export const OUTCOME = new Set(['adventureWon', 'adventureFailed', 'monsterDefeated']);
 
@@ -20,6 +20,7 @@ const STARTERS = {
   terror: 'bad',
   bossAttack: 'bad',
   awakened: 'bad',
+  doomSpace: 'bad',
   midnight: 'midnight',
   event: 'event',
   clockTick: 'clock',
