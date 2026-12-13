@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.23.0] – 2026-12-13
+
+Zwei Vereinfachungen aus 0.20.0 und 0.22.0 sind jetzt regeltreu (docs/RULES.md §28.1, §30.3).
+
+### Geändert
+- **Sturmmarken selbst verteilen:** Neue Option (Standard an). Jede Sturmmarke wird einzeln gelegt; das Spiel schlägt das Abenteuer mit den wenigsten Marken vor. Die Grenzen (höchstens 4, nicht auf Portal-/Spezialabenteuer, nicht aufs eigene) prüft die App. Aus: wie bisher automatisch.
+- **Verborgene Kammern:** Das Aufschließen ist ein eigener Wurf mit bis zu 6 Würfeln, in dem Hinweise, Gegenstände und Fähigkeiten wie bei Abenteuern erlaubt sind. Kein Weiterwürfeln, kein Fokus, keine Hilfe, keine Segen-/Fluchwürfel; Zusatzwürfel sind danach für den Zug verbraucht. Hinweise werden nicht mehr automatisch ausgegeben.
+- Offline-Cache `elderlikes-0.23.0`.
+
 ## [0.22.0] – 2026-12-13
 
 Neunte und letzte Stufe des Erweiterungsplans: Expedition, Spezialabenteuer-Gruppen, verborgene Kammern, Eingang mit Stapelwechsel und Ausstellung (docs/RULES.md §30). Damit sind die Regeln aller sechs Erweiterungen im Framework abgebildet.

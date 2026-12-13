@@ -86,24 +86,67 @@ test('Spezialabenteuer ohne Trophäe: bestanden → weg, keine Trophäe, später
   }
 });
 
-test('Verborgene Kammer: ohne Aufschließen kein Zutritt; Aufschließen einmal pro Zug', async () => {
-  const { pack, s: s0, ix } = await game();
-  let s = s0;
-  s.pending = [];
-  const slot = s.board.slice(0, 6).find((x) => x.hidden);
+async function chamberGame(options = {}) {
+  const g = await game('gruft', 3, options);
+  g.s.pending = [];
+  const slot = g.s.board.slice(0, 6).find((x) => x.hidden);
   slot.id = 'verborgene-kammer-1';
+  return { ...g, slot };
+}
+const goodFaces = [{ sym: 'sym_b' }, { sym: 'sym_c' }, { sym: 'sym_a', value: 2 }];
+
+test('Verborgene Kammer: ohne Aufschließen kein Zutritt; eigener Wurf, gelingt → hinein', async () => {
+  const { pack, s: s0, slot } = await chamberGame();
+  let s = s0;
   assert.throws(() => apply(s, pack, { type: 'move', to: slot.uid }), /chamberLocked/);
   s = apply(s, pack, { type: 'unlock', to: slot.uid });
-  assert.ok(s.log.some((e) => e.key === 'unlockRoll'));
-  if (s.turn.phase === 'move') {
-    assert.throws(() => apply(s, pack, { type: 'unlock', to: slot.uid }), /usedThisTurn/);
-  } else {
-    assert.ok(s.log.some((e) => e.key === 'chamberOpened'));
-    assert.equal(s.players[0].location, slot.uid);
-  }
-  applyEffects(s, ix, [{ type: 'revealAdventure' }], { pid: 'p1' });
-  const k = s.board.find((x) => x && x.uid === slot.uid);
-  if (!k.unlocked) assert.ok(k.hidden, 'Kammern werden nicht per Effekt aufgedeckt');
+  const at = s.turn.attempt;
+  assert.ok(at && at.unlock && s.turn.phase === 'action');
+  assert.ok(at.dice.length && at.dice.length <= 6 && at.dice.every((d) => s.diceSet.find((x) => x.inst === d.inst).role === 'standard'));
+  s = apply(s, pack, { type: 'roll' });
+  s.turn.attempt.dice.slice(0, 3).forEach((d, k) => (d.face = goodFaces[k]));
+  s = apply(s, pack, { type: 'solve', task: 'unlock', dice: s.turn.attempt.dice.slice(0, 3).map((d) => d.inst) });
+  assert.ok(s.log.some((e) => e.key === 'unlockRoll' && e.ok));
+  assert.ok(s.log.some((e) => e.key === 'chamberOpened'));
+  assert.equal(s.players[0].location, slot.uid);
+  assert.ok(s.turn.attempt && !s.turn.attempt.unlock, 'danach normaler Versuch in der Kammer');
+});
+
+test('Verborgene Kammer: nur ein Wurf, kein Weiterwürfeln; danach einmal pro Zug gesperrt', async () => {
+  const { pack, s: s0, slot } = await chamberGame();
+  let s = apply(s0, pack, { type: 'unlock', to: slot.uid });
+  s = apply(s, pack, { type: 'roll' });
+  s.turn.attempt.dice.forEach((d) => (d.face = { sym: 'sym_d' }));
+  s = apply(s, pack, { type: 'fail', focus: s.turn.attempt.dice[0].inst });
+  assert.equal(s.turn.phase, 'move');
+  assert.equal(s.turn.attempt, null);
+  assert.ok(s.log.some((e) => e.key === 'unlockRoll' && !e.ok));
+  assert.ok(!s.log.some((e) => e.key === 'focused'), 'kein Fokus beim Kammerwurf');
+  assert.throws(() => apply(s, pack, { type: 'unlock', to: slot.uid }), /usedThisTurn/);
+  // Die Figur zieht danach normal woandershin.
+  const other = s.board.slice(0, 6).find((x) => !x.hidden);
+  s = apply(s, pack, { type: 'move', to: other.uid });
+  assert.equal(s.players[0].location, other.uid);
+});
+
+test('Verborgene Kammer: Hinweise für Neuwürfe, Zusatzwürfel verbraucht, kein Segenswürfel', async () => {
+  const { pack, s: s0, ix, slot } = await chamberGame();
+  let s = s0;
+  const p = s.players[0];
+  p.clues = 2;
+  p.blessed = true;
+  s = apply(s, pack, { type: 'unlock', to: slot.uid });
+  assert.ok(!s.turn.attempt.dice.some((d) => ix.dice[d.die].role === 'blessing'), 'kein Segenswürfel');
+  const bonus = s.diceSet.find((d) => d.role === 'bonus');
+  // Zusatzwürfel per Gegenstand bzw. direkt (wie addDie): danach für den Zug verbraucht.
+  s.turn.attempt.dice.push({ inst: bonus.inst, die: bonus.die, face: null, st: 'pool' });
+  s = apply(s, pack, { type: 'roll' });
+  s = apply(s, pack, { type: 'reroll', all: true });
+  assert.equal(s.players[0].clues, 1);
+  s.turn.attempt.dice.forEach((d) => (d.face = { sym: 'sym_d' }));
+  s = apply(s, pack, { type: 'giveUp' });
+  assert.equal(s.turn.phase, 'move');
+  assert.ok(s.turn.usedBonus.includes(bonus.inst), 'Zusatzwürfel verbraucht');
 });
 
 test('Ausstellung: zusätzliche Aktion an der Basis, auch im Grundspiel', async () => {

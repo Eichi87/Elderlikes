@@ -61,7 +61,7 @@ const ui = {
 // ---------------------------------------------------------------- Spieloptionen (gemerkt für die nächste Partie)
 
 const OPTIONS_KEY = 'elderlikes.options';
-const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false, expertEvents: false, phobias: false, epitaphs: false, epicBattle: false };
+const OPTION_DEFAULTS = { placeMonsters: true, chooseCharacter: true, chooseLoss: true, mean: false, tableDice: false, expertEvents: false, phobias: false, epitaphs: false, epicBattle: false, placeStorms: true };
 function loadOptions() {
   try {
     return { ...OPTION_DEFAULTS, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
@@ -276,7 +276,7 @@ function optionsHtml(s) {
   // Module (§23) nur, wenn das Paket Karten dafür hat.
   const mods = ui.pack.modules || {};
   const modRows = [['phobias', 'phobias'], ['epitaphs', 'epitaphs'], ['epicBattle', 'battles']].map(([k, f]) => ((mods[f] || []).length ? row(k) : '')).join('') + (mods.exhibit ? row('exhibit') : '');
-  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</fieldset>`;
+  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${(mods.storms || []).length ? row('placeStorms') : ''}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</fieldset>`;
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -968,6 +968,16 @@ function attemptParts(s) {
       <ol class="tasks"><li class="task ${canSolve ? (solvableNow({ key: 'boss', conds: b.fight }) ? 'can' : 'cant') : ''}"><span class="conds">${condsHtml(b.fight)}</span>
       ${canSolve ? `<button class="small ${solvableNow({ key: 'boss', conds: b.fight }) ? 'primary' : ''}" data-act="solve" data-task="boss" ${solvableNow({ key: 'boss', conds: b.fight }) ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}</li></ol>
       <p class="flavor">${esc(b.flavor)}</p></article>`;
+  } else if (at.unlock) {
+    // Kammerwurf (§30.3): ein einzelner Wurf gegen die Aufgabe auf der Rückseite.
+    const slot = E.findSlot(s, at.target).slot;
+    const conds = ix().adventures[slot.id].chamber.conds;
+    const task = { key: 'unlock', conds };
+    const can = at.rolled && solvableNow(task);
+    head = `<article class="card current hidden-card"><header><h3>🗝 ${esc(locName(s, slot.uid))}</h3><small>${esc(t('chamber.unlockBtn'))}</small></header>
+      <ol class="tasks"><li class="task ${at.rolled ? (can ? 'can' : 'cant') : ''}"><span class="conds">${condsHtml(conds)}</span>
+      ${at.rolled ? `<button class="small ${can ? 'primary' : ''}" data-act="solve" data-task="unlock" ${can ? '' : 'disabled'}>${t('chamber.open')}</button>` : ''}</li></ol>
+      <p class="hint">${esc(t('chamber.rollRules'))}</p></article>`;
   } else {
     head = cardHtml(E.findSlot(s, at.target).slot, { interactive: false, attempt: at });
   }
@@ -983,12 +993,12 @@ function attemptParts(s) {
     ${locked.length ? `<div class="tray-row locked"><small>${t('game.locked')}</small>${locked.map((d) => `<span class="die lockedd" style="--die:${dieColor(d.die)}">🔒</span>`).join('')}</div>` : ''}`;
   let controls;
   if (!at.rolled) {
-    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : t('game.hint.roll'))}</p>${sugg}<button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>`;
+    controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : at.unlock ? t('chamber.rollHint') : t('game.hint.roll'))}</p>${sugg}<button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>`;
   } else {
     const r = E.activeRules(s, ix());
-    controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : 'game.selectHint'))}</p>
+    controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : at.unlock ? 'chamber.selectHint' : 'game.selectHint'))}</p>
       ${sugg}
-      ${continueHtml(s, at, p, pool)}
+      ${at.unlock ? `<button class="warn big" data-act="endUnlock">${esc(t('chamber.giveUpBtn'))}<small>${esc(t('chamber.giveUpSmall'))}</small></button>` : continueHtml(s, at, p, pool)}
       <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t(selectedInsts('pool').length ? 'game.reroll' : 'game.rerollAll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>`;
   }
   return { head, dock: `<div class="dock">${tray}<div class="controls">${controls}</div></div>` };
@@ -1293,6 +1303,7 @@ function overlayHtml(s) {
     const at = s.turn.attempt;
     let what;
     if (at.target === 'boss') what = t('game.giveUpBoss');
+    else if (at.unlock) what = t('chamber.giveUpText');
     else {
       const card = ix().adventures[E.findSlot(s, at.target).slot.id];
       what = t('game.giveUpPenalty', { name: card.name, penalty: effectsText(card.penalty) });
@@ -1426,6 +1437,22 @@ function choiceHtml(s, c) {
       .join('');
     return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(t(c.max ? 'choice.lossMaxTitle' : 'choice.lossTitle', { name, n: c.amount }))}</h2>
       <p class="hint">${esc(t('choice.lossHint'))}</p><div class="choices">${opts}</div></div></div>`;
+  }
+  if (c.type === 'placeStorm') {
+    const max = E.stormLimit(s, ix());
+    const opts = c.options
+      .map((uid) => {
+        const slot = E.findSlot(s, uid).slot;
+        const n = (slot.storms || []).length - (uid === c.current ? 1 : 0);
+        const here = s.players.filter((p) => p.location === uid).map(playerLabel);
+        return `<button class="choice" data-act="placeStorm" data-slot="${uid}">
+          <b>${esc(locName(s, uid))}</b>
+          <small>${esc(t('storm.count', { n, max }))}${here.length ? ` · ${esc(t('game.here'))}: ${esc(here.join(', '))}` : ''}</small>
+          ${uid === c.current ? `<span class="badge">${esc(t('storm.suggested'))}</span>` : ''}</button>`;
+      })
+      .join('');
+    return `<div class="overlay choice-overlay"><div class="dialog"><h2>${esc(t('storm.placeTitle'))}</h2>
+      <p class="hint">${esc(t('storm.placeHint', { max }))}</p><div class="choices">${opts}</div></div></div>`;
   }
   if (c.type === 'placeMonster') {
     const mon = ix().monsters[c.monster];
@@ -2090,6 +2117,12 @@ const handlers = {
     if (!confirm(t('stats.confirmReset'))) return;
     clearHistory();
     render();
+  },
+  placeStorm(d) {
+    act({ type: 'choose', slot: d.slot });
+  },
+  endUnlock() {
+    act({ type: 'fail' });
   },
   placeMonster(d) {
     act({ type: 'choose', slot: d.slot, i: d.i === '' ? null : Number(d.i) });

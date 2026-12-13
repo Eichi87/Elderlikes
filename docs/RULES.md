@@ -349,6 +349,7 @@ Vor jeder Partie einstellbar. Die App merkt sich die Auswahl für die nächste P
 | Monsterplatz selbst wählen | an | Abschnitt 11: Bei mehreren möglichen Plätzen wählt der Spieler. Aus: Zufall. |
 | Ersatzfigur selbst wählen | an | Abschnitt 10.3: Der Spieler wählt die neue Figur aus den unbenutzten. Aus: Zufall. |
 | Verlust selbst wählen | an | Abschnitt 2: Bei Verlusten nach Wahl entscheidet der Spieler. Aus: Es trifft den höheren Wert (ab 0.13.0). |
+| Sturmmarken selbst verteilen | an | Abschnitt 28.1: Jede Sturmmarke legen die Spieler selbst. Aus: aufs Abenteuer mit den wenigsten Marken (ab 0.23.0). Nur bei Paketen mit Sturmmarken. |
 | Ellenbogen-Modus | aus | Nur ab 2 Figuren. Regeln siehe unten. |
 
 Technisch: Entsteht eine solche Entscheidung mitten in einer Effektkette, setzt die Engine das Monster bzw. die Figur zunächst vorläufig (zufällig) ein und fragt danach. Bis die Entscheidung getroffen ist, ist keine andere Aktion möglich. Eine gewählte Ersatzfigur ersetzt die vorläufige vollständig (volle Werte, eigene Startausrüstung).
@@ -539,7 +540,7 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 ### 28.1 Sturmmarken
 
 - Ein Format mit `storms: true` nutzt die Sturmmarken aus `modules.json` → `storms` (je Marke `effects`, leer = ruhig, und `count`). Sie liegen gemischt und verdeckt bereit; der Vorrat ist begrenzt. Ist er leer, kommen keine Marken mehr dazu.
-- `placeStorms` legt n Marken verdeckt auf Abenteuer: nur auf normale ausliegende Abenteuer (auch verdeckte), nie auf Portal- oder Spezialabenteuer, höchstens `stormMax` (Standard 4) je Abenteuer. Die App legt jede Marke auf ein Abenteuer mit den wenigsten Marken (bei Gleichstand zufällig). In der eigenen Abenteuerphase nicht auf das eigene Abenteuer, außer alle anderen sind voll.
+- `placeStorms` legt n Marken verdeckt auf Abenteuer: nur auf normale ausliegende Abenteuer (auch verdeckte), nie auf Portal- oder Spezialabenteuer, höchstens `stormMax` (Standard 4) je Abenteuer. In der eigenen Abenteuerphase nicht auf das eigene Abenteuer, außer alle anderen sind voll. Wie im Regelheft legen die Spieler jede Marke einzeln selbst (Option „Sturmmarken selbst verteilen“, in der App Standard an, ab 0.23.0); vorgeschlagen wird ein Abenteuer mit den wenigsten Marken. Ist die Option aus oder gibt es nur einen erlaubten Platz, kommt die Marke ohne Rückfrage dorthin (bei Gleichstand zufällig).
 - Zu Beginn der Abenteuerphase (nach dem Ziehen, nach „Beim Betreten“ und Begegnung) deckt die Figur alle Marken an ihrem Abenteuer auf und handelt ihre Effekte ab. Danach kommen sie zurück in den Vorrat, der neu gemischt wird.
 - `removeStorms` entfernt bis zu n Marken, zuerst von den Abenteuern mit den meisten. Wird ein Abenteuer ersetzt, gehen seine Marken zurück.
 - Zu Mitternacht kostet jedes Abenteuer mit vollen Sturmmarken 1 Verhängnis.
@@ -597,7 +598,7 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 ### 30.3 Verborgene Kammern
 
 - Ein Abenteuer mit `chamber` (Aufgabe `conds`, optional `effects`) liegt verdeckt und lässt sich nur betreten, wenn es vorher aufgeschlossen wurde. Effekte wie `revealAdventure` decken Kammern nicht auf.
-- Aufschließen: einmal pro Zug vor dem Ziehen ein einzelner Wurf mit bis zu 6 Standardwürfeln gegen die Aufgabe der Kammer. Die App setzt dabei Hinweise automatisch ein, um unbrauchbare Würfel neu zu werfen. Gegenstände lassen sich bei diesem Wurf in der App nicht einsetzen (Vereinfachung).
+- Aufschließen: einmal pro Zug vor dem Ziehen ein einzelner Wurf mit bis zu 6 Standardwürfeln gegen die Aufgabe der Kammer (ab 0.23.0 regeltreu). Wie bei Abenteuern dürfen Hinweise (Neuwurf), Gegenstände und Fähigkeiten den Wurf verändern oder Würfel hinzufügen. Es gibt aber kein Ablegen und Weiterwürfeln, keinen Fokus, keine Hilfe und keine Segen- oder Fluchwürfel. Zusatzwürfel sind danach für diesen Zug verbraucht, egal wie der Wurf ausgeht. Aufgeben oder „Kammer bleibt zu“ beendet den Wurf ohne Folgen.
 - Gelingt der Wurf, zieht die Figur sofort hin; beim Aufdecken wirken zuerst die Rückseite, dann der Kammereffekt (nur für diese Figur), dann „Beim Betreten“. Misslingt er, zieht sie woanders hin oder bleibt.
 - Eine bestandene Kammer wird keine Trophäe und kommt aus dem Spiel.
 

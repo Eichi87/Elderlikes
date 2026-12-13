@@ -1,13 +1,13 @@
 // Sturmmarken, gemeinsamer Vorrat, Tagesleiste und Niederlage per Effekt (ab 0.20.0, RULES.md §28).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, apply, indexPack, applyEffects } from '../engine/game.js';
+import { createGame, apply, indexPack, applyEffects, pendingChoice } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
 import { fixturePack } from './helpers.mjs';
 
-async function game(format = 'schneesturm-sommer', seed = 3) {
+async function game(format = 'schneesturm-sommer', seed = 3, options = {}) {
   const pack = await fixturePack();
-  const s = createGame(pack, { seed, characters: [null], options: { format } });
+  const s = createGame(pack, { seed, characters: [null], options: { format, ...options } });
   return { pack, s, ix: indexPack(pack) };
 }
 
@@ -143,5 +143,52 @@ test('KI spielt ganze Partien im Sturmformat (Sommer und Winter)', async () => {
       for (let i = 0; i < 3000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
       assert.ok(s.result, `${format} Seed ${seed}: Partie endet`);
     }
+  }
+});
+
+test('Option „Sturmmarken selbst verteilen“: jede Marke einzeln legen, Vorschlag = wenigste Marken', async () => {
+  const { pack, s: s0 } = await game('schneesturm-sommer', 3, { placeStorms: true });
+  let s = s0;
+  // Schon beim Aufbau entscheiden die Spieler, wohin die zwei Marken kommen.
+  let c = pendingChoice(s, pack);
+  assert.equal(c.type, 'placeStorm');
+  assert.throws(() => apply(s, pack, { type: 'move', to: 'base' }), /pending|choice|Entscheidung/i);
+  const total = onBoard(s);
+  const target = c.options.find((uid) => uid !== c.current);
+  s = apply(s, pack, { type: 'choose', slot: target });
+  assert.equal(onBoard(s), total, 'Marke wird nur verschoben');
+  assert.ok((s.board.find((x) => x && x.uid === target).storms || []).length >= 1);
+  while ((c = pendingChoice(s, pack))) s = apply(s, pack, { type: 'choose', slot: c.current });
+  // Später gelegte Marken: Portal/Spezial/volle Abenteuer nie, Ziel muss erlaubt sein.
+  const ix = indexPack(pack);
+  applyEffects(s, ix, [{ type: 'placeStorms', n: 3 }], { pid: 'p1' });
+  c = pendingChoice(s, pack);
+  assert.ok(c && c.options.includes(c.current));
+  for (const uid of c.options) {
+    const sl = s.board.find((x) => x && x.uid === uid);
+    assert.ok(!sl.portal && !sl.special);
+  }
+  assert.throws(() => apply(s, pack, { type: 'choose', slot: 'nirgends' }), /badTarget/);
+});
+
+test('Selbst verteilen: in der eigenen Abenteuerphase nicht aufs eigene Abenteuer', async () => {
+  const { pack, s: s0, ix } = await game('schneesturm-sommer', 3, { placeStorms: true });
+  let s = s0;
+  let c;
+  while ((c = pendingChoice(s, pack))) s = apply(s, pack, { type: 'choose', slot: c.current });
+  const slot = s.board.slice(0, 6).find((x) => !x.hidden && !(x.storms || []).length);
+  s = apply(s, pack, { type: 'move', to: slot.uid });
+  while ((c = pendingChoice(s, pack))) s = apply(s, pack, { type: 'choose', slot: c.current });
+  applyEffects(s, ix, [{ type: 'placeStorms', n: 2 }], { pid: s.players[0].id });
+  c = pendingChoice(s, pack);
+  assert.ok(c && !c.options.includes(slot.uid));
+});
+
+test('KI spielt mit selbst verteilten Sturmmarken', async () => {
+  for (const seed of [1, 2, 3]) {
+    const pack = await fixturePack();
+    let s = createGame(pack, { seed, characters: [null, null], options: { format: 'schneesturm-winter', placeStorms: true } });
+    for (let i = 0; i < 4000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
+    assert.ok(s.result, `Seed ${seed}: Partie endet`);
   }
 });
