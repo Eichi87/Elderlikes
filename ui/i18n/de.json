@@ -559,5 +559,21 @@
   "log.leftGroup": "{pid} verlässt die Gruppe „{group}“.",
   "log.groupTask": "Als Mitglied von „{group}“ erfüllt {pid} eine Aufgabe sofort.",
   "log.groupReward": "„{group}“ belohnt {pid}.",
-  "log.extraMidnight": "Die Uhr schlägt {n}× zusätzlich Mitternacht: mehr Verhängnis."
+  "log.extraMidnight": "Die Uhr schlägt {n}× zusätzlich Mitternacht: mehr Verhängnis.",
+  "term.storm": "Sturm",
+  "term.supply": "Vorrat",
+  "supply.hint": "Gemeinsamer Vorrat. Fehlt er, kostet jeder verlorene Vorrat 1 Leben.",
+  "storm.hint": "{n} von {max} verdeckten Sturmmarken. Wer hier ein Abenteuer beginnt, deckt sie auf. Volle Felder kosten zu Mitternacht Verhängnis.",
+  "eff.placeStorms": "{n} {storm_t} auf Abenteuer legen",
+  "eff.removeStorms": "bis zu {n} {storm_t} entfernen",
+  "eff.gainSupply": "+{n} {supply_t}",
+  "eff.loseSupply": "−{n} {supply_t} (sonst Leben)",
+  "eff.loseGame": "die Partie ist verloren",
+  "log.stormsPlaced": "{n} {storm_t} kommen auf die Abenteuer.",
+  "log.stormsRemoved": "{n} {storm_t} verschwinden.",
+  "log.storm": "{storm_t} für {pid}: „{storm}“",
+  "log.stormCalm": "{storm_t} für {pid}: „{storm}“. Nichts passiert.",
+  "log.stormDoom": "{n} Abenteuer stehen voll im {storm_t}: mehr Verhängnis.",
+  "log.supplyGained": "{supply_t} +{n} (jetzt {supply}).",
+  "log.supplyLost": "{supply_t} −1 (jetzt {supply})."
 }

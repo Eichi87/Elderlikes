@@ -34,7 +34,8 @@
             "choose", "skipClock", "returnMonster", "loseKey",
             "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack", "bless", "curse",
             "placeAdventure", "nextStage", "revealAdventure", "discardAdventure",
-            "openGate", "closeGate", "joinGroup", "leaveGroup", "drawEncounter"
+            "openGate", "closeGate", "joinGroup", "leaveGroup", "drawEncounter",
+            "placeStorms", "removeStorms", "gainSupply", "loseSupply", "loseGame"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },

@@ -177,6 +177,10 @@ Abenteuer optional: `deck` (Stapel-ID, ohne Angabe Hauptstapel), `special: true`
 
 Formate optional: `gates` (1–6, höchstens so viele offene Tore; dann wird aus `openPortal` ein Tor) und `extraMidnightDoom` (jede weitere Mitternacht im selben Zug +1 Verhängnis). `modules.json` optional: `encounters` (`id`, `name`, `flavor`, `effects` und/oder `options` mit 2–3 Effektlisten) und `groups` (`id`, `name`, `flavor`). Abenteuer optional: `encounter: true`, `group` an einer Aufgabe, `groupReward` (`group`, `effects`). Effekte: `openGate`, `closeGate`, `joinGroup` (`group`), `leaveGroup`, `drawEncounter`. Die Prüfung verlangt genug Portal-Abenteuer für `gates`, Begegnungskarten, wenn ein Abenteuer `encounter` hat, und bekannte Gruppen. Regeln: RULES.md §27.
 
+### Stürme, Vorrat, Tagesleiste (ab App 0.20.0)
+
+`modules.json` optional: `storms` (`id`, `name`, `effects` – leer erlaubt –, `count` 1–20). Formate optional: `storms` (true), `stormMax` (Standard 4), `supplies` (Startvorrat), `noSupply` (Effekte zu Mitternacht bei Vorrat 0), `midnightFirst` (Formateffekte vor dem Erzfeind). Effekte: `placeStorms` (`n`), `removeStorms` (`n`), `gainSupply` (`n`), `loseSupply` (`n`), `loseGame`. Eine Tagesleiste baut man als Leiste mit Feldeffekten und `advanceTrack` in `midnight` des Formats. Regeln: RULES.md §28.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

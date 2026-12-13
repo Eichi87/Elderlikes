@@ -648,7 +648,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${artHtml(slot.id, `art banner ${expanded && !attempt ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
-    ${slot.portal || slot.special || slot.gate || slot.sealed || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
+    ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     ${slot.gate ? `<p class="hint gate-hint">${esc(t('gate.openHint'))}</p>` : ''}
     <ol class="tasks">${taskRows}</ol>
     <dl class="fx">
@@ -679,7 +679,7 @@ function taskGroup(card, tk) {
 
 /** Marken für Tore (§27.1): gesperrtes Abenteuer, versiegeltes Abenteuer, Tor-Portal. */
 function gateBadges(s, slot) {
-  let h = '';
+  let h = stormBadge(s, slot);
   if (slot.gate) h += `<span class="badge gate" title="${esc(t('gate.openHint'))}">⛩ ${esc(t('gate.open'))}</span>`;
   if (slot.sealed) h += `<span class="badge sealed" title="${esc(t('gate.sealedHint'))}">✶ ${esc(t('gate.sealed'))}</span>`;
   if (slot.gateFor) {
@@ -688,6 +688,15 @@ function gateBadges(s, slot) {
   }
   return h;
 }
+
+/** Verdeckte Sturmmarken (§28.1): nur die Anzahl ist sichtbar. */
+function stormBadge(s, slot) {
+  const n = (slot.storms || []).length;
+  if (!s.stormPool || !n) return '';
+  const max = E.stormLimit(s, ix());
+  return `<span class="badge storm ${n >= max ? 'full' : ''}" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max}</span>`;
+}
+const FALLBACK_STORM = '🌨';
 
 const activePl = () => E.activePlayer(ui.state);
 const mean = () => !!(ui.state && ui.state.options && ui.state.options.mean);
@@ -746,8 +755,10 @@ function entranceActionText(a) {
 
 /** Szenarioleisten (§24.2) unter der Verhängnisleiste. */
 function scenarioTracksHtml(s) {
-  if (!s.tracks) return '';
-  return Object.entries(s.tracks)
+  // Gemeinsamer Vorrat (§28.2) als eigene Zeile über den Leisten.
+  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
+  if (!s.tracks) return sup;
+  return sup + Object.entries(s.tracks)
     .map(([id, pos]) => {
       const def = ix().tracks[id];
       if (!def) return '';
@@ -1082,6 +1093,9 @@ function logText(e) {
     encounter_t: term('encounter'),
     group: e.group ? ix().groups[e.group]?.name : '',
     portal: e.portal ? ix().adventures[e.portal]?.name : '',
+    storm: e.storm ? ix().storms[e.storm]?.name : '',
+    storm_t: term('storm'),
+    supply_t: term('supply'),
   };
   let key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
   if (e.key === 'clockTick') key = e.pos === 0 ? 'clockTickMidnight' : e.toMidnight === 1 ? 'clockTickLast' : 'clockTick';
@@ -1094,12 +1108,12 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad',
+  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad',
   adventureWon: 'good', adventurePlaced: 'good', stageChanged: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
-  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
+  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', stormsRemoved: 'good', stormCalm: 'good', supplyGained: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
-const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', searched: '🔎', stole: '✋' };
+const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', storm: '🌨', stormDoom: '🌨', searched: '🔎', stole: '✋' };
 
 /** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
 function newsText(e) {

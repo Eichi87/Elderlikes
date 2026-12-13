@@ -241,6 +241,38 @@
           ]
         }
       ]
+    },
+    {
+      "id": "winterlager",
+      "name": "Das Winterlager",
+      "flavor": "Zelte im Windschatten der Feste, ein Feuer, das nie ganz ausgeht.",
+      "base": true,
+      "actions": [
+        {
+          "label": "Vorräte tauschen",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "gainSupply",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "label": "Schnee räumen",
+          "cost": {
+            "trophies": 1
+          },
+          "effects": [
+            {
+              "type": "removeStorms",
+              "n": 3
+            }
+          ]
+        }
+      ]
     }
   ],
   "tracks": [
@@ -282,6 +314,167 @@
             {
               "type": "addDoom",
               "n": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tage-sommer",
+      "name": "Tage (Sommer)",
+      "flavor": "Der kurze Sommer am Pass. Danach wird es nicht besser, nur länger.",
+      "length": 8,
+      "start": 1,
+      "spaces": [
+        {
+          "at": 2,
+          "label": "Tag 2",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "at": 3,
+          "label": "Tag 3",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 4,
+          "label": "Tag 4",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "label": "Tag 5",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 6,
+          "label": "Tag 6",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 7,
+          "label": "Tag 7",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "at": 8,
+          "label": "Ende",
+          "effects": [
+            {
+              "type": "addDoom",
+              "n": 2
+            },
+            {
+              "type": "retreatTrack",
+              "track": "tage-sommer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tage-winter",
+      "name": "Tage (Winter)",
+      "flavor": "Im Winter zählt jeder Tag. Am achten ist es vorbei.",
+      "length": 8,
+      "start": 1,
+      "spaces": [
+        {
+          "at": 2,
+          "label": "Tag 2",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "at": 3,
+          "label": "Tag 3",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 4,
+          "label": "Tag 4",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "label": "Tag 5",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 6,
+          "label": "Tag 6",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 7,
+          "label": "Tag 7",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "at": 8,
+          "label": "Ende",
+          "effects": [
+            {
+              "type": "loseGame"
             }
           ]
         }
@@ -340,6 +533,78 @@
       "setup": [
         {
           "type": "openGate"
+        }
+      ]
+    },
+    {
+      "id": "schneesturm-sommer",
+      "name": "Schneesturm (Sommer)",
+      "text": "Der Pass im kurzen Sommer: Jede Nacht rückt der Tag vor und bringt Sturm. Am Ende der Leiste steigt das Verhängnis um 2 und der letzte Tag wiederholt sich. Ohne Vorrat kostet jede Nacht allen 1 Leben.",
+      "tracks": [
+        "tage-sommer"
+      ],
+      "midnight": [
+        {
+          "type": "advanceTrack",
+          "track": "tage-sommer"
+        }
+      ],
+      "entrances": [
+        "winterlager"
+      ],
+      "hidden": true,
+      "faceUp": 3,
+      "storms": true,
+      "supplies": 5,
+      "midnightFirst": true,
+      "noSupply": [
+        {
+          "type": "lose",
+          "res": "res_health",
+          "amount": 1,
+          "target": "all"
+        }
+      ],
+      "setup": [
+        {
+          "type": "placeStorms",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "id": "schneesturm-winter",
+      "name": "Schneesturm (Winter)",
+      "text": "Wie im Sommer, nur härter: Wer den achten Tag erreicht, hat verloren.",
+      "tracks": [
+        "tage-winter"
+      ],
+      "midnight": [
+        {
+          "type": "advanceTrack",
+          "track": "tage-winter"
+        }
+      ],
+      "entrances": [
+        "winterlager"
+      ],
+      "hidden": true,
+      "faceUp": 3,
+      "storms": true,
+      "supplies": 5,
+      "midnightFirst": true,
+      "noSupply": [
+        {
+          "type": "lose",
+          "res": "res_health",
+          "amount": 1,
+          "target": "all"
+        }
+      ],
+      "setup": [
+        {
+          "type": "placeStorms",
+          "n": 2
         }
       ]
     }
@@ -461,6 +726,69 @@
       "id": "schattengilde",
       "name": "Schattengilde",
       "flavor": "Sie wissen, wo jede Tür ist. Auch die, die es nicht gibt."
+    }
+  ],
+  "storms": [
+    {
+      "id": "ruhe",
+      "name": "Windstille",
+      "count": 5,
+      "effects": []
+    },
+    {
+      "id": "eiswind",
+      "name": "Eisiger Wind",
+      "count": 3,
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_health",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "schneeblind",
+      "name": "Schneeblindheit",
+      "count": 3,
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "verschuettet",
+      "name": "Verschüttete Vorräte",
+      "count": 3,
+      "effects": [
+        {
+          "type": "loseSupply",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "id": "lawine",
+      "name": "Lawinendonner",
+      "count": 2,
+      "effects": [
+        {
+          "type": "advanceClock"
+        }
+      ]
+    },
+    {
+      "id": "wolfsspur",
+      "name": "Wolfsspuren",
+      "count": 2,
+      "effects": [
+        {
+          "type": "spawnMonster"
+        }
+      ]
     }
   ]
 }
