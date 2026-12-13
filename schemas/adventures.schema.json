@@ -45,6 +45,19 @@
       "terror": { "$ref": "common.schema.json#/$defs/effects" },
       "midnight": { "$ref": "common.schema.json#/$defs/effects" },
       "onEnter": { "$ref": "common.schema.json#/$defs/effects" },
+      "deck": { "$ref": "common.schema.json#/$defs/id" },
+      "special": { "type": "boolean" },
+      "back": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "common.schema.json#/$defs/text" },
+          "difficulty": { "enum": ["easy", "normal", "hard"] },
+          "onReveal": { "$ref": "common.schema.json#/$defs/effects" },
+          "midnight": { "$ref": "common.schema.json#/$defs/effects" }
+        }
+      },
       "lock": { "$ref": "common.schema.json#/$defs/dieId" }
     }
   }

@@ -581,8 +581,28 @@ function monsterSlotNote(card, m) {
   return `<span class="mon-note">${esc(t('mon.extra'))}</span>`;
 }
 
+/** Verdeckte Karte (§26): nur die Rückseite ist bekannt. */
+function hiddenCardHtml(slot, { interactive = true, focus = false } = {}) {
+  const s = ui.state;
+  const back = ix().adventures[slot.id].back || {};
+  const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
+  const expanded = focus || ui.expanded === slot.uid;
+  return `<article class="card hidden-card ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
+    <header><h3>${esc(back.name || t('card.hidden'))}</h3>${back.difficulty ? `<span class="badge diff ${back.difficulty}">${esc(t('diff.' + back.difficulty))}</span>` : ''}</header>
+    <p class="hint">${esc(t('card.hiddenHint'))}</p>
+    <dl class="fx">
+      ${back.onReveal && back.onReveal.length ? `<dt class="bad">${esc(t('card.onReveal'))}</dt><dd class="chips">${effectChips(back.onReveal)}</dd>` : ''}
+      ${back.midnight && back.midnight.length ? `<dt>${iconHtml('clock')}${esc(term('midnight'))}</dt><dd class="chips">${effectChips(back.midnight)}</dd>` : ''}
+    </dl>
+    ${slot.monsters.length ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
+    ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
+    ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}">${t('game.goHere')}</button>` : ''}
+  </article>`;
+}
+
 function cardHtml(slot, { interactive = true, attempt = null, focus = false } = {}) {
   const s = ui.state;
+  if (slot.hidden && !attempt) return hiddenCardHtml(slot, { interactive, focus });
   const card = ix().adventures[slot.id];
   const tasks = E.tasksOf(s, ui.pack, slot);
   const open = attempt ? E.openTasks(s, ui.pack).map((x) => x.key) : [];
@@ -624,7 +644,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${artHtml(slot.id, `art banner ${expanded && !attempt ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
-    ${slot.portal || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
+    ${slot.portal || slot.special || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     <ol class="tasks">${taskRows}</ol>
     <dl class="fx">
       <dt class="good"><span class="fx-mark" aria-hidden="true">✓</span>${t('game.reward')}</dt><dd class="chips">${effectChips(card.reward)}</dd>
@@ -662,7 +682,9 @@ function focusUid(s) {
 
 function locName(s, uid) {
   if (E.isEntranceLoc(uid)) return entView(s, uid)?.name || term('base');
-  return ix().adventures[E.findSlot(s, uid).slot.id].name;
+  const slot = E.findSlot(s, uid).slot;
+  const card = ix().adventures[slot.id];
+  return slot.hidden ? (card.back && card.back.name) || t('card.hidden') : card.name;
 }
 
 function hereHtml(s, uid) {
@@ -735,6 +757,13 @@ function mapHtml(s) {
       .join('');
   const tiles = s.board.filter(Boolean).map((slot) => {
     const card = ix().adventures[slot.id];
+    if (slot.hidden) {
+      const back = card.back || {};
+      const mons = slot.monsters.filter((m) => !m.defeated);
+      return `<button class="tile hidden-card ${slot.uid === sel ? 'sel' : ''}" data-act="focus" data-uid="${slot.uid}">
+      <span class="tile-head"><b>${esc(back.name || t('card.hidden'))}</b>${back.difficulty ? `<span class="badge diff ${back.difficulty}">${esc(t('diff.' + back.difficulty))}</span>` : ''}</span>
+      <span class="tile-foot"><small>${esc(t('card.hidden'))}</small>${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${who(slot.uid)}</span></button>`;
+    }
     const tasks = E.tasksOf(s, ui.pack, slot);
     const free = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
     const mons = slot.monsters.filter((m) => !m.defeated);
@@ -1033,7 +1062,7 @@ function logText(e) {
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
   adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
-  adventureWon: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
+  adventureWon: 'good', adventurePlaced: 'good', stageChanged: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };

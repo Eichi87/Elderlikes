@@ -87,6 +87,7 @@ export function effectText(e) {
     sym: term(e.sym),
     entrance: e.entrance ? modName('entrances', e.entrance) : t('eff.anEntrance'),
     track: e.track ? modName('tracks', e.track) : '',
+    adventure: e.adventure ? ((pack && pack.adventures.find((x) => x.id === e.adventure)) || {}).name || e.adventure : '',
   };
   if (e.type === 'choose') return t('eff.choose', { text: (e.options || []).map((o) => effectsText(o)).join(t('eff.or')) });
   let text = t(e.type === 'loseItem' && e.deck ? 'eff.loseItemDeck' : `eff.${e.type}`, p);
@@ -125,11 +126,11 @@ export function itemUseText(def) {
 // Ersatzsymbole, wenn das Paket in visuals.json → icons keines liefert.
 const FALLBACK = {
   res_health: '❤', res_sanity: '🧠', res_clue: '🔎', res_victory: '🏆', res_key: '🗝', res_doom: '🌑', clock: '🕛',
-  choose: '⇄', any: '☝', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', skill: '★', relic: '⚱',
+  choose: '⇄', any: '☝', stage: '⛰', bless: '☀', curse: '☾', track: '▸', entrance: '⌂', skill: '★', relic: '⚱',
   item_common: '🎒', item_rare: '💎', spell: '✦', ally: '🤝', item: '🎒',
   portal: '🌀', monster: '☠', fail: '✖', die: '🎲', all: '👥', heal: '✚',
 };
-const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless']);
+const GOOD = new Set(['gain', 'healFull', 'drawItem', 'gainKey', 'removeDoom', 'addDie', 'openPortal', 'skipClock', 'returnMonster', 'openEntrance', 'retreatTrack', 'bless', 'placeAdventure', 'nextStage', 'revealAdventure']);
 
 /** Symbol für eine Ressource oder einen Begriff: Paketsymbol, sonst ein Ersatz-Emoji. */
 function fxIcon(key) {
@@ -170,6 +171,7 @@ export function effectChip(e, { short = false } = {}) {
     case 'skipClock': ico = fxIcon('clock'); num = '✋'; label = t('fx.skipClock'); break;
     case 'returnMonster': ico = fxIcon('monster'); num = '↩'; label = t('fx.returnMonster'); break;
     case 'choose': ico = fxIcon('choose'); label = effectText(e); break;
+    case 'placeAdventure': case 'nextStage': case 'revealAdventure': case 'discardAdventure': ico = fxIcon('stage'); label = effectText(e); break;
     case 'bless': ico = fxIcon('bless'); label = t('fx.bless'); break;
     case 'curse': ico = fxIcon('curse'); label = t('fx.curse'); break;
     case 'advanceTrack': ico = fxIcon('track'); num = `+${n}`; label = modName('tracks', e.track); break;

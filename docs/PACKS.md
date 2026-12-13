@@ -169,6 +169,10 @@ In `items.json` gibt es die Kartenarten `skill` und `relic` (Begriffe `skill`, `
 
 In `dice.json` je ein Würfel mit `"role": "blessing"` und `"role": "curse"` (`count` 1, meist dieselben Seiten wie der Standardwürfel). Dann gibt es die Effekte `bless` und `curse` (auch mit `target: "all"`) und die Aufgabenkosten `{ "cost": "curse" }`. Regeln: RULES.md §25.
 
+### Verdeckte Abenteuer, Etappen, Spezialabenteuer (ab App 0.18.0)
+
+Abenteuer optional: `deck` (Stapel-ID, ohne Angabe Hauptstapel), `special: true` (Spezialabenteuer, nicht im Stapel), `back` (Rückseite: `name`, `difficulty` = `easy`/`normal`/`hard`, `onReveal`, `midnight`). Ereignisse optional: `deck`. Formate optional: `deck`, `eventDeck`, `hidden`, `faceUp` (0–6), `specials` (IDs). Effekte: `placeAdventure` (`adventure`), `nextStage` (`advDeck` und/oder `eventDeck`), `revealAdventure`, `discardAdventure`. Der Hauptstapel braucht weiter mindestens 6 Abenteuer, jeder Formatstapel ebenso. Regeln: RULES.md §26.
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.

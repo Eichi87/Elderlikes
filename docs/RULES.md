@@ -491,3 +491,14 @@ Verfügbar, wenn das Paket je einen Würfel mit `role: "blessing"` und `role: "c
 - Nach jedem Wurf und Neuwurf: Zeigt der Fluchwürfel dasselbe Ergebnis (Symbol und Zahl) wie ein anderer Würfel, werden beide abgelegt. Die App nimmt den ersten passenden. Bleibt danach kein Würfel übrig, scheitert der Versuch.
 - Der Fluch verfällt, wenn die Figur ein Abenteuer besteht oder der Erzfeind erwacht. Wird eine verfluchte Figur gesegnet, verliert sie nur den Fluch.
 - Ein zweiter Fluch kostet die Figur (sie geht verloren).
+
+## 26. Verdeckte Abenteuer, Etappen und Spezialabenteuer (ab App 0.18.0)
+
+- **Stapel:** Abenteuer und Ereignisse können einem Stapel (`deck`) angehören; ohne Angabe gehören sie zum Hauptstapel. Ohne Spielformat spielt man nur mit dem Hauptstapel. Ein Format kann einen anderen Abenteuer- (`deck`) und Ereignisstapel (`eventDeck`) wählen.
+- **Verdeckt:** Mit `hidden` im Format liegen zu Beginn nur die ersten `faceUp` Abenteuer offen, alle anderen und alle später nachgelegten verdeckt (sofern sie eine Rückseite `back` haben). Von einer verdeckten Karte sieht man Name und Schwierigkeit der Rückseite, ihre Mitternachtseffekte und ihre Monster.
+- Wer auf eine verdeckte Karte zieht, handelt zuerst die Rückseite ab (`onReveal`), dann wird sie aufgedeckt, dann folgen „Beim Betreten“-Effekte, danach der Versuch wie gewohnt. Die Würfelsperre der Vorderseite gilt erst ab dem Aufdecken.
+- Zu Mitternacht wirkt eine verdeckte Karte mit der Rückseite (`back.midnight`), nicht mit der Vorderseite.
+- Monster dürfen auf verdeckte Karten, aber nur angehängt. Beim Aufdecken kommen sie auf freie Monsterplätze.
+- **Etappen:** `nextStage` mit `advDeck` (und/oder `eventDeck`) wechselt den Stapel, aus dem nachgelegt wird. Ausliegende Karten und Trophäen bleiben; Trophäen aus einer anderen Etappe kommen nicht zurück in den Stapel.
+- **Spezialabenteuer** (`special`) liegen nie in einem Stapel. Sie kommen durch das Format (`specials`) oder den Effekt `placeAdventure` ins Spiel, werden nicht abgelegt, bekommen keine Monster und verschwinden, wenn sie bestanden sind.
+- Weitere Effekte: `revealAdventure` (zufällige verdeckte Karte ohne Rückseiteneffekt aufdecken), `discardAdventure` (ein offenes normales Abenteuer ohne Monster, Figuren und Sperre ablegen und ersetzen).

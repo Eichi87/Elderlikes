@@ -517,5 +517,20 @@
   "log.curseLifted": "Der Fluch auf {pid} ist gebrochen.",
   "log.blessingLost": "{pid} verliert den Segen.",
   "log.curseDevours": "Ein zweiter Fluch trifft {pid}.",
-  "log.curseMatched": "Der Fluch frisst einen Würfel: {face}"
+  "log.curseMatched": "Der Fluch frisst einen Würfel: {face}",
+  "card.hidden": "verdeckt",
+  "card.hiddenHint": "Verdeckte Karte. Wer hierher zieht, deckt sie auf.",
+  "card.onReveal": "Beim Aufdecken",
+  "card.special": "Spezial",
+  "diff.easy": "leicht",
+  "diff.normal": "mittel",
+  "diff.hard": "schwer",
+  "eff.placeAdventure": "„{adventure}“ kommt ins Spiel",
+  "eff.nextStage": "nächste Etappe",
+  "eff.revealAdventure": "1 verdeckte Karte aufdecken",
+  "eff.discardAdventure": "1 offene Karte ablegen und ersetzen",
+  "log.adventurePlaced": "„{adventure}“ liegt jetzt aus.",
+  "log.revealed": "Aufgedeckt: „{adventure}“",
+  "log.stageChanged": "Eine neue Etappe beginnt.",
+  "log.adventureDiscarded": "„{adventure}“ wird abgelegt und ersetzt."
 }
