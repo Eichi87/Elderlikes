@@ -1,0 +1,30 @@
+{
+  "phobias": [
+    { "id": "thalassophobie", "name": "Angst vor dem Meer", "flavor": "Schon das Rauschen der Brandung lässt ihn erstarren.", "triggers": [{ "on": "midnight", "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] }] },
+    { "id": "nyktophobie", "name": "Angst vor der Nacht", "flavor": "Jede Laterne, die erlischt, ist ein Verrat.", "triggers": [{ "on": "terror", "effects": [{ "type": "lose", "res": "res_health", "amount": 1 }] }] },
+    { "id": "verfolgt", "name": "Verfolgt", "flavor": "Schritte hinter ihm, die nie zu sehen sind.", "triggers": [{ "on": "move", "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] }] },
+    { "id": "zitternde-haende", "name": "Zitternde Hände", "flavor": "Die Feder kratzt nur noch Linien, die niemand lesen kann.", "rules": { "noFocus": true } },
+    { "id": "menschenscheu", "name": "Menschenscheu", "flavor": "Er erträgt niemanden mehr in seiner Nähe.", "rules": { "noAssist": true } },
+    { "id": "selbstzweifel", "name": "Selbstzweifel", "flavor": "Jeder Fehlschlag bestätigt, was er schon immer wusste.", "triggers": [{ "on": "adventureFailed", "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] }] },
+    { "id": "schlaflos", "name": "Schlaflos", "flavor": "Seit Tagen hat er die Augen nicht geschlossen.", "immediate": [{ "type": "loseMax", "res": "res_health", "amount": 1 }] },
+    { "id": "stimmen", "name": "Stimmen im Kopf", "flavor": "Sie flüstern Koordinaten, die es auf keiner Karte gibt.", "triggers": [{ "on": "turnStart", "effects": [{ "type": "choose", "options": [[{ "type": "lose", "res": "res_sanity", "amount": 1 }], [{ "type": "advanceClock" }]] }] }] }
+  ],
+  "epitaphs": [
+    { "id": "auf-see-geblieben", "name": "Auf See geblieben", "flavor": "Man fand nur seinen Hut am Kai.", "effects": [{ "type": "addDoom", "n": 1 }] },
+    { "id": "sein-notizbuch", "name": "Sein Notizbuch", "flavor": "Die letzten Seiten sind voller Hinweise.", "effects": [{ "type": "gain", "res": "res_clue", "amount": 2 }] },
+    { "id": "stille-andacht", "name": "Stille Andacht", "flavor": "Die Überlebenden stehen schweigend am Grab.", "effects": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] },
+    { "id": "vermaechtnis", "name": "Vermächtnis", "flavor": "Er hinterließ einen Schlüssel und eine Adresse.", "effects": [{ "type": "drawItem", "deck": "item_common" }] },
+    { "id": "kein-grab", "name": "Kein Grab", "flavor": "Was von ihm übrig war, holte die Flut.", "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] },
+    { "id": "letzte-warnung", "name": "Eine letzte Warnung", "flavor": "Mit Blut an die Wand geschrieben: NICHT DIE GLOCKE.", "effects": [{ "type": "skipClock" }] }
+  ],
+  "battles": [
+    { "id": "verzweifelter-ansturm", "name": "Verzweifelter Ansturm", "flavor": "Jetzt oder nie.", "first": "players" },
+    { "id": "die-flut-steigt", "name": "Die Flut steigt", "flavor": "Das Wasser reicht schon bis zu den Knien.", "first": "boss" },
+    { "id": "wahnsinnige-visionen", "name": "Wahnsinnige Visionen", "flavor": "Was sie sehen, hat keine Form.", "first": "players", "onTurn": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] },
+    { "id": "zorn-des-alten", "name": "Zorn des Alten", "flavor": "Der Himmel reißt auf.", "first": "boss", "bossAttack": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }] },
+    { "id": "letzter-mut", "name": "Letzter Mut", "flavor": "Sie halten einander fest.", "first": "players", "onTurn": [{ "type": "gain", "res": "res_health", "amount": 1 }] },
+    { "id": "ruhe-vor-dem-sturm", "name": "Ruhe vor dem Sturm", "flavor": "Für einen Atemzug schweigt das Meer.", "start": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] },
+    { "id": "beben", "name": "Beben", "flavor": "Die Kaimauer bricht.", "start": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }] },
+    { "id": "kalte-entschlossenheit", "name": "Kalte Entschlossenheit", "flavor": "Keine Angst mehr. Nur noch Arbeit.", "first": "players" }
+  ]
+}

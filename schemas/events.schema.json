@@ -19,17 +19,7 @@
       "persistent": { "type": "boolean" },
       "expert": { "type": "boolean" },
       "options": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "common.schema.json#/$defs/effects" } },
-      "rules": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "noFocus": { "const": true },
-          "noAssist": { "const": true },
-          "shopClosed": { "const": true },
-          "noFreeHeal": { "const": true },
-          "noClues": { "const": true }
-        }
-      }
+      "rules": { "$ref": "common.schema.json#/$defs/rules" }
     }
   }
 }

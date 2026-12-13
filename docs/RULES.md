@@ -429,3 +429,29 @@ Die Erweiterungen bringen viele kleine Regeln mit, die mehrere von ihnen teilen.
 
 - `options` an einem Ereignis (Dilemma): Beim Ziehen wählt der Spieler am Zug eine der Effektlisten für die Gruppe.
 - `expert: true`: Expertenereignis. Es kommt nur in den Stapel, wenn die Spieloption „Expertenereignisse“ an ist (Standard aus). Die Option erscheint nur bei Paketen, die solche Ereignisse haben.
+
+## 23. Module aus „Grave Consequences“ (ab App 0.15.0)
+
+Drei unabhängige Module, jedes als Spieloption (Standard aus). Die Karten kommen aus `modules.json` des Pakets; ohne Karten erscheint die Option nicht.
+
+### 23.1 Phobien
+
+- Sinkt der Verstand einer Figur vor dem Erwachen auf 0 oder darunter, geht sie nicht verloren. Sie zieht eine Phobie, ihr Verstand wird voll aufgefüllt und das Verhängnis steigt um 1. Die Phobie bleibt, solange die Figur lebt, und lässt sich nicht entfernen.
+- Müsste sie eine vierte Phobie ziehen, geht sie stattdessen verloren. Ihre Phobien kommen zurück in den Stapel.
+- Ausdauer 0 bleibt tödlich, auch wenn gleichzeitig der Verstand auf 0 fällt.
+- Nach dem Erwachen gibt es keine neuen Phobien mehr; vorhandene wirken weiter. Verstand 0 im Endkampf kostet die Figur.
+- Wirkung: sofort beim Ziehen (`immediate`), ausgelöst (`triggers`: Zugbeginn, Mitternacht, Ortswechsel, Terror, bestandenes oder gescheitertes Abenteuer) oder als Regel (`rules`, z. B. kein Fokussieren), die im Zug dieser Figur gilt.
+- Ist der Phobie-Stapel leer, gibt es keine Phobie: Die Figur geht verloren.
+
+### 23.2 Grabinschriften
+
+Geht eine Figur verloren (auch im Endkampf), wird eine Grabinschrift gezogen, abgehandelt und offen beiseitegelegt. Ihre Effekte treffen die Ersatzfigur, sonst die Figur am Zug. Ist der Stapel leer, gibt es keine mehr.
+
+### 23.3 Epischer Endkampf
+
+- Beim Erwachen (auch zu Mitternacht) wird statt des sofortigen Angriffs die erste Kampfkarte aufgedeckt. Sie sagt, wer in dieser Runde zuerst angreift.
+- **Figuren zuerst:** Die Figuren greifen nacheinander an, die Uhr läuft wie gewohnt. Zu Mitternacht greift der Erzfeind an, dann wird die nächste Kampfkarte aufgedeckt.
+- **Erzfeind zuerst:** Der Erzfeind greift beim Aufdecken sofort an. Danach greifen die Figuren bis Mitternacht an; zu Mitternacht greift er nicht noch einmal an, sondern die nächste Karte wird aufgedeckt.
+- Zusatzeffekte der Karte: beim Aufdecken (`start`), zu Beginn jedes Angriffs einer Figur (`onTurn`), bei jedem Angriff des Erzfeindes (`bossAttack`).
+- Kampfereignisse (Karten ohne Reihenfolge) wirken beim Aufdecken; danach wird sofort die nächste Karte aufgedeckt.
+- Ist der Stapel aufgebraucht, werden alle Karten außer der aktuellen neu gemischt.

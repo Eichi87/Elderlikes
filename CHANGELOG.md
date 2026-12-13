@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.15.0] – 2026-12-13
+
+Zweite Stufe des Erweiterungsplans: die drei Module aus „Grave Consequences“ (docs/RULES.md §23). Jedes ist eine eigene Spieloption, Standard aus.
+
+### Neu
+- **Phobien:** Verstand 0 vor dem Erwachen kostet nicht mehr die Figur. Sie zieht eine Phobie, Verstand wieder voll, +1 Verhängnis. Die vierte Phobie kostet die Figur. Phobien wirken sofort, über Auslöser (Zugbeginn, Mitternacht, Ortswechsel, Terror, Abenteuer bestanden/gescheitert) oder als Regel im eigenen Zug. Anzeige im Reiter (😱) und im Rucksack.
+- **Grabinschriften:** Geht eine Figur verloren, wird eine gezogen und abgehandelt.
+- **Epischer Endkampf:** Kampfkarten bestimmen, wer in jeder Runde zuerst angreift, und bringen Zusatzeffekte; Kampfereignisse dazwischen. Die aktuelle Karte steht in der Endkampf-Anzeige.
+- Neue optionale Paketdatei `modules.json` mit Schema (docs/PACKS.md). Das Testpaket „Die Feste am Nebelpass“ 1.5.0 und „Die Flut von Kingsport“ 1.2.0 (8 Phobien, 6 Grabinschriften, 8 Kampfkarten) bringen Karten mit.
+- docs/PACKS.md beschreibt jetzt auch die Bausteine aus 0.14.0.
+
+### Geändert
+- Ereignis-Regeln (`rules`) liegen jetzt als gemeinsame Definition im Schema und gelten auch für Phobien.
+- Offline-Cache `elderlikes-0.15.0`.
+
 ## [0.14.0] – 2026-12-13
 
 Erste Stufe des Erweiterungsplans: gemeinsame Bausteine, die mehrere Erweiterungen brauchen (docs/RULES.md §22).

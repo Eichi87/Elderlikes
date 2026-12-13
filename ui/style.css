@@ -800,3 +800,10 @@ button.suggest small .sym { width: 1.2em; height: 1.2em; }
 button.suggest b { display: block; }
 button.suggest small { display: block; opacity: .85; }
 .die.hinted:not(.sel) { outline: 2px dashed var(--accent); outline-offset: 3px; }
+
+/* Module (ab 0.15.0): Phobien im Rucksack, Kampfkarte im Endkampf */
+.tab-bag.phobia { margin-left: .4em; color: var(--danger); }
+.phobias ul { list-style: none; margin: 0 0 .8em; padding: 0; display: grid; gap: .4em; }
+.phobias li { display: grid; gap: .1em; padding: .5em .7em; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: 10px; }
+.phobias li small { color: var(--text-dim); }
+.event.boss .battle { display: block; margin-top: .3em; color: var(--text); }

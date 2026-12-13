@@ -1,0 +1,19 @@
+{
+  "phobias": [
+    { "id": "angst-vor-dunkelheit", "name": "Angst vor der Dunkelheit", "flavor": "Ohne Fackel geht er keinen Schritt mehr.", "triggers": [{ "on": "midnight", "effects": [{ "type": "lose", "res": "res_health", "amount": 1 }] }] },
+    { "id": "zittrige-haende", "name": "Zittrige Hände", "flavor": "Die Würfel rutschen ihm immer wieder aus der Hand.", "rules": { "noFocus": true } },
+    { "id": "verfolgungswahn", "name": "Verfolgungswahn", "flavor": "Jemand folgt ihm. Ganz sicher.", "triggers": [{ "on": "move", "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] }] },
+    { "id": "schreckhaft", "name": "Schreckhaft", "flavor": "Ein Rabe, und schon liegt er am Boden.", "triggers": [{ "on": "terror", "effects": [{ "type": "lose", "res": "res_health", "amount": 1 }] }] }
+  ],
+  "epitaphs": [
+    { "id": "letzte-worte", "name": "Letzte Worte", "flavor": "Er flüsterte einen Namen. Er war wichtig.", "effects": [{ "type": "gain", "res": "res_clue", "amount": 1, "target": "all" }] },
+    { "id": "stilles-grab", "name": "Ein stilles Grab", "flavor": "Niemand weiß, wer hier liegt.", "effects": [{ "type": "addDoom", "n": 1 }] },
+    { "id": "ehrenwache", "name": "Ehrenwache", "flavor": "Die Wache salutiert, als der Sarg vorbeigetragen wird.", "effects": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] }
+  ],
+  "battles": [
+    { "id": "sturmangriff", "name": "Sturmangriff", "flavor": "Die Helden stürmen vor, bevor der Schatten sich sammelt.", "first": "players" },
+    { "id": "schattenwelle", "name": "Schattenwelle", "flavor": "Eine Welle aus Finsternis rollt über den Hof.", "first": "boss", "bossAttack": [{ "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] },
+    { "id": "letzte-bastion", "name": "Letzte Bastion", "flavor": "Rücken an Rücken stehen sie auf der Mauer.", "first": "players", "onTurn": [{ "type": "gain", "res": "res_health", "amount": 1 }] },
+    { "id": "atempause", "name": "Atempause", "flavor": "Für einen Herzschlag weicht der Schatten zurück.", "start": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] }
+  ]
+}
