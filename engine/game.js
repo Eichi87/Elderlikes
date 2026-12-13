@@ -52,6 +52,8 @@ export function indexPack(pack) {
     dice: pack.dice.dice,
     // Module aus modules.json (ab 0.15.0), alle optional.
     phobias: by(pack.modules && pack.modules.phobias),
+    encounters: by(pack.modules && pack.modules.encounters),
+    groups: by(pack.modules && pack.modules.groups),
     epitaphs: by(pack.modules && pack.modules.epitaphs),
     battles: by(pack.modules && pack.modules.battles),
     entrances: by(pack.modules && pack.modules.entrances),
@@ -461,7 +463,7 @@ function nextStage(s, ix, e) {
 function discardAdventure(s, ix) {
   const cand = s.board
     .map((sl, i) => ({ sl, i }))
-    .filter(({ sl, i }) => sl && i < BOARD_SIZE && !sl.portal && !sl.special && !sl.monsters.length && !s.players.some((p) => p.location === sl.uid) && !ix.adventures[sl.id].lock);
+    .filter(({ sl, i }) => sl && i < BOARD_SIZE && !sl.portal && !sl.special && !sl.gate && !sl.monsters.length && !s.players.some((p) => p.location === sl.uid) && !ix.adventures[sl.id].lock);
   if (!cand.length) return;
   const { sl, i } = cand[randInt(s, cand.length)];
   releaseLocks(s, sl.uid);
@@ -469,17 +471,96 @@ function discardAdventure(s, ix) {
   fillSlot(s, ix, i);
 }
 
-function openPortal(s, ix) {
+/** Aktives Spielformat oder null. */
+function formatOf(s, ix) {
+  return (s.options && s.options.format && ix.formats[s.options.format]) || null;
+}
+
+// ---------------------------------------------------------------- Tore, Begegnungen, Gruppen (§27, ab 0.19.0)
+
+/** Tor öffnen (§27.1): Portal-Abenteuer auslegen und mit einem offenen normalen Abenteuer verbinden. */
+function openGate(s, ix) {
+  const fm = formatOf(s, ix);
+  const open = s.board.filter((sl) => sl && sl.gateFor).length;
+  if (open >= fm.gates) {
+    log(s, 'gatesExhausted');
+    spawnMonster(s, ix);
+    return;
+  }
+  const free = () => s.board.slice(0, BOARD_SIZE).filter((sl) => sl && !sl.gate && !sl.sealed && !sl.special);
+  if (!free().length) {
+    for (const sl of s.board) if (sl) delete sl.sealed;
+    log(s, 'sealsBroken');
+    addDoom(s, ix, 1);
+    if (!free().length) return;
+  }
+  const portalUid = openPortal(s, ix, true);
+  if (!portalUid) return;
+  const list = free();
+  const target = list[randInt(s, list.length)];
+  const portal = findSlot(s, portalUid).slot;
+  target.gate = portal.uid;
+  portal.gateFor = target.uid;
+  for (const p of s.players) if (p.location === target.uid) p.location = 'base';
+  log(s, 'gateOpened', { adventure: target.id, portal: portal.id });
+}
+
+/** Tor schließen: Siegel auf das verbundene Abenteuer; `discard` legt das Portal-Abenteuer ohne Effekt ab. */
+function sealGate(s, ix, portalSlot, discard) {
+  const target = s.board.find((sl) => sl && sl.uid === portalSlot.gateFor);
+  if (target) {
+    delete target.gate;
+    target.sealed = true;
+    log(s, 'gateSealed', { adventure: target.id });
+  }
+  delete portalSlot.gateFor;
+  if (discard) {
+    const i = s.board.indexOf(portalSlot);
+    releaseLocks(s, portalSlot.uid);
+    for (const p of s.players) if (p.location === portalSlot.uid) p.location = 'base';
+    s.board.splice(i, 1);
+    s.decks.portal.push(portalSlot.id);
+  }
+}
+
+/** Begegnungskarte ziehen und abhandeln (§27.2). */
+function drawEncounter(s, ix, p) {
+  const all = Object.keys(ix.encounters);
+  if (!all.length) return;
+  if (!s.decks.encounter || !s.decks.encounter.length) s.decks.encounter = shuffle(s, all);
+  const id = s.decks.encounter.shift();
+  const card = ix.encounters[id];
+  log(s, 'encounter', { pid: p.id, encounter: id });
+  applyEffects(s, ix, card.effects || [], { pid: p.id });
+  if (card.options) offerEffects(s, ix, card.options, p.id, { kind: 'encounter', encounter: id });
+}
+
+function joinGroup(s, ix, p, group, force) {
+  if (!ix.groups[group] || p.group === group) return;
+  if (p.group && !force) {
+    // Nur eine Mitgliedschaft: behalten oder wechseln.
+    offerEffects(s, ix, [[{ type: 'joinGroup', group: p.group, force: true }], [{ type: 'joinGroup', group, force: true }]], p.id, { kind: 'effects' });
+    return;
+  }
+  p.group = group;
+  log(s, 'joinedGroup', { pid: p.id, group });
+}
+
+function openPortal(s, ix, asGate = false) {
+  // Mit Toren im Format öffnet ein Portal-Effekt ein Tor (§27.1).
+  if (!asGate && formatOf(s, ix) && formatOf(s, ix).gates) return openGate(s, ix);
   const id = drawAdventure(s, ix, 'portal');
   if (!id) {
     log(s, 'deckEmpty', { deck: 'portal' });
-    return;
+    return null;
   }
   const slot = { uid: newUid(s), id, portal: true, monsters: [] };
+  if (s.hiddenNew && ix.adventures[id].back) slot.hidden = true;
   s.board.push(slot);
   log(s, 'portalOpened', { adventure: id });
   const card = ix.adventures[id];
-  if (card.lock) lockDie(s, card.lock, slot.uid);
+  if (card.lock && !slot.hidden) lockDie(s, card.lock, slot.uid);
+  return slot.uid;
 }
 
 function drawEvent(s, ix) {
@@ -825,7 +906,10 @@ function prunePending(s, ix) {
 function advanceClock(s, n = 1) {
   for (let k = 0; k < n; k++) {
     s.clock = (s.clock + 1) % CLOCK_STEPS;
-    if (s.clock === 0) s.turn.crossed = true;
+    if (s.clock === 0) {
+      s.turn.crossed = true;
+      s.turn.crossings = (s.turn.crossings || 0) + 1;
+    }
   }
 }
 
@@ -985,6 +1069,28 @@ export function applyEffects(s, ix, effects, ctx) {
         break;
       case 'curse':
         for (const p of targets) cursePlayer(s, ix, p);
+        break;
+      case 'openGate':
+        if (formatOf(s, ix) && formatOf(s, ix).gates) for (let k = 0; k < (e.n || 1); k++) openGate(s, ix);
+        else for (let k = 0; k < (e.n || 1); k++) openPortal(s, ix);
+        break;
+      case 'closeGate': {
+        const gates = s.board.filter((sl) => sl && sl.gateFor);
+        if (gates.length) sealGate(s, ix, gates[randInt(s, gates.length)], true);
+        break;
+      }
+      case 'joinGroup':
+        for (const p of targets) joinGroup(s, ix, p, e.group, e.force);
+        break;
+      case 'leaveGroup':
+        for (const p of targets)
+          if (p.group) {
+            log(s, 'leftGroup', { pid: p.id, group: p.group });
+            delete p.group;
+          }
+        break;
+      case 'drawEncounter':
+        for (const p of targets) drawEncounter(s, ix, p);
         break;
       case 'placeAdventure':
         placeAdventure(s, ix, e.adventure);
@@ -1488,6 +1594,17 @@ function attemptSucceeded(s, ix) {
   const p = activePlayer(s);
   const { slot, index } = findSlot(s, at.target);
   const card = ix.adventures[slot.id];
+  // Monster auf Gruppenaufgaben eines Mitglieds gehen zurück in den Pool statt als Trophäe (§27.3).
+  if (p.group) {
+    for (const m of [...slot.monsters]) {
+      const def = m.slot === null || m.slot === undefined ? null : (card.monsterSlots || [])[m.slot];
+      if (def && def.task !== undefined && card.tasks[def.task] && card.tasks[def.task].group === p.group && !s.turn.defeated.includes(m.uid)) {
+        slot.monsters = slot.monsters.filter((x) => x !== m);
+        releaseLocks(s, m.uid);
+        s.monsterPool.push(m.id);
+      }
+    }
+  }
   for (const m of slot.monsters) if (!s.turn.defeated.includes(m.uid)) s.turn.defeated.push(m.uid);
   collectDefeated(s, ix);
   releaseLocks(s, slot.uid);
@@ -1498,6 +1615,11 @@ function attemptSucceeded(s, ix) {
   else fillSlot(s, ix, index);
   log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
   at.done = 'success';
+  if (slot.gateFor) sealGate(s, ix, slot, false);
+  if (card.groupReward && p.group === card.groupReward.group) {
+    log(s, 'groupReward', { pid: p.id, group: p.group });
+    applyEffects(s, ix, card.groupReward.effects, { pid: p.id });
+  }
   if (p.cursed) {
     p.cursed = false;
     log(s, 'curseLifted', { pid: p.id });
@@ -1626,6 +1748,11 @@ function endTurn(s, ix) {
       if (!s.turn.skipClock) advanceClock(s, 1);
       log(s, 'clockTick', { pos: s.clock, toMidnight: s.clock === 0 ? CLOCK_STEPS : CLOCK_STEPS - s.clock });
       if (s.turn.crossed) midnight(s, ix);
+      // Mehrfach Mitternacht in einem Zug (§27.4): Effekte nur einmal, jede weitere kostet 1 Verhängnis.
+      if (s.turn.crossings > 1 && formatOf(s, ix) && formatOf(s, ix).extraMidnightDoom && !s.result) {
+        log(s, 'extraMidnight', { n: s.turn.crossings - 1 });
+        addDoom(s, ix, s.turn.crossings - 1);
+      }
       settle(s, ix);
       if (s.result) {
         s.turn.phase = 'over';
@@ -1678,6 +1805,21 @@ function createAttempt(s, target) {
     done: null,
   };
   blessCurseDice(s, target);
+}
+
+/** Gruppenaufgaben (§27.3): Für Mitglieder der Gruppe gelten sie zu Beginn des Versuchs als gelöst. */
+function groupTasks(s, ix, p) {
+  const at = s.turn.attempt;
+  if (!at || at.target === 'boss' || !p.group) return;
+  const slot = findSlot(s, at.target).slot;
+  const card = ix.adventures[slot.id];
+  for (const tk of tasksOf(s, packFromIx(ix), slot)) {
+    const n = tk.key[0] === 't' ? Number(tk.key.slice(1)) : -1;
+    if (n >= 0 && card.tasks[n] && card.tasks[n].group === p.group && !at.solved.includes(tk.key)) {
+      at.solved.push(tk.key);
+      log(s, 'groupTask', { pid: p.id, group: p.group });
+    }
+  }
 }
 
 // ---------------------------------------------------------------- Segen und Fluch (§25, ab 0.17.0)
@@ -1861,14 +2003,19 @@ const HANDLERS = {
     const toEntrance = isEntranceLoc(a.to);
     if (toEntrance && a.to !== 'base' && !entranceAt(s, a.to)) fail('badTarget', a.to);
     if (!toEntrance && !findSlot(s, a.to)) fail('badTarget', a.to);
+    // Abenteuer mit offenem Tor sind gesperrt (§27.1).
+    if (!toEntrance && findSlot(s, a.to).slot.gate) fail('gateBlocked', a.to);
     const stayed = p.location === a.to;
     p.location = a.to;
     s.turn.phase = 'action';
     if (!toEntrance) createAttempt(s, a.to);
     log(s, 'moved', { pid: p.id, to: toEntrance ? a.to : findSlot(s, a.to).slot.id });
     if (!toEntrance) revealSlot(s, ix, findSlot(s, a.to).slot, p);
+    if (!toEntrance) groupTasks(s, ix, p);
     // Beim Betreten (§22): nur wer neu hinzieht, nicht wer stehen bleibt.
     if (!toEntrance && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
+    // Begegnungssymbol (§27.2): vor dem Versuch eine Begegnung abhandeln, auch beim Stehenbleiben.
+    if (!toEntrance && findSlot(s, a.to) && ix.adventures[findSlot(s, a.to).slot.id].encounter) drawEncounter(s, ix, p);
     if (!stayed) fireTriggers(s, ix, p, 'move');
   },
 

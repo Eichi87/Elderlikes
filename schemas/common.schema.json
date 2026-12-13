@@ -33,7 +33,8 @@
             "addDoom", "removeDoom", "addDie", "failAdventure", "discardDice", "advanceClock", "loseItem",
             "choose", "skipClock", "returnMonster", "loseKey",
             "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack", "bless", "curse",
-            "placeAdventure", "nextStage", "revealAdventure", "discardAdventure"
+            "placeAdventure", "nextStage", "revealAdventure", "discardAdventure",
+            "openGate", "closeGate", "joinGroup", "leaveGroup", "drawEncounter"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },
@@ -49,6 +50,8 @@
         "adventure": { "$ref": "#/$defs/id" },
         "advDeck": { "$ref": "#/$defs/id" },
         "eventDeck": { "$ref": "#/$defs/id" },
+        "group": { "$ref": "#/$defs/id" },
+        "force": { "type": "boolean" },
         "options": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "#/$defs/effects" } }
       }
     },

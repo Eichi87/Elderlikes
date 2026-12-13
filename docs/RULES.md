@@ -502,3 +502,32 @@ Verfügbar, wenn das Paket je einen Würfel mit `role: "blessing"` und `role: "c
 - **Etappen:** `nextStage` mit `advDeck` (und/oder `eventDeck`) wechselt den Stapel, aus dem nachgelegt wird. Ausliegende Karten und Trophäen bleiben; Trophäen aus einer anderen Etappe kommen nicht zurück in den Stapel.
 - **Spezialabenteuer** (`special`) liegen nie in einem Stapel. Sie kommen durch das Format (`specials`) oder den Effekt `placeAdventure` ins Spiel, werden nicht abgelegt, bekommen keine Monster und verschwinden, wenn sie bestanden sind.
 - Weitere Effekte: `revealAdventure` (zufällige verdeckte Karte ohne Rückseiteneffekt aufdecken), `discardAdventure` (ein offenes normales Abenteuer ohne Monster, Figuren und Sperre ablegen und ersetzen).
+
+## 27. Tore, Begegnungen, Gruppen und mehrfache Mitternacht (ab App 0.19.0)
+
+Verfügbar über ein Spielformat (`modules.json` → `formats`). Ohne Format bleibt alles wie im Grundspiel.
+
+### 27.1 Tore
+
+- Ein Format mit `gates: n` erlaubt höchstens `n` offene Tore gleichzeitig. In diesem Format öffnet jeder Effekt `openPortal` (und `openGate`) ein **Tor**: Ein Portal-Abenteuer kommt ins Spiel und wird mit einem zufälligen offenen normalen Abenteuer verbunden, das weder versiegelt noch schon gesperrt ist.
+- Das verbundene Abenteuer ist **gesperrt**: Niemand kann es betreten. Wer dort stand, geht zur Basis (zum ersten Eingang). Es wird nicht abgelegt und von Effekten wie `discardAdventure` übergangen.
+- Wird das Portal-Abenteuer bestanden, schließt das Tor: Die Sperre fällt, das verbundene Abenteuer wird **versiegelt** (dort öffnet sich kein Tor mehr).
+- Der Effekt `closeGate` schließt ein zufälliges offenes Tor sofort; das Portal-Abenteuer wird dabei ohne Effekt abgelegt.
+- Sind schon `n` Tore offen, erscheint stattdessen ein Monster.
+- Gibt es kein freies Abenteuer mehr, brechen alle Siegel und das Verhängnis steigt um 1; danach öffnet sich das Tor.
+- Das Paket braucht mindestens so viele Portal-Abenteuer wie `gates`.
+
+### 27.2 Begegnungen
+
+- Abenteuer mit `encounter: true` haben ein Begegnungssymbol. Wer dort hinzieht oder stehen bleibt, zieht vor dem Versuch eine Begegnungskarte (`modules.json` → `encounters`). Ihre `effects` wirken sofort; mit `options` wählt die Figur eine von 2–3 Möglichkeiten.
+- Der Begegnungsstapel wird gemischt; ist er leer, wird er neu gemischt. Der Effekt `drawEncounter` zieht ebenfalls eine Karte.
+
+### 27.3 Gruppen
+
+- Gruppen stehen in `modules.json` → `groups`. Eine Figur ist in höchstens einer Gruppe: `joinGroup` lässt sie beitreten. Ist sie schon Mitglied einer anderen, wählt sie, ob sie bleibt oder wechselt. `leaveGroup` beendet die Mitgliedschaft.
+- Eine Aufgabe mit `group` gilt für Mitglieder dieser Gruppe als erfüllt, sobald sie das Abenteuer betreten. Liegt auf dieser Aufgabe ein Monster, kommt es beim Bestehen in den Vorrat zurück (keine Trophäe).
+- `groupReward` (`group`, `effects`) bekommen nur Mitglieder dieser Gruppe zusätzlich zur Belohnung, wenn sie das Abenteuer bestehen.
+
+### 27.4 Mehrfache Mitternacht
+
+- Mit `extraMidnightDoom` im Format gilt: Schlägt die Uhr in einem Zug mehrmals Mitternacht (etwa durch Uhr-Effekte), wirken die Mitternachtseffekte nur einmal, jede weitere Mitternacht kostet 1 Verhängnis.

@@ -50,7 +50,7 @@ function chooseMove(s, pack, p) {
   const dice = availableStd(s);
   let best = null;
   let bestScore = -Infinity;
-  for (const slot of s.board.filter(Boolean)) {
+  for (const slot of s.board.filter((sl) => sl && !sl.gate)) {
     const card = ix.adventures[slot.id];
     const tasks = tasksOf(s, pack, slot);
     let diff = tasks.reduce((sum, t) => sum + taskDifficulty(t.conds), 0);

@@ -478,6 +478,10 @@ function avatarHtml(p, cls = 'av') {
 }
 
 /** Segen oder Fluch einer Figur als kleines Symbol (§25). */
+function groupBadge(p) {
+  return p.group ? `<span class="tab-bag group" title="${esc(t('fx.member', { group: groupName(p.group) }))}">⚑</span>` : '';
+}
+
 function blessBadge(p) {
   if (p.blessed) return `<span class="tab-bag blessed" title="${esc(t('fx.blessed'))}" aria-label="${esc(t('fx.blessed'))}">☀</span>`;
   if (p.cursed) return `<span class="tab-bag cursed" title="${esc(t('fx.cursed'))}" aria-label="${esc(t('fx.cursed'))}">☾</span>`;
@@ -493,12 +497,12 @@ function tabsHtml(s) {
       const stat = (res, cls, val, max) =>
         `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
       return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
-        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}${blessBadge(p)}</span>
+        <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}${blessBadge(p)}${groupBadge(p)}</span>
         <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
     }
     const loc = E.isEntranceLoc(p.location) ? locName(s, p.location) : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
     return `<div class="tab other ${p.eliminated ? 'out' : ''}" title="${esc(playerLabel(p))}${loc ? ` · ${esc(loc)}` : ''}">
-      <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span>${blessBadge(p)}</span>
+      <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span>${blessBadge(p)}${groupBadge(p)}</span>
       <span class="tab-stats"><span class="me-st h ${low(p.health, p.maxHealth)}"><b>${Math.max(0, p.health)}</b>${deltaHtml(d.res_health)}</span><span class="me-st s ${low(p.sanity, p.maxSanity)}"><b>${Math.max(0, p.sanity)}</b>${deltaHtml(d.res_sanity)}</span>${mean() ? `<span class="me-st f">★<b>${p.fame || 0}</b></span>` : ''}</span></div>`;
   });
   return `<nav class="tabs" aria-label="${esc(term('characters'))}">${tabs.join('')}</nav>`;
@@ -596,7 +600,7 @@ function hiddenCardHtml(slot, { interactive = true, focus = false } = {}) {
     </dl>
     ${slot.monsters.length ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
     ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
-    ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}">${t('game.goHere')}</button>` : ''}
+    ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}" ${slot.gate ? 'disabled' : ''}>${t('game.goHere')}</button>` : ''}
   </article>`;
 }
 
@@ -633,7 +637,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
         ? tk.conds.map((c, ci) => (covers.includes(ci) ? `<span class="mslot-cover">${condsHtml([c])}</span>` : condsHtml([c]))).join('')
         : condsHtml(tk.conds);
       return `<li class="task ${state} ${ui.solvedNow.has(tk.key) ? 'just-solved' : ''} ${mon ? 'has-monster' : ''} ${mark && !covers ? 'slot-free' : ''}">
-        <span class="conds">${condsMarked}</span>${mark}
+        <span class="conds">${condsMarked}</span>${mark}${taskGroup(card, tk)}
         ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}${monsterSlotNote(card, mon)}</small>` : ''}
         ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
       </li>`;
@@ -644,7 +648,8 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${artHtml(slot.id, `art banner ${expanded && !attempt ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
-    ${slot.portal || slot.special || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
+    ${slot.portal || slot.special || slot.gate || slot.sealed || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
+    ${slot.gate ? `<p class="hint gate-hint">${esc(t('gate.openHint'))}</p>` : ''}
     <ol class="tasks">${taskRows}</ol>
     <dl class="fx">
       <dt class="good"><span class="fx-mark" aria-hidden="true">✓</span>${t('game.reward')}</dt><dd class="chips">${effectChips(card.reward)}</dd>
@@ -652,13 +657,36 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
       ${card.terror && card.terror.length ? `<dt class="bad">${symIcon('sym_d', 'sym fx-sym')}${esc(term('terror'))}</dt><dd class="chips">${effectChips(card.terror)}</dd>` : ''}
       ${card.midnight && card.midnight.length ? `<dt>${iconHtml('clock')}${esc(term('midnight'))}</dt><dd class="chips">${effectChips(card.midnight)}</dd>` : ''}
       ${card.onEnter && card.onEnter.length ? `<dt>${esc(t('game.onEnter'))}</dt><dd class="chips">${effectChips(card.onEnter)}</dd>` : ''}
+      ${card.groupReward ? `<dt class="good">⚑ ${esc(t('card.groupReward', { group: groupName(card.groupReward.group) }))}</dt><dd class="chips">${effectChips(card.groupReward.effects)}</dd>` : ''}
+      ${card.encounter ? `<dt>❖ ${esc(term('encounter'))}</dt><dd>${esc(t('card.encounter'))}</dd>` : ''}
       ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
     </dl>
     ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
     ${slot.monsters.length && !attempt ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
     ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
-    ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}">${activePl().location === slot.uid ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
+    ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}" ${slot.gate ? 'disabled' : ''}>${activePl().location === slot.uid ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
   </article>`;
+}
+
+const groupName = (id) => ix().groups[id]?.name || id;
+
+/** Aufgabe nur für Mitglieder einer Gruppe (§27.3). */
+function taskGroup(card, tk) {
+  const n = tk.key[0] === 't' && !tk.monster ? Number(tk.key.slice(1)) : -1;
+  const g = n >= 0 && card.tasks[n] && card.tasks[n].group;
+  return g ? `<small class="tgroup">⚑ ${esc(t('card.groupTask', { group: groupName(g) }))}</small>` : '';
+}
+
+/** Marken für Tore (§27.1): gesperrtes Abenteuer, versiegeltes Abenteuer, Tor-Portal. */
+function gateBadges(s, slot) {
+  let h = '';
+  if (slot.gate) h += `<span class="badge gate" title="${esc(t('gate.openHint'))}">⛩ ${esc(t('gate.open'))}</span>`;
+  if (slot.sealed) h += `<span class="badge sealed" title="${esc(t('gate.sealedHint'))}">✶ ${esc(t('gate.sealed'))}</span>`;
+  if (slot.gateFor) {
+    const target = s.board.find((x) => x && x.uid === slot.gateFor);
+    if (target) h += `<span class="badge gate">⛩ ${esc(t('gate.portal', { adventure: ix().adventures[target.id].name }))}</span>`;
+  }
+  return h;
 }
 
 const activePl = () => E.activePlayer(ui.state);
@@ -762,16 +790,16 @@ function mapHtml(s) {
       const mons = slot.monsters.filter((m) => !m.defeated);
       return `<button class="tile hidden-card ${slot.uid === sel ? 'sel' : ''}" data-act="focus" data-uid="${slot.uid}">
       <span class="tile-head"><b>${esc(back.name || t('card.hidden'))}</b>${back.difficulty ? `<span class="badge diff ${back.difficulty}">${esc(t('diff.' + back.difficulty))}</span>` : ''}</span>
-      <span class="tile-foot"><small>${esc(t('card.hidden'))}</small>${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${who(slot.uid)}</span></button>`;
+      <span class="tile-foot"><small>${esc(t('card.hidden'))}</small>${gateBadges(s, slot)}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${who(slot.uid)}</span></button>`;
     }
     const tasks = E.tasksOf(s, ui.pack, slot);
     const free = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
     const mons = slot.monsters.filter((m) => !m.defeated);
-    return `<button class="tile ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''}" data-act="focus" data-uid="${slot.uid}">
+    return `<button class="tile ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''} ${slot.gate ? 'gated' : ''}" data-act="focus" data-uid="${slot.uid}">
       <span class="tile-head"><b>${esc(card.name)}</b>${lockMarkHtml(card.lock)}<span class="trophy">${card.trophy}</span></span>
       <span class="tile-tasks">${tasks.map((tk) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
       <span class="tile-fx"><span class="fx-row good" title="${esc(t('fx.onWin'))}"><span class="fx-mark" aria-label="${esc(t('fx.onWin'))}">✓</span>${effectChips(card.reward, { short: true })}</span><span class="fx-row bad" title="${esc(t('fx.onLose'))}"><span class="fx-mark" aria-label="${esc(t('fx.onLose'))}">✗</span>${effectChips(card.penalty, { short: true })}</span></span>
-      <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
+      <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
     </button>`;
   });
   if (s.entrances && s.entrances.length) {
@@ -803,8 +831,9 @@ function locbarHtml(s) {
 function moveTrayHtml(s) {
   const uid = focusUid(s);
   const p = activePl();
+  const blocked = !E.isEntranceLoc(uid) && E.findSlot(s, uid)?.slot?.gate;
   return `<div class="move-row"><button class="nav" data-act="focusStep" data-dir="-1" aria-label="${esc(t('game.prevLoc'))}">‹</button>
-    <button class="primary big" data-act="moveTo" data-uid="${uid}">${p.location === uid ? t('game.stayHere') : t('game.goHere')}<small>${esc(locName(s, uid))}</small></button>
+    <button class="primary big" data-act="moveTo" data-uid="${uid}" ${blocked ? 'disabled' : ''}>${blocked ? esc(t('gate.open')) : p.location === uid ? t('game.stayHere') : t('game.goHere')}<small>${esc(locName(s, uid))}</small></button>
     <button class="nav" data-act="focusStep" data-dir="1" aria-label="${esc(t('game.nextLoc'))}">›</button></div>`;
 }
 
@@ -1049,6 +1078,10 @@ function logText(e) {
     phobia: e.phobia ? ix().phobias[e.phobia]?.name : '',
     epitaph: e.epitaph ? ix().epitaphs[e.epitaph]?.name : '',
     battle: e.battle ? ix().battles[e.battle]?.name : '',
+    encounter: e.encounter ? ix().encounters[e.encounter]?.name : '',
+    encounter_t: term('encounter'),
+    group: e.group ? ix().groups[e.group]?.name : '',
+    portal: e.portal ? ix().adventures[e.portal]?.name : '',
   };
   let key = e.choose && (e.key === 'monsterSpawned' || e.key === 'newCharacter') ? e.key + 'Choose' : e.key;
   if (e.key === 'clockTick') key = e.pos === 0 ? 'clockTickMidnight' : e.toMidnight === 1 ? 'clockTickLast' : 'clockTick';
@@ -1061,12 +1094,12 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad',
+  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad',
   adventureWon: 'good', adventurePlaced: 'good', stageChanged: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
-  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good',
+  itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
-const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', searched: '🔎', stole: '✋' };
+const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', searched: '🔎', stole: '✋' };
 
 /** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
 function newsText(e) {
@@ -1293,6 +1326,11 @@ function pickHtml(s, c) {
       const ev = ix().events[c.event];
       title = `${term('event')}: ${ev.name}`;
       head = `${artHtml(ev.id, 'art wide', ev.name)}<p class="flavor">${esc(ev.flavor)}</p>`;
+    }
+    if (c.kind === 'encounter' && c.encounter) {
+      const en = ix().encounters[c.encounter];
+      title = `${term('encounter')}: ${en.name}`;
+      head = en.flavor ? `<p class="flavor">${esc(en.flavor)}</p>` : '';
     }
     opts = c.options.map((o, k) => btn(k, `<span class="chips">${effectChips(o.effects)}</span><small>${esc(effectsText(o.effects))}</small>`)).join('');
   }
