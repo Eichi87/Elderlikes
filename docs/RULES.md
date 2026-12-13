@@ -571,7 +571,7 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 
 ### 29.3 Splitter und Amulett
 
-- `modules.json` → `fragments` (je Splitter ein Würfel). In einem Format mit Splittern liegen sie gemischt bereit; die Gruppe besitzt sie gemeinsam. `gainFragment` zieht einen, `loseFragment` legt einen zufälligen zurück.
+- `modules.json` → `fragments` (je Splitter ein Würfel). In einem Format mit `fragments: true` liegen sie gemischt bereit; die Gruppe besitzt sie gemeinsam. `gainFragment` zieht einen, `loseFragment` legt einen zufälligen zurück.
 - `activateAmulet` (meist beim Etappenwechsel): Jeder fehlende Splitter sperrt einen Würfel seiner Art. Ein gefundener Splitter gibt ihn frei, ein verlorener sperrt ihn wieder. Erwacht der Erzfeind, sind gesperrte Würfel wie immer aus dem Spiel.
 
 ### 29.4 Aufträge
@@ -579,3 +579,33 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 - Monster mit `contract` (`cost`, `reward`) sind Aufträge. Sie liegen im Monstervorrat und werden wie Monster gelöst, lassen sich aber nicht durch Gegenstände oder Effekte besiegen oder wegschicken.
 - Ein gelöster Auftrag ist keine Trophäe; die Figur behält ihn. Zu Beginn ihrer Bewegungsphase kann sie Trophäen im Wert von `cost` ausgeben und erhält `reward`. (Die Uhrphase läuft in der App automatisch, daher nur zu Beginn der Bewegung.)
 - Geht die Figur verloren, kommen ihre Aufträge zurück in den Vorrat.
+
+## 30. Expedition, Spezialabenteuer-Gruppen, verborgene Kammern und Ausstellung (ab App 0.22.0)
+
+### 30.1 Expedition
+
+- Ein Format mit `expedition: n` bringt n Expeditionsmarken und die Felder aus `modules.json` → `expeditions` ins Spiel. `gainExpedition` legt eine Marke auf ein freies Feld (bei mehreren freien wählt die Figur). Jedes Feld trägt höchstens eine Marke.
+- Ein Feld mit Marke kann die aktive Figur in ihrem Zug nutzen: Die Marke wird abgegeben und die Effekte wirken. Felder mit `keep` behalten die Marke und sind einmal pro Tag nutzbar; Felder mit `when: "move"` nur in der Bewegungsphase.
+- `loseExpedition`: Die Figur gibt eine Marke ihrer Wahl ab, ohne dass deren Feld wirkt. Liegt keine Marke, steigt das Verhängnis um 1.
+
+### 30.2 Spezialabenteuer-Gruppen
+
+- Spezialabenteuer mit `specialGroup` bilden eine Gruppe. `placeSpecial` bringt ein zufälliges noch nicht ausliegendes Abenteuer dieser Gruppe ins Spiel, verdeckt, wenn es eine Rückseite hat. Liegen schon alle aus, füllt sich die Verhängnisleiste und der Erzfeind erwacht.
+- `noTrophy`: Das bestandene Abenteuer wird keine Trophäe; es geht zurück zu seiner Gruppe und kann später wieder kommen.
+- Kommt ein solches Abenteuer zu Mitternacht durch den Erzfeind ins Spiel, wirkt sein Mitternachtseffekt in dieser Nacht noch nicht.
+
+### 30.3 Verborgene Kammern
+
+- Ein Abenteuer mit `chamber` (Aufgabe `conds`, optional `effects`) liegt verdeckt und lässt sich nur betreten, wenn es vorher aufgeschlossen wurde. Effekte wie `revealAdventure` decken Kammern nicht auf.
+- Aufschließen: einmal pro Zug vor dem Ziehen ein einzelner Wurf mit bis zu 6 Standardwürfeln gegen die Aufgabe der Kammer. Die App setzt dabei Hinweise automatisch ein, um unbrauchbare Würfel neu zu werfen. Gegenstände lassen sich bei diesem Wurf in der App nicht einsetzen (Vereinfachung).
+- Gelingt der Wurf, zieht die Figur sofort hin; beim Aufdecken wirken zuerst die Rückseite, dann der Kammereffekt (nur für diese Figur), dann „Beim Betreten“. Misslingt er, zieht sie woanders hin oder bleibt.
+- Eine bestandene Kammer wird keine Trophäe und kommt aus dem Spiel.
+
+### 30.4 Eingang mit Stapelwechsel
+
+- Eine Seite eines Eingangs kann einen Abenteuerstapel (`advDeck`) nennen. Wird der Eingang auf diese Seite gedreht, wird ab dann von diesem Stapel nachgelegt; der vorige Stapel behält seine Reihenfolge für später.
+
+### 30.5 Ausstellung und Monster aller Erzfeinde
+
+- `modules.json` → `exhibit` (Name, Aktionen wie bei Eingängen). Mit der Option „Ausstellung“ kommen diese Aktionen in jedem Spiel an die Basis bzw. an den ersten Eingang.
+- `allBossMonsters` im Format: Auch Monster, die sonst nur zu einem bestimmten Erzfeind gehören (`boss`), kommen in den Vorrat.

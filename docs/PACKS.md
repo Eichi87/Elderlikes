@@ -183,7 +183,11 @@ Formate optional: `gates` (1–6, höchstens so viele offene Tore; dann wird aus
 
 ### Omenleiste, eigene Monstervorräte, Splitter, Aufträge (ab App 0.21.0)
 
-Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 wirken beim Zurücksetzen über den Anfang. Monster optional: `pool` (eigener Vorrat), `ransom` (Effekte, nur mit `pool`), `formats` (nur in diesen Formaten), `contract` (`cost` Trophäenwert, `reward`). `modules.json` optional: `fragments` (`id`, `name`, `die`). Formate optional: `poolThresholds` (`pool`, `n`, `effects`). Effekte: `spawnMonster` mit `pool`, `gainFragment`, `loseFragment`, `activateAmulet`, `flipTrack` (`track`). Regeln: RULES.md §29.
+Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 wirken beim Zurücksetzen über den Anfang. Monster optional: `pool` (eigener Vorrat), `ransom` (Effekte, nur mit `pool`), `formats` (nur in diesen Formaten), `contract` (`cost` Trophäenwert, `reward`). `modules.json` optional: `fragments` (`id`, `name`, `die`). Formate optional: `poolThresholds` (`pool`, `n`, `effects`), `fragments` (true: Splitter im Spiel). Effekte: `spawnMonster` mit `pool`, `gainFragment`, `loseFragment`, `activateAmulet`, `flipTrack` (`track`). Regeln: RULES.md §29.
+
+### Expedition, Spezialabenteuer-Gruppen, Kammern, Ausstellung (ab App 0.22.0)
+
+`modules.json` optional: `expeditions` (`id`, `name`, `effects`, `keep`, `when`: `any`/`move`) und `exhibit` (`name`, `text`, `actions` wie bei Eingängen). Formate optional: `expedition` (Anzahl Marken), `allBossMonsters`. Eingangsseiten optional: `advDeck`. Abenteuer optional: `specialGroup` (nur Spezialabenteuer), `noTrophy`, `chamber` (`conds`, `effects`; nur normale Abenteuer mit Rückseite). Effekte: `placeSpecial` (`specialGroup`), `gainExpedition`, `loseExpedition`. Regeln: RULES.md §30.
 
 ## Klänge (`sounds.json`, optional)
 

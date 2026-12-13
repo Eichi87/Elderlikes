@@ -198,6 +198,8 @@ function checkEffect(e, where, errors, ctx) {
   if (e.adventure && ctx.adventures && !ctx.adventures.has(e.adventure)) errors.push(`${where}: unbekanntes Abenteuer "${e.adventure}"`);
   if (e.advDeck && ctx.advDecks && !ctx.advDecks.has(e.advDeck)) errors.push(`${where}: unbekannter Abenteuerstapel "${e.advDeck}"`);
   if (['gainFragment', 'loseFragment', 'activateAmulet'].includes(e.type) && ctx.fragments === false) errors.push(`${where}: "${e.type}" braucht Fragmente in modules.json`);
+  if (e.type === 'placeSpecial' && ctx.specialGroups && !ctx.specialGroups.has(e.specialGroup)) errors.push(`${where}: "placeSpecial" braucht eine bekannte "specialGroup"`);
+  if (['gainExpedition', 'loseExpedition'].includes(e.type) && ctx.expeditions === false) errors.push(`${where}: "${e.type}" braucht Expeditionsfelder in modules.json`);
   if (e.pool && ctx.pools && !ctx.pools.has(e.pool)) errors.push(`${where}: unbekannter Monstervorrat "${e.pool}"`);
   if (e.pool && e.type !== 'spawnMonster') errors.push(`${where}: "pool" nur bei "spawnMonster"`);
   if (e.type === 'flipTrack' && !e.track) errors.push(`${where}: Effekt "flipTrack" braucht "track"`);
@@ -274,6 +276,8 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   ctx.groups = new Set((mods.groups || []).map((x) => x.id));
   ctx.storms = (mods.storms || []).length > 0;
   ctx.fragments = (mods.fragments || []).length > 0;
+  ctx.specialGroups = new Set(advs.filter((a) => a.special && a.specialGroup).map((a) => a.specialGroup));
+  ctx.expeditions = (mods.expeditions || []).length > 0;
   ctx.pools = new Set(data['monsters.json'].filter((m) => m.pool).map((m) => m.pool));
   for (const fr of mods.fragments || []) if (!dice[fr.die]) errors.push(`modules.json.fragments:${fr.id}: unbekannter Würfel "${fr.die}"`);
   for (const m of data['monsters.json']) {
@@ -281,7 +285,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     if (m.contract && m.pool) errors.push(`monsters.json:${m.id}: Auftrag kann nicht in einem eigenen Vorrat liegen`);
   }
   ctx.entrances = new Set((mods.entrances || []).map((x) => x.id));
-  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats', 'encounters', 'groups', 'storms', 'fragments']) {
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats', 'encounters', 'groups', 'storms', 'fragments', 'expeditions']) {
     const seen = new Set();
     for (const x of mods[key] || []) {
       if (seen.has(x.id)) errors.push(`modules.json.${key}: ID "${x.id}" doppelt`);
@@ -304,9 +308,13 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   if (mods.battles && !mods.battles.some((b) => b.first)) errors.push('modules.json.battles: mindestens eine Karte mit "first" nötig');
   for (const en of mods.entrances || []) {
     const w = `modules.json.entrances:${en.id}`;
-    for (const side of [en, en.back].filter(Boolean))
+    for (const side of [en, en.back].filter(Boolean)) {
       (side.actions || []).forEach((a, i) => eachEffect(a.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}${side === en ? '' : '.back'}.actions[${i}]`));
+      if (side.advDeck && !ctx.advDecks.has(side.advDeck)) errors.push(`${w}: unbekannter Abenteuerstapel "${side.advDeck}"`);
+    }
   }
+  for (const sp of mods.expeditions || []) eachEffect(sp.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.expeditions:${sp.id}.effects`);
+  if (mods.exhibit) mods.exhibit.actions.forEach((a, i) => eachEffect(a.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.exhibit.actions[${i}]`));
   for (const tr of mods.tracks || []) {
     const w = `modules.json.tracks:${tr.id}`;
     if ((tr.start || 0) > tr.length) errors.push(`${w}: "start" liegt außerhalb der Leiste`);
@@ -344,6 +352,8 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
       if (!ctx.pools.has(th.pool)) errors.push(`${w}.poolThresholds[${i}]: unbekannter Monstervorrat "${th.pool}"`);
       eachEffect(th.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.poolThresholds[${i}]`);
     }
+    if (fm.fragments && !ctx.fragments) errors.push(`${w}: "fragments" braucht Splitter in modules.json`);
+    if (fm.expedition && !ctx.expeditions) errors.push(`${w}: "expedition" braucht Expeditionsfelder in modules.json`);
     if (fm.storms && !ctx.storms) errors.push(`${w}: "storms" braucht Sturmmarken in modules.json`);
     if (fm.noSupply && typeof fm.supplies !== 'number') errors.push(`${w}: "noSupply" braucht "supplies"`);
   }
@@ -382,6 +392,10 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     for (const k of ['reward', 'penalty', 'terror', 'midnight', 'onEnter']) eachEffect(a[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
     if (a.back) for (const k of ['onReveal', 'midnight']) eachEffect(a.back[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.back.${k}`);
     if (a.special && (a.portal || a.deck)) errors.push(`${w}: Spezialabenteuer ohne "portal" und "deck"`);
+    if (a.specialGroup && !a.special) errors.push(`${w}: "specialGroup" nur bei Spezialabenteuern`);
+    if (a.chamber && (a.special || a.portal || !a.back)) errors.push(`${w}: Kammer ("chamber") nur bei normalen Abenteuern mit Rückseite`);
+    if (a.chamber) checkConds(a.chamber.conds, `${w}.chamber`, errors, ctx);
+    if (a.chamber) eachEffect(a.chamber.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.chamber.effects`);
   }
   for (const m of data['monsters.json']) {
     const w = `monsters.json:${m.id}`;
@@ -440,7 +454,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     spell: data['items.json'].filter((i) => i.deck === 'spell').length,
     ally: data['items.json'].filter((i) => i.deck === 'ally').length,
   };
-  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats', 'encounters', 'groups', 'storms', 'fragments']) if (mods[key]) counts[key] = mods[key].length;
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats', 'encounters', 'groups', 'storms', 'fragments', 'expeditions']) if (mods[key]) counts[key] = mods[key].length;
   if (adventures.some((a) => a.special)) counts.specials = adventures.filter((a) => a.special).length;
   for (const a of adventures) if (a.deck && !a.portal) counts['deck_' + a.deck] = (counts['deck_' + a.deck] || 0) + 1;
   for (const d of ['skill', 'relic']) {

@@ -322,6 +322,70 @@
           }
         ]
       }
+    },
+    {
+      "id": "oase",
+      "name": "Die Oase",
+      "flavor": "Palmen, ein Brunnen und Händler, die Fragen stellen.",
+      "base": true,
+      "advDeck": "main",
+      "actions": [
+        {
+          "label": "Ins Totental aufbrechen",
+          "effects": [
+            {
+              "type": "advanceClock"
+            },
+            {
+              "type": "flipEntrance",
+              "entrance": "oase"
+            }
+          ]
+        },
+        {
+          "label": "Träger anheuern",
+          "cost": {
+            "trophies": 3
+          },
+          "effects": [
+            {
+              "type": "gainExpedition"
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Das Totental",
+        "flavor": "Hier wächst nichts, und der Wind trägt Stimmen.",
+        "base": true,
+        "advDeck": "gruft",
+        "actions": [
+          {
+            "label": "Zur Oase zurück",
+            "effects": [
+              {
+                "type": "advanceClock"
+              },
+              {
+                "type": "flipEntrance",
+                "entrance": "oase"
+              }
+            ]
+          },
+          {
+            "label": "Grabräuber bezahlen",
+            "cost": {
+              "trophies": 4
+            },
+            "effects": [
+              {
+                "type": "drawItem",
+                "deck": "relic"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "tracks": [
@@ -757,6 +821,28 @@
             }
           ]
         }
+      ],
+      "fragments": true
+    },
+    {
+      "id": "gruft",
+      "name": "Die Gruft des Schattenkönigs",
+      "text": "Von der Oase ins Totental und zurück: Jede Seite des Eingangs hat ihren eigenen Stapel. Die Expedition gibt Vorteile, solange ihre Marken liegen. Verborgene Kammern muss man erst aufschließen. Der Schattenkönig schickt eigene Spezialabenteuer, die keine Trophäen bringen.",
+      "entrances": [
+        "oase"
+      ],
+      "hidden": true,
+      "faceUp": 3,
+      "expedition": 6,
+      "allBossMonsters": true,
+      "setup": [
+        {
+          "type": "gainExpedition"
+        },
+        {
+          "type": "placeSpecial",
+          "specialGroup": "schattenkoenig"
+        }
       ]
     }
   ],
@@ -958,5 +1044,90 @@
       "name": "Grauer Splitter",
       "die": "die_base"
     }
-  ]
+  ],
+  "expeditions": [
+    {
+      "id": "kamele",
+      "name": "Kamele",
+      "effects": [
+        {
+          "type": "skipClock"
+        }
+      ]
+    },
+    {
+      "id": "arzt",
+      "name": "Expeditionsarzt",
+      "effects": [
+        {
+          "type": "healFull",
+          "res": "res_health"
+        }
+      ]
+    },
+    {
+      "id": "dolmetscher",
+      "name": "Dolmetscher",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "lager",
+      "name": "Festes Lager",
+      "keep": true,
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "wachen",
+      "name": "Wachen",
+      "effects": [
+        {
+          "type": "returnMonster"
+        }
+      ]
+    },
+    {
+      "id": "karte",
+      "name": "Alte Karte",
+      "when": "move",
+      "effects": [
+        {
+          "type": "revealAdventure"
+        }
+      ]
+    }
+  ],
+  "exhibit": {
+    "name": "Die Ausstellung",
+    "text": "Fundstücke aus der Gruft des Schattenkönigs, gegen Beute zu haben. Wer zu viel nimmt, weckt ihn.",
+    "actions": [
+      {
+        "label": "Fundstück erwerben",
+        "cost": {
+          "trophies": 4
+        },
+        "effects": [
+          {
+            "type": "drawItem",
+            "deck": "relic"
+          },
+          {
+            "type": "placeSpecial",
+            "specialGroup": "schattenkoenig"
+          }
+        ]
+      }
+    ]
+  }
 }
