@@ -646,6 +646,10 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
   animation: clockfx-zoom .5s cubic-bezier(.2,1.2,.4,1) both; filter: drop-shadow(0 0 6px rgba(0,0,0,.8)); }
 .clockfx-clock > .clockdial, .clockfx-clock > .hourglass, .clockfx-clock > .ring { width: var(--w); height: var(--w); }
 .clockfx .clockdial .hand { animation: hand-move 1.2s steps(6, end) .45s both; }
+/* Über Mitternacht hinaus (Aufgabe mit Zeitkosten plus Zugende, Ereignis „Uhr +1“): erst bis 12, dort schlägt es, dann weiter. */
+.clockfx .clockdial .hand.via-mid { animation: hand-to-mid 1.2s steps(6, end) .45s both, hand-past-mid .6s steps(3, end) 5.1s forwards; }
+@keyframes hand-to-mid { from { transform: rotate(var(--from)); } to { transform: rotate(var(--mid)); } }
+@keyframes hand-past-mid { from { transform: rotate(var(--mid)); } to { transform: rotate(var(--to)); } }
 .clockfx .hourglass svg { animation: hg-turn 1.2s cubic-bezier(.3,1.4,.5,1) .45s both; transform-origin: 50% 50%; }
 .clockfx .ring { animation: ring-pop 1.2s ease-out .45s both; }
 .clockfx-text { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 24px; animation: fade-in .4s ease-out .35s both; }

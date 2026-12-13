@@ -247,6 +247,7 @@ Pro Zug genau eine dieser Aktionen:
 
 - Die Uhr hat 4 Positionen. Jede Uhrphase und jede Aufgabe mit Zeitkosten rückt sie um eine Position vor.
 - Die Mitternachtsabwicklung findet **nach** dem Zug statt, in dem die Uhr Mitternacht erreicht oder überschritten hat, und zwar höchstens einmal pro Zug (ergänzt).
+- Beispiel: Uhr auf IX, die letzte Aufgabe kostet Zeit → Uhr XII; Uhrphase → III. Mitternacht wird einmal abgehandelt, danach sind es noch 3 Züge bis Mitternacht. Ebenso, wenn das neue Ereignis die Uhr sofort vorstellt.
 - Ablauf der Mitternacht:
   1. Alle „zu Mitternacht“-Effekte offener Karten abhandeln, auch wenn niemand auf dem Abenteuer steht. Dazu gehören auch einmalige „nächste Mitternacht“-Effekte des aktuellen Ereignisses.
   2. Altes Ereignis unter den Stapel legen. Seine Sperren enden. Neues Ereignis ziehen und den Sofort-Effekt ausführen. Ein Ereignis kann als `persistent` markiert sein und bleibt dann über den Wechsel hinaus aktiv.
