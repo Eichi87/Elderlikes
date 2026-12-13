@@ -1,6 +1,6 @@
 // Service Worker: vollständiger Offline-Betrieb mit versioniertem Cache.
 // CACHE_VERSION muss zur App-Version passen (tools/check-version.mjs prüft das).
-const CACHE_VERSION = 'elderlikes-0.14.0';
+const CACHE_VERSION = 'elderlikes-0.15.0';
 
 const APP_FILES = [
   './',
@@ -44,6 +44,7 @@ const APP_FILES = [
   'schemas/items.schema.json',
   'schemas/sounds.schema.json',
   'schemas/visuals.schema.json',
+  'schemas/modules.schema.json',
   'packs/index.json',
 ];
 
@@ -55,6 +56,7 @@ const PRECACHE = [...APP_FILES, ...BUILTIN_PACKS.flatMap((id) => PACK_FILES.map(
 // (gleiche Logik wie assetList in schemas/validator.js).
 function optionalAssets(name, def) {
   const files = [];
+  if (name === 'modules.json') return files;
   if (name === 'sounds.json') {
     for (const c of Object.values(def.cues || {})) if (c && c.file) files.push(c.file);
     for (const t of Object.values((def.music && def.music.tracks) || {})) if (t && t.file) files.push(t.file);
@@ -67,7 +69,7 @@ function optionalAssets(name, def) {
 
 async function precacheOptional(cache) {
   for (const id of BUILTIN_PACKS) {
-    for (const name of ['sounds.json', 'visuals.json']) {
+    for (const name of ['sounds.json', 'visuals.json', 'modules.json']) {
       const url = `packs/${id}/${name}`;
       try {
         const res = await fetch(url);
