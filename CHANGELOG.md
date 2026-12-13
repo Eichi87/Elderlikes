@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.18.0] – 2026-12-13
+
+Fünfte Stufe des Erweiterungsplans: verdeckte Abenteuer, Etappen und Spezialabenteuer (docs/RULES.md §26).
+
+### Neu
+- **Verdeckte Abenteuer:** Ein Format kann Abenteuer verdeckt auslegen. Sichtbar sind Name und Schwierigkeit der Rückseite; wer hinzieht, deckt auf (erst Rückseiteneffekt, dann „Beim Betreten“). Verdeckte Karten wirken zu Mitternacht mit der Rückseite.
+- **Etappen:** eigene Abenteuer- und Ereignisstapel je Format, Wechsel per Effekt `nextStage`.
+- **Spezialabenteuer:** liegen außerhalb der Stapel, kommen über das Format oder `placeAdventure` ins Spiel, bekommen keine Monster und verschwinden, wenn sie bestanden sind.
+- Effekte `revealAdventure`, `discardAdventure`.
+- Testpaket 1.8.0 mit dem Format „Über den Pass“ (Rückseiten für alle Aufträge, Etappe 2 mit 6 Aufträgen, Spezialaufträge „Der Aufbruch“ und „Die Passhöhe“).
+
+### Geändert
+- Paketprüfung zählt Abenteuer des Hauptstapels; weitere Stapel und Spezialabenteuer werden extra gezählt.
+- Offline-Cache `elderlikes-0.18.0`.
+
 ## [0.17.0] – 2026-12-13
 
 Vierte Stufe des Erweiterungsplans: Segen und Fluch (docs/RULES.md §25).

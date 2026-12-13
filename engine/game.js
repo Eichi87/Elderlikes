@@ -314,9 +314,13 @@ export function createGame(pack, opts = {}) {
     monsterSpaces: boss.monsterSpaces || [],
     awake: false,
   };
-  s.decks.adventure = shuffle(s, pack.adventures.filter((a) => !a.portal).map((a) => a.id));
+  // Spielformat (§24, §26): eigener Abenteuer- und Ereignisstapel. Ohne Format: die normalen Karten.
+  const format = s.options.format && ix.formats[s.options.format];
+  if (s.options.format && !format) s.options.format = null;
+  s.advDeck = (format && format.deck) || 'main';
+  s.decks.adventure = shuffle(s, advDeckIds(ix, s.advDeck));
   s.decks.portal = shuffle(s, pack.adventures.filter((a) => a.portal).map((a) => a.id));
-  s.decks.event = shuffle(s, pack.events.filter((e) => !e.expert || s.options.expertEvents).map((e) => e.id));
+  s.decks.event = shuffle(s, eventDeckIds(s, ix, (format && format.eventDeck) || 'main'));
   for (const d of ITEM_DECKS) s.decks[d] = shuffle(s, pack.items.filter((i) => i.deck === d).map((i) => i.id));
   // Modulstapel (§23): nur, wenn das Modul an ist; sonst bleiben Spielstände wie bisher.
   if (moduleOn(s, ix, 'phobias')) s.decks.phobia = shuffle(s, Object.keys(ix.phobias));
@@ -329,8 +333,6 @@ export function createGame(pack, opts = {}) {
     s.battle = null;
   }
   // Spielformat (§24): Eingänge statt Basis, Szenarioleisten.
-  const format = s.options.format && ix.formats[s.options.format];
-  if (s.options.format && !format) s.options.format = null;
   if (format) {
     s.entrances = (format.entrances || []).filter((id) => ix.entrances[id]).map((id) => ({ id, closed: false, flipped: false }));
     s.tracks = Object.fromEntries((format.tracks || []).filter((id) => ix.tracks[id]).map((id) => [id, ix.tracks[id].start || 0]));
@@ -349,10 +351,13 @@ export function createGame(pack, opts = {}) {
   chars.forEach((cid, i) => s.players.push(newPlayer(ix, cid, `p${i + 1}`, opts.names && opts.names[i])));
   s.turn = newTurn(randInt(s, s.players.length));
   for (const p of s.players) giveStart(s, ix, p);
+  // Verdeckte Abenteuer (§26): Mit `hidden` liegen nur die ersten `faceUp` Karten offen.
+  s.hiddenNew = !!(format && format.hidden);
   for (let i = 0; i < BOARD_SIZE; i++) {
     s.board.push(null);
-    fillSlot(s, ix, i);
+    fillSlot(s, ix, i, s.hiddenNew && i >= (format.faceUp || 0));
   }
+  for (const id of (format && format.specials) || []) placeAdventure(s, ix, id);
   log(s, 'setup', { boss: boss.id });
   if (format) applyEffects(s, ix, format.setup || [], { pid: activePlayer(s).id });
   applyEffects(s, ix, boss.setup || [], { pid: activePlayer(s).id });
@@ -367,14 +372,25 @@ export function createGame(pack, opts = {}) {
  * Ist der Stapel aufgebraucht, werden alle Karten dieser Art, die nicht ausliegen, neu gemischt
  * (auch bereits bestandene). Siehe RULES.md, Abschnitt 17.
  */
+/** Abenteuer eines Stapels (§26): ohne `deck` gehören sie zum Hauptstapel 'main'; Spezialabenteuer nie. */
+function advDeckIds(ix, deck) {
+  return Object.values(ix.adventures)
+    .filter((a) => !a.portal && !a.special && (a.deck || 'main') === deck)
+    .map((a) => a.id);
+}
+
+function eventDeckIds(s, ix, deck) {
+  return Object.values(ix.events)
+    .filter((e) => (!e.expert || s.options.expertEvents) && (e.deck || 'main') === deck)
+    .map((e) => e.id);
+}
+
 function drawAdventure(s, ix, deck, avoid = null) {
   const onBoard = new Set(s.board.filter(Boolean).map((sl) => sl.id));
   let i = s.decks[deck].findIndex((id) => !onBoard.has(id));
   if (i < 0) {
     const portal = deck === 'portal';
-    const fresh = Object.values(ix.adventures)
-      .filter((a) => !!a.portal === portal && !onBoard.has(a.id))
-      .map((a) => a.id);
+    const fresh = (portal ? Object.values(ix.adventures).filter((a) => a.portal).map((a) => a.id) : advDeckIds(ix, s.advDeck || 'main')).filter((id) => !onBoard.has(id));
     if (!fresh.length) return null;
     s.decks[deck] = shuffle(s, fresh);
     // Das eben bestandene Abenteuer nicht sofort wieder auslegen, wenn es andere gibt.
@@ -386,7 +402,7 @@ function drawAdventure(s, ix, deck, avoid = null) {
   return s.decks[deck].splice(i, 1)[0];
 }
 
-function fillSlot(s, ix, i) {
+function fillSlot(s, ix, i, hidden = !!s.hiddenNew) {
   const avoid = s.board[i] ? s.board[i].id : null;
   s.board[i] = null;
   const id = drawAdventure(s, ix, 'adventure', avoid);
@@ -395,9 +411,62 @@ function fillSlot(s, ix, i) {
     return;
   }
   const slot = { uid: newUid(s), id, portal: false, monsters: [] };
+  // Verdeckt (§26): Rückseite sichtbar; die Sperre der Vorderseite gilt erst nach dem Aufdecken.
+  if (hidden && ix.adventures[id].back) slot.hidden = true;
   s.board[i] = slot;
   const card = ix.adventures[id];
+  if (card.lock && !slot.hidden) lockDie(s, card.lock, slot.uid);
+}
+
+// ---------------------------------------------------------------- Verdeckte Abenteuer, Etappen, Spezialabenteuer (§26, ab 0.18.0)
+
+/** Spezialabenteuer (oder ein bestimmtes Abenteuer) zusätzlich auslegen. */
+function placeAdventure(s, ix, id) {
+  const card = ix.adventures[id];
+  if (!card || s.board.some((sl) => sl && sl.id === id)) return;
+  for (const d of Object.keys(s.decks)) if (Array.isArray(s.decks[d])) s.decks[d] = s.decks[d].filter((x) => x !== id);
+  const slot = { uid: newUid(s), id, portal: !!card.portal, special: !!card.special, monsters: [] };
+  s.board.push(slot);
+  log(s, 'adventurePlaced', { adventure: id });
   if (card.lock) lockDie(s, card.lock, slot.uid);
+}
+
+/** Verdeckte Karte aufdecken; beim Hinziehen wirkt zuerst die Rückseite (`onReveal`). */
+function revealSlot(s, ix, slot, p) {
+  if (!slot || !slot.hidden) return;
+  const card = ix.adventures[slot.id];
+  if (p && card.back && card.back.onReveal) applyEffects(s, ix, card.back.onReveal, { pid: p.id });
+  slot.hidden = false;
+  log(s, 'revealed', { adventure: slot.id });
+  if (card.lock) lockDie(s, card.lock, slot.uid);
+  // Monster, die auf der Rückseite lagen, kommen auf freie Monsterplätze, sonst hängen sie unten an.
+  (card.monsterSlots || []).forEach((def, i) => {
+    if (slot.monsters.some((m) => m.slot === i)) return;
+    const m = slot.monsters.find((x) => x.slot === null);
+    if (m) m.slot = i;
+  });
+}
+
+function nextStage(s, ix, e) {
+  if (e.advDeck && advDeckIds(ix, e.advDeck).length) {
+    const onBoard = new Set(s.board.filter(Boolean).map((sl) => sl.id));
+    s.advDeck = e.advDeck;
+    s.decks.adventure = shuffle(s, advDeckIds(ix, e.advDeck).filter((id) => !onBoard.has(id)));
+  }
+  if (e.eventDeck && eventDeckIds(s, ix, e.eventDeck).length) s.decks.event = shuffle(s, eventDeckIds(s, ix, e.eventDeck));
+  log(s, 'stageChanged', { stage: e.advDeck || e.eventDeck });
+}
+
+/** Ein normales Abenteuer ohne Monster, Figuren und Sperre ablegen und ersetzen (z. B. Eingangsaktion). */
+function discardAdventure(s, ix) {
+  const cand = s.board
+    .map((sl, i) => ({ sl, i }))
+    .filter(({ sl, i }) => sl && i < BOARD_SIZE && !sl.portal && !sl.special && !sl.monsters.length && !s.players.some((p) => p.location === sl.uid) && !ix.adventures[sl.id].lock);
+  if (!cand.length) return;
+  const { sl, i } = cand[randInt(s, cand.length)];
+  releaseLocks(s, sl.uid);
+  log(s, 'adventureDiscarded', { adventure: sl.id });
+  fillSlot(s, ix, i);
 }
 
 function openPortal(s, ix) {
@@ -624,6 +693,8 @@ function payTrophies(s, p, amount, partial = false) {
 
 function returnTrophy(s, t) {
   if (t.kind === 'adventure') {
+    // Spezialabenteuer und Karten einer anderen Etappe kommen nicht zurück in den Stapel (§26).
+    if (t.special || (!t.portal && (t.deck || 'main') !== (s.advDeck || 'main'))) return;
     const deck = s.decks[t.portal ? 'portal' : 'adventure'];
     if (!deck.includes(t.id)) deck.push(t.id);
   }
@@ -659,7 +730,7 @@ function spawnMonster(s, ix) {
     log(s, 'monsterPoolEmpty');
     return;
   }
-  const slots = s.board.filter(Boolean);
+  const slots = s.board.filter((sl) => sl && !sl.special);
   if (!slots.length) return;
   const mid = s.monsterPool.splice(randInt(s, s.monsterPool.length), 1)[0];
   const options = monsterOptions(s, ix, null);
@@ -681,13 +752,14 @@ function spawnMonster(s, ix) {
  * Liefert [{ slot: uid, i: Platzindex|null }].
  */
 export function monsterOptions(s, ix, self) {
-  const slots = s.board.filter(Boolean);
+  // Nicht auf Spezialabenteuer; auf verdeckten Karten nur angehängt (§26).
+  const slots = s.board.filter((sl) => sl && !sl.special);
   const at = s.turn && s.turn.attempt;
   const others = (slot) => slot.monsters.filter((m) => m.uid !== self);
   const free = [];
   for (const slot of slots) {
     const card = ix.adventures[slot.id];
-    (card.monsterSlots || []).forEach((def, i) => {
+    (slot.hidden ? [] : card.monsterSlots || []).forEach((def, i) => {
       if (others(slot).some((m) => m.slot === i)) return;
       // Bereits gelöste Aufgabe im laufenden Versuch nicht überdecken.
       if (at && at.target === slot.uid && def.task !== undefined && at.solved.includes('t' + def.task)) return;
@@ -913,6 +985,20 @@ export function applyEffects(s, ix, effects, ctx) {
         break;
       case 'curse':
         for (const p of targets) cursePlayer(s, ix, p);
+        break;
+      case 'placeAdventure':
+        placeAdventure(s, ix, e.adventure);
+        break;
+      case 'nextStage':
+        nextStage(s, ix, e);
+        break;
+      case 'revealAdventure': {
+        const hidden = s.board.filter((sl) => sl && sl.hidden);
+        if (hidden.length) revealSlot(s, ix, hidden[randInt(s, hidden.length)], null);
+        break;
+      }
+      case 'discardAdventure':
+        discardAdventure(s, ix);
         break;
       case 'closeEntrance':
         setEntrance(s, ix, e, 'close');
@@ -1405,10 +1491,10 @@ function attemptSucceeded(s, ix) {
   for (const m of slot.monsters) if (!s.turn.defeated.includes(m.uid)) s.turn.defeated.push(m.uid);
   collectDefeated(s, ix);
   releaseLocks(s, slot.uid);
-  p.trophies.push({ kind: 'adventure', id: slot.id, value: card.trophy, portal: !!slot.portal });
+  p.trophies.push({ kind: 'adventure', id: slot.id, value: card.trophy, portal: !!slot.portal, ...(card.deck ? { deck: card.deck } : {}), ...(card.special ? { special: true } : {}) });
   shareFame(s, p, at.assisters, card.trophy);
   for (const q of s.players) if (q.location === slot.uid) q.location = 'base';
-  if (slot.portal) s.board.splice(index, 1);
+  if (slot.portal || slot.special) s.board.splice(index, 1);
   else fillSlot(s, ix, index);
   log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
   at.done = 'success';
@@ -1481,7 +1567,11 @@ function midnight(s, ix) {
     if (s.options.format && ix.formats[s.options.format]) applyEffects(s, ix, ix.formats[s.options.format].midnight || [], { pid });
     for (const slot of s.board.filter(Boolean))
       for (const m of slot.monsters.filter((x) => !x.defeated)) applyEffects(s, ix, (ix.monsters[m.id] && ix.monsters[m.id].midnight) || [], { pid });
-    for (const slot of s.board.filter(Boolean)) applyEffects(s, ix, ix.adventures[slot.id].midnight || [], { pid });
+    // Verdeckte Karten wirken mit ihrer Rückseite (§26).
+    for (const slot of s.board.filter(Boolean)) {
+      const card = ix.adventures[slot.id];
+      applyEffects(s, ix, (slot.hidden ? card.back && card.back.midnight : card.midnight) || [], { pid });
+    }
     if (s.event) applyEffects(s, ix, ix.events[s.event.id].nextMidnight || [], { pid });
     for (const p of s.players) fireTriggers(s, ix, p, 'midnight');
     settle(s, ix);
@@ -1776,6 +1866,7 @@ const HANDLERS = {
     s.turn.phase = 'action';
     if (!toEntrance) createAttempt(s, a.to);
     log(s, 'moved', { pid: p.id, to: toEntrance ? a.to : findSlot(s, a.to).slot.id });
+    if (!toEntrance) revealSlot(s, ix, findSlot(s, a.to).slot, p);
     // Beim Betreten (§22): nur wer neu hinzieht, nicht wer stehen bleibt.
     if (!toEntrance && !stayed) enterCard(s, ix, p, findSlot(s, a.to).slot);
     if (!stayed) fireTriggers(s, ix, p, 'move');

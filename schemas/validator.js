@@ -180,6 +180,7 @@ const EFFECT_NEEDS = {
   discardDice: ['sym'],
   choose: ['options'],
   advanceTrack: ['track'],
+  placeAdventure: ['adventure'],
   retreatTrack: ['track'],
 };
 
@@ -192,6 +193,10 @@ function checkEffect(e, where, errors, ctx) {
   if (e.target === 'any' && e.type !== 'gain') errors.push(`${where}: target "any" nur bei "gain"`);
   if (e.type === 'bless' && !ctx.roles.has('blessing')) errors.push(`${where}: "bless" braucht einen Würfel mit role "blessing"`);
   if (e.type === 'curse' && !ctx.roles.has('curse')) errors.push(`${where}: "curse" braucht einen Würfel mit role "curse"`);
+  if (e.adventure && ctx.adventures && !ctx.adventures.has(e.adventure)) errors.push(`${where}: unbekanntes Abenteuer "${e.adventure}"`);
+  if (e.advDeck && ctx.advDecks && !ctx.advDecks.has(e.advDeck)) errors.push(`${where}: unbekannter Abenteuerstapel "${e.advDeck}"`);
+  if (e.eventDeck && ctx.eventDecks && !ctx.eventDecks.has(e.eventDeck)) errors.push(`${where}: unbekannter Ereignisstapel "${e.eventDeck}"`);
+  if (e.type === 'nextStage' && !e.advDeck && !e.eventDeck) errors.push(`${where}: nextStage braucht "advDeck" oder "eventDeck"`);
   if (e.track && !(ctx.tracks || new Set()).has(e.track)) errors.push(`${where}: unbekannte Leiste "${e.track}"`);
   if (e.entrance && !(ctx.entrances || new Set()).has(e.entrance)) errors.push(`${where}: unbekannter Eingang "${e.entrance}"`);
   if (e.track && !['advanceTrack', 'retreatTrack'].includes(e.type)) errors.push(`${where}: "track" nur bei advanceTrack/retreatTrack`);
@@ -253,6 +258,11 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   }
   // Module (modules.json, ab 0.15.0): IDs je Modul eindeutig, Effekte gültig.
   const mods = data['modules.json'] || {};
+  // Abenteuer- und Ereignisstapel (§26): ohne "deck" gehört eine Karte zum Hauptstapel "main".
+  const advs = data['adventures.json'];
+  ctx.adventures = new Set(advs.map((a) => a.id));
+  ctx.advDecks = new Set(advs.filter((a) => !a.portal && !a.special).map((a) => a.deck || 'main'));
+  ctx.eventDecks = new Set(data['events.json'].map((e) => e.deck || 'main'));
   ctx.tracks = new Set((mods.tracks || []).map((x) => x.id));
   ctx.entrances = new Set((mods.entrances || []).map((x) => x.id));
   for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats']) {
@@ -293,6 +303,11 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     const w = `modules.json.formats:${fm.id}`;
     for (const id of fm.entrances || []) if (!ctx.entrances.has(id)) errors.push(`${w}: unbekannter Eingang "${id}"`);
     for (const id of fm.tracks || []) if (!ctx.tracks.has(id)) errors.push(`${w}: unbekannte Leiste "${id}"`);
+    const deck = fm.deck || 'main';
+    if (advs.filter((a) => !a.portal && !a.special && (a.deck || 'main') === deck).length < 6) errors.push(`${w}: Abenteuerstapel "${deck}" braucht mindestens 6 Abenteuer`);
+    if (fm.eventDeck && !ctx.eventDecks.has(fm.eventDeck)) errors.push(`${w}: unbekannter Ereignisstapel "${fm.eventDeck}"`);
+    for (const id of fm.specials || []) if (!advs.some((a) => a.id === id && a.special)) errors.push(`${w}: "${id}" ist kein Spezialabenteuer`);
+    if (fm.hidden && !advs.some((a) => (a.deck || 'main') === deck && a.back)) errors.push(`${w}: "hidden" braucht Abenteuer mit Rückseite ("back")`);
     eachEffect(fm.setup, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.setup`);
     eachEffect(fm.midnight, (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.midnight`);
   }
@@ -313,7 +328,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   }
 
   const adventures = data['adventures.json'];
-  if (adventures.filter((a) => !a.portal).length < 6) errors.push('adventures.json: mindestens 6 normale Abenteuer nötig');
+  if (adventures.filter((a) => !a.portal && !a.special && !a.deck).length < 6) errors.push('adventures.json: mindestens 6 normale Abenteuer (ohne "deck") nötig');
   for (const a of adventures) {
     const w = `adventures.json:${a.id}`;
     a.tasks.forEach((t, i) => checkConds(t.conds, `${w}.tasks[${i}]`, errors, ctx));
@@ -328,6 +343,8 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     });
     if (a.lock && !dice[a.lock]) errors.push(`${w}: unbekannter Würfel "${a.lock}"`);
     for (const k of ['reward', 'penalty', 'terror', 'midnight', 'onEnter']) eachEffect(a[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.${k}`);
+    if (a.back) for (const k of ['onReveal', 'midnight']) eachEffect(a.back[k], (e, ww) => checkEffect(e, ww, errors, ctx), `${w}.back.${k}`);
+    if (a.special && (a.portal || a.deck)) errors.push(`${w}: Spezialabenteuer ohne "portal" und "deck"`);
   }
   for (const m of data['monsters.json']) {
     const w = `monsters.json:${m.id}`;
@@ -373,7 +390,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
 
   const counts = {
     characters: data['characters.json'].length,
-    adventures: adventures.filter((a) => !a.portal).length,
+    adventures: adventures.filter((a) => !a.portal && !a.special && !a.deck).length,
     portals: adventures.filter((a) => a.portal).length,
     monsters: data['monsters.json'].length,
     bosses: data['bosses.json'].length,
@@ -385,6 +402,8 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     ally: data['items.json'].filter((i) => i.deck === 'ally').length,
   };
   for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'formats']) if (mods[key]) counts[key] = mods[key].length;
+  if (adventures.some((a) => a.special)) counts.specials = adventures.filter((a) => a.special).length;
+  for (const a of adventures) if (a.deck && !a.portal) counts['deck_' + a.deck] = (counts['deck_' + a.deck] || 0) + 1;
   for (const d of ['skill', 'relic']) {
     const n = data['items.json'].filter((i) => i.deck === d).length;
     if (n) counts[d] = n;

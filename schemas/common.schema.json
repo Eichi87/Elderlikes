@@ -32,7 +32,8 @@
             "gain", "lose", "loseMax", "healFull", "drawItem", "gainKey", "openPortal", "spawnMonster",
             "addDoom", "removeDoom", "addDie", "failAdventure", "discardDice", "advanceClock", "loseItem",
             "choose", "skipClock", "returnMonster", "loseKey",
-            "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack", "bless", "curse"
+            "closeEntrance", "openEntrance", "flipEntrance", "advanceTrack", "retreatTrack", "bless", "curse",
+            "placeAdventure", "nextStage", "revealAdventure", "discardAdventure"
           ]
         },
         "res": { "$ref": "#/$defs/anyRes" },
@@ -45,6 +46,9 @@
         "noMonster": { "type": "boolean" },
         "entrance": { "$ref": "#/$defs/id" },
         "track": { "$ref": "#/$defs/id" },
+        "adventure": { "$ref": "#/$defs/id" },
+        "advDeck": { "$ref": "#/$defs/id" },
+        "eventDeck": { "$ref": "#/$defs/id" },
         "options": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "#/$defs/effects" } }
       }
     },

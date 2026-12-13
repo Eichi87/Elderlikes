@@ -313,6 +313,19 @@
           "track": "belagerung"
         }
       ]
+    },
+    {
+      "id": "ueber-den-pass",
+      "name": "Über den Pass",
+      "text": "Die Aufträge liegen verdeckt aus, nur drei sind offen. Wer den Aufbruch besteht, führt die Gruppe in die zweite Etappe hinauf zur Passhöhe.",
+      "entrances": [
+        "burgtor"
+      ],
+      "hidden": true,
+      "faceUp": 3,
+      "specials": [
+        "aufbruch"
+      ]
     }
   ]
 }

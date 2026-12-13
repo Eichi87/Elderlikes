@@ -329,6 +329,27 @@
           },
           "midnight": {
             "$ref": "common.schema.json#/$defs/effects"
+          },
+          "deck": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "eventDeck": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "faceUp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "specials": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
           }
         }
       }
