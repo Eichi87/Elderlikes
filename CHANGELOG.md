@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.25.0] – 2026-12-14
+
+Vorlagen, einklappbare Vorbereitung und Erweiterungsbausteine für Kingsport (Daniels Rückmeldung zu 0.24.0).
+
+### Neu
+- **Vorlagen:** `modules.json` → `presets` bündelt Eingänge, Leisten, Stapel, „verdeckt“ und Mechaniken. In der Vorbereitung: Grundspiel, Vorlage oder Benutzerdefiniert (dann die einzelnen Bausteine, vorbelegt mit der zuletzt gewählten Vorlage).
+- **Einklappbar:** Aufbau und Optionen sind zugeklappt und zeigen nur die aktuelle Wahl bzw. wie viele Optionen an sind.
+- **Kingsport 1.3.0:** 4 Eingänge (Hafenamt, Leuchtfeuer am Kap, Seemannsmission, Anleger mit Überfahrt zum Riff), 3 Leisten (Flut, Winterwochen, Gezeiten), Stapel „Devil Reef“ (6 neue Abenteuer mit verborgener Grotte) und „Kingsport bei Nacht“ (mit der Prozession der Ertrunkenen), Sturmmarken, Scherben, Expeditionsfelder, alle Mechaniken und 4 Vorlagen. Alle Abenteuer haben eine Rückseite, damit „verdeckt auslegen“ wirkt.
+- Testpaket 1.14.0: die früheren Formate als Vorlagen.
+
+### Behoben
+- Beschreibung von „Abenteuer verdeckt auslegen“ klarer formuliert.
+
+### Geändert
+- Offline-Cache `elderlikes-0.25.0`.
+
 ## [0.24.0] – 2026-12-13
 
 Aufbau aus frei kombinierbaren Bausteinen statt fester Spielformate (Daniels Wunsch, docs/RULES.md §24.0).

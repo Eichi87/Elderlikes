@@ -73,7 +73,14 @@
   "schwarzes-wasser": "images/nacht/schwarzes-wasser.svg",
   "glocke-setzt-aus": "images/nacht/glocke-setzt-aus.svg",
   "springflut": "images/nacht/springflut.svg",
-  "spiegel": "images/nacht/spiegel.svg"
+  "spiegel": "images/nacht/spiegel.svg",
+  "riff-klippen": "images/orte/wrack.svg",
+  "riff-brandung": "images/orte/leuchtturm.svg",
+  "riff-grotte": "images/orte/schmugglerhoehle.svg",
+  "riff-wrack": "images/orte/wrack.svg",
+  "riff-altar": "images/orte/fischzucht.svg",
+  "riff-schlund": "images/orte/suedseefracht.svg",
+  "prozession": "images/orte/friedhof.svg"
  },
  "icons": {
   "res_health": {

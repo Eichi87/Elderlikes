@@ -71,10 +71,19 @@ function loadOptions() {
 }
 // Gewählte Bausteine (§24) je Paket merken: { entrances, tracks, deck, hidden, mech }.
 const LAYOUT_KEY = 'elderlikes.layout.';
-const EMPTY_LAYOUT = () => ({ entrances: [], tracks: [], deck: null, hidden: false, mech: {} });
+const EMPTY_LAYOUT = () => ({ preset: '', entrances: [], tracks: [], deck: null, hidden: false, mech: {} });
+/** Bausteine für den Spielstart: Grundspiel (''), eine Vorlage oder benutzerdefiniert ('custom'). */
+function layoutOptions(L) {
+  if (!L || !L.preset) return { entrances: [], tracks: [], deck: null, hidden: false, mech: {} };
+  if (L.preset !== 'custom') return E.presetOptions(ix(), L.preset) || { entrances: [], tracks: [], deck: null, hidden: false, mech: {} };
+  return { entrances: L.entrances, tracks: L.tracks, deck: L.deck, hidden: L.hidden, mech: L.mech };
+}
 function loadLayout(packId) {
   try {
-    return { ...EMPTY_LAYOUT(), ...JSON.parse(localStorage.getItem(LAYOUT_KEY + packId) || '{}') };
+    const l = { ...EMPTY_LAYOUT(), ...JSON.parse(localStorage.getItem(LAYOUT_KEY + packId) || '{}') };
+    // Gespeicherte Auswahl aus 0.24.0 (ohne Vorlage): als benutzerdefiniert übernehmen.
+    if (l.preset === undefined || (l.preset === '' && (l.entrances.length || l.tracks.length || l.deck || l.hidden || Object.values(l.mech).some(Boolean)))) l.preset = 'custom';
+    return l;
   } catch {
     return EMPTY_LAYOUT();
   }
@@ -274,15 +283,50 @@ function renderSetup() {
   </div>`;
 }
 
-/** Aufbau aus Bausteinen (§24): Eingänge, Leisten, Stapel, verdeckt, Mechaniken – alles frei kombinierbar. */
+/** Einklappbarer Bereich der Vorbereitung; geschlossen zeigt die Kopfzeile nur die aktuelle Wahl. */
+function foldHtml(key, title, summary, body) {
+  const open = !!(ui.fold && ui.fold[key]);
+  return `<section class="fold ${open ? 'open' : ''}"><button class="fold-head" data-act="fold" data-key="${key}" aria-expanded="${open}">
+    <span><b>${esc(title)}</b><small>${esc(summary)}</small></span><span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
+    ${open ? `<div class="fold-body">${body}</div>` : ''}</section>`;
+}
+
+/** Aufbau (§24.0): Grundspiel, eine Vorlage des Pakets oder benutzerdefiniert aus Bausteinen. */
 function layoutHtml(s) {
   const m = ui.pack.modules || {};
   const L = (s.layout ||= EMPTY_LAYOUT());
   const ents = m.entrances || [];
   const tracks = m.tracks || [];
   const decks = m.decks || [];
+  const presets = m.presets || [];
   const mechs = E.MECHANICS.filter((k) => E.mechanicAvailable(ix(), k));
-  if (!ents.length && !tracks.length && !decks.length && !mechs.length) return '';
+  const custom = ents.length || tracks.length || decks.length || mechs.length;
+  if (!custom && !presets.length) return '';
+  const pr = presets.find((x) => x.id === L.preset);
+  const summary = L.preset === 'custom' ? t('setup.custom') : pr ? pr.name : t('setup.base');
+  const sel = `<label>${esc(t('setup.preset'))}<select data-change="setPreset"><option value="">${esc(t('setup.base'))}</option>${presets.map((x) => `<option value="${esc(x.id)}" ${L.preset === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}${custom ? `<option value="custom" ${L.preset === 'custom' ? 'selected' : ''}>${esc(t('setup.custom'))}</option>` : ''}</select></label>`;
+  let body = sel;
+  if (pr) body += `<p class="hint">${esc(pr.text)}</p>${layoutSummaryHtml(E.presetOptions(ix(), pr.id))}`;
+  else if (!L.preset) body += `<p class="hint">${esc(t('setup.baseHint'))}</p>`;
+  else body += customLayoutHtml(L, ents, tracks, decks, mechs);
+  return foldHtml('layout', t('setup.layout'), summary, body);
+}
+
+/** Kurzübersicht einer Vorlage: welche Bausteine sie wählt. */
+function layoutSummaryHtml(o) {
+  const m = ui.pack.modules || {};
+  const name = (list, id) => ((list || []).find((x) => x.id === id) || {}).name || id;
+  const parts = [
+    ...o.entrances.map((id) => name(m.entrances, id)),
+    ...o.tracks.map((id) => name(m.tracks, id)),
+    ...(o.deck ? [name(m.decks, o.deck)] : []),
+    ...(o.hidden ? [t('setup.hidden')] : []),
+    ...Object.keys(o.mech).filter((k) => o.mech[k]).map((k) => t('mech.' + k)),
+  ];
+  return parts.length ? `<div class="chips-ro">${parts.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : '';
+}
+
+function customLayoutHtml(L, ents, tracks, decks, mechs) {
   const chip = (act, id, name, on, n) => `<button class="${on ? 'active' : ''}" data-act="${act}" data-id="${esc(id)}" aria-pressed="${on}">${n ? `<b class="ord">${n}</b> ` : ''}${esc(name)}</button>`;
   const entHtml = ents.length
     ? `<div class="field"><span>${esc(t('setup.entrances'))}</span><div class="seg chips">${ents.map((e) => chip('toggleEntrance', e.id, e.name, L.entrances.includes(e.id), L.entrances.indexOf(e.id) + 1 || 0)).join('')}</div>
@@ -300,8 +344,8 @@ function layoutHtml(s) {
       <span class="switch" aria-hidden="true"></span><span class="opt-text"><b>${esc(label)}</b><small>${esc(text)}</small></span></button>`;
   const hidden = row('toggleHidden', 'hidden', t('setup.hidden'), t('setup.hidden.text'), !!L.hidden);
   const mechRows = mechs.map((k) => row('toggleMech', k, t('mech.' + k), t('mech.' + k + '.text'), !!L.mech[k])).join('');
-  return `<fieldset class="options layout"><legend>${esc(t('setup.layout'))}</legend><p class="hint">${esc(t('setup.layoutHint'))}</p>
-    ${entHtml}${trHtml}${deckHtml}${hidden}${mechs.length ? `<p class="sub">${esc(t('setup.mechanics'))}</p>${mechRows}` : ''}</fieldset>`;
+  return `<div class="options layout"><p class="hint">${esc(t('setup.layoutHint'))}</p>
+    ${entHtml}${trHtml}${deckHtml}${hidden}${mechs.length ? `<p class="sub">${esc(t('setup.mechanics'))}</p>${mechRows}` : ''}</div>`;
 }
 
 function optionsHtml(s) {
@@ -318,7 +362,10 @@ function optionsHtml(s) {
   // Module (§23) nur, wenn das Paket Karten dafür hat.
   const mods = ui.pack.modules || {};
   const modRows = [['phobias', 'phobias'], ['epitaphs', 'epitaphs'], ['epicBattle', 'battles']].map(([k, f]) => ((mods[f] || []).length ? row(k) : '')).join('') + (mods.exhibit ? row('exhibit') : '');
-  return `<fieldset class="options"><legend>${t('setup.options')}</legend>${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${(mods.storms || []).length ? row('placeStorms') : ''}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</fieldset>`;
+  const keys = ['placeMonsters', 'chooseCharacter', 'chooseLoss', 'placeStorms', 'mean', 'tableDice', 'expertEvents', 'phobias', 'epitaphs', 'epicBattle', 'exhibit'];
+  const body = `<div class="options">${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${(mods.storms || []).length ? row('placeStorms') : ''}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</div>`;
+  const on = keys.filter((k) => body.includes(`data-key="${k}" aria-pressed="true"`)).map((k) => t('opt.' + k));
+  return foldHtml('options', t('setup.options'), on.length ? t('setup.optionsOn', { n: on.length }) : t('setup.optionsNone'), body);
 }
 
 // ---------------------------------------------------------------- Spielbildschirm
@@ -1692,7 +1739,8 @@ function renderGame() {
 
 function setupFromState(st) {
   const o = st.options || {};
-  const layout = { ...EMPTY_LAYOUT(), entrances: o.entrances || [], tracks: o.tracks || [], deck: o.deck || null, hidden: !!o.hidden, mech: o.mech || {} };
+  const any = (o.entrances || []).length || (o.tracks || []).length || o.deck || o.hidden || Object.values(o.mech || {}).some(Boolean);
+  const layout = { ...EMPTY_LAYOUT(), preset: any ? 'custom' : '', entrances: o.entrances || [], tracks: o.tracks || [], deck: o.deck || null, hidden: !!o.hidden, mech: o.mech || {} };
   return { boss: st.boss.id, count: st.players.length, chars: [], names: st.players.map((p) => p.name || ''), options: { ...loadOptions(), ...o }, layout };
 }
 
@@ -2096,7 +2144,7 @@ const handlers = {
     try {
       const options = { ...(s.options || loadOptions()) };
       options.mean = !!options.mean && s.count > 1;
-      Object.assign(options, s.layout || EMPTY_LAYOUT());
+      Object.assign(options, layoutOptions(s.layout));
       delete options.format;
       ui.state = E.createGame(ui.pack, { bossId: s.boss || null, characters: chars, names: s.names.slice(0, s.count), options });
     } catch (e) {
@@ -2113,6 +2161,10 @@ const handlers = {
     if (!tutorialSeen()) ui.tutorial = 0;
     toTop();
     persist();
+    render();
+  },
+  fold(d) {
+    ui.fold = { ...(ui.fold || {}), [d.key]: !(ui.fold && ui.fold[d.key]) };
     render();
   },
   toggleEntrance(d) {
@@ -2514,6 +2566,14 @@ app.addEventListener('change', async (e) => {
   if (!el) return;
   const kind = el.dataset.change;
   if (kind === 'setBoss') ui.setup.boss = el.value;
+  if (kind === 'setPreset') {
+    const L = ui.setup.layout;
+    // Von einer Vorlage zu „Benutzerdefiniert“: deren Bausteine als Ausgangspunkt übernehmen.
+    if (el.value === 'custom' && L.preset && L.preset !== 'custom') Object.assign(L, E.presetOptions(ix(), L.preset) || {});
+    L.preset = el.value;
+    saveLayout(ui.pack.meta.id, L);
+    render();
+  }
   if (kind === 'setDeck') {
     ui.setup.layout.deck = el.value || null;
     saveLayout(ui.pack.meta.id, ui.setup.layout);

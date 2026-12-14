@@ -64,6 +64,7 @@ export function indexPack(pack) {
     tracks: by(pack.modules && pack.modules.tracks),
     decks: by(pack.modules && pack.modules.decks),
     mechanics: (pack.modules && pack.modules.mechanics) || {},
+    presets: by(pack.modules && pack.modules.presets),
   };
   indexCache.set(pack, ix);
   return ix;
@@ -680,6 +681,13 @@ export function composeLayout(ix, o = {}) {
   }
   for (const b of [...ents.map((id) => ix.entrances[id]), ...(dk ? [dk] : [])]) L.midnight.push(...(b.midnight || []));
   return L;
+}
+
+/** Optionen einer Vorlage aus modules.presets (§24.0) oder null. */
+export function presetOptions(ix, id) {
+  const p = ix.presets[id];
+  if (!p) return null;
+  return { entrances: [...(p.entrances || [])], tracks: [...(p.tracks || [])], deck: p.deck || null, hidden: !!p.hidden, mech: { ...(p.mech || {}) } };
 }
 
 /** Bedingung `requires` (§29) an Monstern: alle genannten Bausteine bzw. Mechaniken müssen gewählt sein. */

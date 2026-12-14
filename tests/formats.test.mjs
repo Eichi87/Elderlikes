@@ -1,9 +1,9 @@
 // Aufbau aus Bausteinen (Eingänge, Leisten, Stapel, Mechaniken; ab 0.24.0), Fertigkeiten und Relikte (RULES.md §24).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, apply, indexPack, applyEffects, entranceView, canApply, composeLayout, mechanicAvailable } from '../engine/game.js';
+import { createGame, apply, indexPack, applyEffects, entranceView, canApply, composeLayout, mechanicAvailable, presetOptions } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
-import { fixturePack, setup } from './helpers.mjs';
+import { fixturePack, setup, SETUPS, loadBuiltin } from './helpers.mjs';
 
 async function game(options = setup('belagerung'), chars = 1) {
   const pack = await fixturePack();
@@ -169,4 +169,31 @@ test('KI spielt mit allen Bausteinen und Mechaniken gleichzeitig', async () => {
     for (let i = 0; i < 5000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
     assert.ok(s.result, `Seed ${seed}: Partie endet`);
   }
+});
+
+test('Vorlagen des Testpakets entsprechen den früheren Formaten', async () => {
+  const ix = indexPack(await fixturePack());
+  for (const [id, want] of Object.entries(SETUPS)) {
+    const got = presetOptions(ix, id);
+    assert.ok(got, id);
+    assert.deepEqual(got, { entrances: [], tracks: [], deck: null, hidden: false, mech: {}, ...want }, id);
+  }
+  assert.equal(presetOptions(ix, 'gibt-es-nicht'), null);
+});
+
+test('Kingsport: Bausteine, Vorlagen und verdeckte Abenteuer; KI spielt jede Vorlage zu Ende', async () => {
+  const pack = structuredClone(await loadBuiltin('kingsport'));
+  const ix = indexPack(pack);
+  assert.ok(pack.modules.presets.length >= 4);
+  assert.ok(pack.adventures.filter((a) => !a.portal && !a.special && !a.deck).every((a) => a.back), 'alle Grundabenteuer haben eine Rückseite');
+  for (const k of ['gates', 'storms', 'supplies', 'fragments', 'expedition']) assert.ok(mechanicAvailable(ix, k), k);
+  for (const pr of pack.modules.presets) {
+    for (const seed of [1, 2, 3]) {
+      let s = createGame(pack, { seed, characters: [null, null], options: { ...presetOptions(ix, pr.id), placeStorms: true } });
+      for (let i = 0; i < 5000 && !s.result; i++) s = apply(s, pack, chooseAction(s, pack));
+      assert.ok(s.result, `${pr.id} Seed ${seed}: Partie endet`);
+    }
+  }
+  const s = createGame(pack, { seed: 5, characters: [null], options: presetOptions(ix, 'winter') });
+  assert.ok(s.board.slice(3, 6).every((sl) => sl.hidden), 'verdeckt ab dem vierten Abenteuer');
 });

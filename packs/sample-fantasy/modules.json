@@ -749,6 +749,104 @@
     },
     "allBossMonsters": {}
   },
+  "presets": [
+    {
+      "id": "belagerung",
+      "name": "Die Belagerung",
+      "text": "Statt des Burghofs drei Eingänge. Die Belagerungsleiste rückt zu jedem Wachwechsel vor.",
+      "entrances": [
+        "burgtor",
+        "wehrgang",
+        "kapelle-der-wache"
+      ],
+      "tracks": [
+        "belagerung"
+      ]
+    },
+    {
+      "id": "ueber-den-pass",
+      "name": "Über den Pass",
+      "text": "Verdeckte Aufträge; wer den Aufbruch besteht, führt die Gruppe in die zweite Etappe.",
+      "entrances": [
+        "burgtor"
+      ],
+      "deck": "pass",
+      "hidden": true
+    },
+    {
+      "id": "nebelstadt",
+      "name": "Die Nebelstadt",
+      "text": "Eine Stadt voller Tore, Begegnungen und Gruppen; mehrfache Mitternacht kostet Verhängnis.",
+      "entrances": [
+        "burgtor"
+      ],
+      "deck": "stadt",
+      "mech": {
+        "gates": true,
+        "extraMidnightDoom": true
+      }
+    },
+    {
+      "id": "schneesturm-sommer",
+      "name": "Schneesturm (Sommer)",
+      "text": "Tagesleiste mit Stürmen und Vorrat; am Ende der Leiste steigt das Verhängnis.",
+      "entrances": [
+        "winterlager"
+      ],
+      "tracks": [
+        "tage-sommer"
+      ],
+      "hidden": true,
+      "mech": {
+        "storms": true,
+        "supplies": true
+      }
+    },
+    {
+      "id": "schneesturm-winter",
+      "name": "Schneesturm (Winter)",
+      "text": "Wie im Sommer, nur härter: Wer den achten Tag erreicht, hat verloren.",
+      "entrances": [
+        "winterlager"
+      ],
+      "tracks": [
+        "tage-winter"
+      ],
+      "hidden": true,
+      "mech": {
+        "storms": true,
+        "supplies": true
+      }
+    },
+    {
+      "id": "flussfahrt",
+      "name": "Die Flussfahrt",
+      "text": "Mit der Fähre flussabwärts: Flussvolk, Splitter und Aufträge.",
+      "entrances": [
+        "faehre"
+      ],
+      "tracks": [
+        "dunkles-wasser"
+      ],
+      "hidden": true,
+      "mech": {
+        "fragments": true
+      }
+    },
+    {
+      "id": "gruft",
+      "name": "Die Gruft des Schattenkönigs",
+      "text": "Von der Oase ins Totental: Expedition, verborgene Kammern und die Abenteuer des Schattenkönigs.",
+      "entrances": [
+        "oase"
+      ],
+      "hidden": true,
+      "mech": {
+        "expedition": true,
+        "allBossMonsters": true
+      }
+    }
+  ],
   "encounters": [
     {
       "id": "strassenhaendler",
