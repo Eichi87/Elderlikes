@@ -648,7 +648,7 @@
   "setup.deck": "Abenteuerstapel",
   "setup.deckMain": "Grundstapel",
   "setup.hidden": "Abenteuer verdeckt auslegen",
-  "setup.hidden.text": "Nur drei Abenteuer liegen offen; die anderen deckt erst auf, wer hingeht.",
+  "setup.hidden.text": "Nur drei Abenteuer liegen offen. Die übrigen werden erst aufgedeckt, wenn jemand dorthin zieht.",
   "setup.mechanics": "Mechaniken",
   "mech.gates": "Tore",
   "mech.gates.text": "Tore öffnen sich und sperren je ein Abenteuer, bis jemand das Portal dahinter besteht.",
@@ -663,5 +663,11 @@
   "mech.expedition": "Expedition",
   "mech.expedition.text": "Marken auf einem Expeditionsblatt geben Vorteile, solange sie liegen.",
   "mech.allBossMonsters": "Alle Erzfeind-Monster",
-  "mech.allBossMonsters.text": "Auch die Monster der anderen Erzfeinde kommen in den Vorrat."
+  "mech.allBossMonsters.text": "Auch die Monster der anderen Erzfeinde kommen in den Vorrat.",
+  "setup.preset": "Vorlage",
+  "setup.base": "Grundspiel",
+  "setup.baseHint": "Das Spiel ohne Erweiterungsbausteine: Basis, Grundstapel, keine Leisten.",
+  "setup.custom": "Benutzerdefiniert",
+  "setup.optionsOn": "{n} eingeschaltet",
+  "setup.optionsNone": "alles aus"
 }

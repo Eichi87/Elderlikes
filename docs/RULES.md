@@ -472,6 +472,7 @@ Feste Spielformate gibt es nicht mehr (Projektentscheidung, Daniel 2026-12-13). 
 - Eingänge, Leisten und Stapel können jeweils `setup`, `midnight`, `specials` und `poolThresholds` mitbringen. Gewählt wirken sie alle zusammen. Mitternachtseffekte wirken nach dem Erzfeind; hat eine gewählte Leiste `midnightFirst`, wirken sie davor (§28.3).
 - Monster mit `requires` (`entrance`, `track`, `deck` und/oder `mechanic`) kommen nur ins Spiel, wenn das Genannte gewählt ist.
 - Wo in §24–30 noch von „Format“ die Rede ist, ist dieser zusammengesetzte Aufbau gemeint: „im Format `storms: true`“ heißt „Schalter Sturmmarken an“ und so weiter.
+- **Vorlagen** (`presets`, ab 0.25.0): Ein Paket kann Kombinationen anbieten, die gut zusammenpassen. In der Vorbereitung wählt man „Grundspiel“, eine Vorlage oder „Benutzerdefiniert“; nur dann erscheinen die einzelnen Bausteine. Wechselt man von einer Vorlage zu „Benutzerdefiniert“, sind deren Bausteine vorausgewählt. Aufbau und Optionen sind einklappbar.
 - Nicht alle Kombinationen sind ausbalanciert. Effekte, die einen nicht gewählten Baustein betreffen (etwa eine Leiste, die nicht im Spiel ist), bleiben wirkungslos.
 
 ### 24.1 Eingänge

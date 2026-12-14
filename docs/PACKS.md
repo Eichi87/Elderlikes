@@ -156,6 +156,10 @@ Karten für Module aus den Erweiterungen. Jedes Modul ist eine Spieloption (Stan
     { "id": "stadt", "name": "…", "text": "Kurzbeschreibung für die Vorbereitung",
       "adventures": "stadt", "eventDeck": "…", "faceUp": 3, "specials": ["…"], "setup": [ … ] }
   ],
+  "presets": [
+    { "id": "winter", "name": "…", "text": "…", "entrances": ["…"], "tracks": ["…"], "deck": "…", "hidden": true,
+      "mech": { "storms": true, "supplies": true } }
+  ],
   "mechanics": {
     "gates": { "n": 2, "setup": [{ "type": "openGate" }] },
     "extraMidnightDoom": {},
@@ -168,7 +172,7 @@ Karten für Module aus den Erweiterungen. Jedes Modul ist eine Spieloption (Stan
 }
 ```
 
-Es gibt keine festen Spielformate mehr (`formats` entfällt ab 0.24.0). In der Vorbereitung wählt man Eingänge, Leisten, einen Stapel, „verdeckt auslegen“ und Mechanik-Schalter frei. Eingänge, Leisten und Stapel dürfen `setup`, `midnight`, `specials` und `poolThresholds` mitbringen; Leisten zusätzlich `midnightFirst`. Eine Leiste ohne `midnight` rückt zu jeder Mitternacht vor. Mechaniken erscheinen nur, wenn sie unter `mechanics` stehen. Monster können mit `requires` (`entrance`, `track`, `deck`, `mechanic`) an einen Baustein gebunden werden. Wo unten bei älteren Abschnitten „Formate optional“ steht, gehört das Feld ab 0.24.0 an den passenden Baustein bzw. unter `mechanics`.
+Es gibt keine festen Spielformate mehr (`formats` entfällt ab 0.24.0). In der Vorbereitung wählt man Eingänge, Leisten, einen Stapel, „verdeckt auslegen“ und Mechanik-Schalter frei. Eingänge, Leisten und Stapel dürfen `setup`, `midnight`, `specials` und `poolThresholds` mitbringen; Leisten zusätzlich `midnightFirst`. Eine Leiste ohne `midnight` rückt zu jeder Mitternacht vor. Mechaniken erscheinen nur, wenn sie unter `mechanics` stehen. Vorlagen (`presets`, ab 0.25.0) bündeln Bausteine zu sinnvollen Kombinationen; daneben gibt es immer „Grundspiel“ und „Benutzerdefiniert“. Monster können mit `requires` (`entrance`, `track`, `deck`, `mechanic`) an einen Baustein gebunden werden. Wo unten bei älteren Abschnitten „Formate optional“ steht, gehört das Feld ab 0.24.0 an den passenden Baustein bzw. unter `mechanics`.
 
 Der zuerst gewählte Eingang ist der Startort. Neue Effekte: `closeEntrance`, `openEntrance`, `flipEntrance` (optional `entrance`), `advanceTrack`, `retreatTrack` (`track`, optional `n`). Regeln: RULES.md §24.
 

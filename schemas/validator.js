@@ -285,7 +285,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     if (m.contract && m.pool) errors.push(`monsters.json:${m.id}: Auftrag kann nicht in einem eigenen Vorrat liegen`);
   }
   ctx.entrances = new Set((mods.entrances || []).map((x) => x.id));
-  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'decks', 'encounters', 'groups', 'storms', 'fragments', 'expeditions']) {
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'decks', 'presets', 'encounters', 'groups', 'storms', 'fragments', 'expeditions']) {
     const seen = new Set();
     for (const x of mods[key] || []) {
       if (seen.has(x.id)) errors.push(`modules.json.${key}: ID "${x.id}" doppelt`);
@@ -362,6 +362,14 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
   if (mech.gates && !advs.some((a) => a.portal)) errors.push('modules.json.mechanics.gates: Tore brauchen Portal-Abenteuer');
   if (mech.fragments && !ctx.fragments) errors.push('modules.json.mechanics.fragments: braucht Splitter in modules.json');
   if (mech.expedition && !ctx.expeditions) errors.push('modules.json.mechanics.expedition: braucht Expeditionsfelder in modules.json');
+  // Vorlagen (§24.0): Bausteine, die sinnvoll zusammenpassen; nur Verweise auf Vorhandenes.
+  for (const pr of mods.presets || []) {
+    const w = `modules.json.presets:${pr.id}`;
+    for (const id of pr.entrances || []) if (!ctx.entrances.has(id)) errors.push(`${w}: unbekannter Eingang "${id}"`);
+    for (const id of pr.tracks || []) if (!ctx.tracks.has(id)) errors.push(`${w}: unbekannte Leiste "${id}"`);
+    if (pr.deck && !(mods.decks || []).some((d) => d.id === pr.deck)) errors.push(`${w}: unbekannter Stapel "${pr.deck}"`);
+    for (const k of Object.keys(pr.mech || {})) if (!mech[k]) errors.push(`${w}: Mechanik "${k}" fehlt in modules.json.mechanics`);
+  }
   if (mech.storms && !ctx.storms) errors.push('modules.json.mechanics.storms: braucht Sturmmarken in modules.json');
   for (const st of mods.storms || []) eachEffect(st.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.storms:${st.id}.effects`);
   if (data['visuals.json']) checkVisuals(data['visuals.json'], ids, errors);
@@ -464,7 +472,7 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     spell: data['items.json'].filter((i) => i.deck === 'spell').length,
     ally: data['items.json'].filter((i) => i.deck === 'ally').length,
   };
-  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'decks', 'encounters', 'groups', 'storms', 'fragments', 'expeditions']) if (mods[key]) counts[key] = mods[key].length;
+  for (const key of ['phobias', 'epitaphs', 'battles', 'entrances', 'tracks', 'decks', 'presets', 'encounters', 'groups', 'storms', 'fragments', 'expeditions']) if (mods[key]) counts[key] = mods[key].length;
   if (adventures.some((a) => a.special)) counts.specials = adventures.filter((a) => a.special).length;
   for (const a of adventures) if (a.deck && !a.portal) counts['deck_' + a.deck] = (counts['deck_' + a.deck] || 0) + 1;
   for (const d of ['skill', 'relic']) {

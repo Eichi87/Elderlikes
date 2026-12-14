@@ -26,5 +26,56 @@
     { "id": "ruhe-vor-dem-sturm", "name": "Ruhe vor dem Sturm", "flavor": "Für einen Atemzug schweigt das Meer.", "start": [{ "type": "gain", "res": "res_sanity", "amount": 1, "target": "all" }] },
     { "id": "beben", "name": "Beben", "flavor": "Die Kaimauer bricht.", "start": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }] },
     { "id": "kalte-entschlossenheit", "name": "Kalte Entschlossenheit", "flavor": "Keine Angst mehr. Nur noch Arbeit.", "first": "players" }
+  ],
+  "entrances": [
+    { "id": "hafenamt", "name": "Das Hafenamt", "flavor": "Pegelstände an der Wand, mit Bleistift nachgetragen. Die letzten Striche sind sehr nah beieinander.", "base": true, "actions": [{ "label": "Pegelbuch führen", "cost": { "trophies": 2 }, "effects": [{ "type": "retreatTrack", "track": "flut" }] }], "back": { "name": "Das überflutete Hafenamt", "flavor": "Das Wasser steht kniehoch zwischen den Aktenschränken.", "actions": [{ "label": "Sandsäcke stapeln", "cost": { "trophies": 3 }, "effects": [{ "type": "flipEntrance", "entrance": "hafenamt" }] }] } },
+    { "id": "leuchtfeuer", "name": "Das Leuchtfeuer am Kap", "flavor": "Der Wärter lässt das Licht auch tagsüber brennen. Er sagt, es hält etwas fern.", "actions": [{ "label": "In den Nebel leuchten", "cost": { "trophies": 1 }, "effects": [{ "type": "removeStorms", "n": 2 }] }, { "label": "Das Logbuch des Wärters", "cost": { "clues": 2 }, "effects": [{ "type": "drawItem", "deck": "spell" }] }] },
+    { "id": "seemannsmission", "name": "Die Seemannsmission", "flavor": "Warme Suppe, trockene Decken und ein Kaplan, der keine Fragen stellt.", "mandatory": true, "actions": [{ "effects": [{ "type": "gain", "res": "res_sanity", "amount": 1 }] }, { "label": "Eine Nacht in der Mission", "cost": { "trophies": 2 }, "effects": [{ "type": "healFull", "res": "res_sanity" }] }] },
+    { "id": "anleger", "name": "Der Anleger", "flavor": "Ein Fischer bietet an, euch zum Riff zu rudern. Für den Rückweg will er im Voraus bezahlt werden.", "base": true, "advDeck": "main", "actions": [{ "label": "Nach Devil Reef übersetzen", "effects": [{ "type": "advanceClock" }, { "type": "flipEntrance", "entrance": "anleger" }] }, { "label": "Taucher anheuern", "cost": { "trophies": 3 }, "effects": [{ "type": "gainExpedition" }] }], "back": { "name": "Das Boot am Riff", "flavor": "Das Ruderboot schaukelt im Windschatten der Klippen. Der Fischer schaut nicht ins Wasser.", "base": true, "advDeck": "riff", "actions": [{ "label": "Zurück nach Kingsport", "effects": [{ "type": "advanceClock" }, { "type": "flipEntrance", "entrance": "anleger" }] }, { "label": "Nach Scherben tauchen", "cost": { "trophies": 3 }, "effects": [{ "type": "gainFragment" }] }] } }
+  ],
+  "tracks": [
+    { "id": "flut", "name": "Die Flut", "flavor": "Wie hoch das Wasser in den Gassen steht.", "length": 6, "start": 1, "spaces": [{ "at": 3, "label": "Wasser im Hafenamt", "effects": [{ "type": "flipEntrance", "entrance": "hafenamt" }] }, { "at": 5, "label": "Die Keller laufen voll", "effects": [{ "type": "closeEntrance", "entrance": "leuchtfeuer" }, { "type": "addDoom", "n": 1 }] }, { "at": 6, "push": true, "label": "Springflut", "effects": [{ "type": "addDoom", "n": 1 }, { "type": "spawnMonster" }] }] },
+    { "id": "winterwochen", "name": "Die Winterwochen", "flavor": "Der Winter kommt früh nach Kingsport. Nach acht Wochen ist der Hafen zugefroren.", "length": 8, "start": 1, "midnightFirst": true, "spaces": [{ "at": 2, "label": "Woche 2", "effects": [{ "type": "placeStorms", "n": 1 }] }, { "at": 3, "label": "Woche 3", "effects": [{ "type": "placeStorms", "n": 2 }] }, { "at": 4, "label": "Woche 4", "effects": [{ "type": "placeStorms", "n": 2 }] }, { "at": 5, "label": "Woche 5", "effects": [{ "type": "placeStorms", "n": 3 }] }, { "at": 6, "label": "Woche 6", "effects": [{ "type": "placeStorms", "n": 3 }] }, { "at": 7, "label": "Woche 7", "effects": [{ "type": "placeStorms", "n": 4 }] }, { "at": 8, "label": "Der Hafen friert zu", "effects": [{ "type": "loseGame" }] }] },
+    { "id": "gezeiten", "name": "Die Gezeiten", "flavor": "Ebbe und Flut halten sich nicht mehr an den Kalender.", "length": 6, "start": 3, "spaces": [{ "at": 6, "push": true, "label": "Hochwasser", "effects": [{ "type": "spawnMonster" }, { "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] }, { "at": 0, "push": true, "label": "Niedrigwasser", "effects": [{ "type": "removeDoom", "n": 1 }] }], "back": { "name": "Die Gezeiten (Springzeit)", "flavor": "Jetzt zieht das Meer alles mit sich.", "spaces": [{ "at": 6, "push": true, "label": "Sog", "effects": [{ "type": "addDoom", "n": 1 }] }, { "at": 0, "push": true, "label": "Etwas glitzert im Schlick", "effects": [{ "type": "gainFragment" }] }] } }
+  ],
+  "decks": [
+    { "id": "riff", "name": "Devil Reef", "text": "Abenteuer draußen auf dem Riff vor der Küste, mit einer verborgenen Grotte.", "faceUp": 3 },
+    { "id": "nacht", "name": "Kingsport bei Nacht", "text": "Die Orte der Stadt, dazu die Prozession der Ertrunkenen, die jede Nacht allen den Verstand kostet, bis man sie aufhält.", "adventures": "main", "specials": ["prozession"] }
+  ],
+  "mechanics": {
+    "gates": { "n": 2, "setup": [{ "type": "openGate" }] },
+    "extraMidnightDoom": {},
+    "storms": { "max": 4, "setup": [{ "type": "placeStorms", "n": 2 }] },
+    "supplies": { "start": 5, "noSupply": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }] },
+    "fragments": { "setup": [{ "type": "gainFragment" }] },
+    "expedition": { "n": 6, "setup": [{ "type": "gainExpedition" }] },
+    "allBossMonsters": {}
+  },
+  "storms": [
+    { "id": "windstille", "name": "Windstille", "count": 5, "effects": [] },
+    { "id": "gischt", "name": "Eisige Gischt", "count": 3, "effects": [{ "type": "lose", "res": "res_health", "amount": 1 }] },
+    { "id": "nebelbank", "name": "Eine Nebelbank", "count": 3, "effects": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] },
+    { "id": "taue", "name": "Vereiste Taue", "count": 3, "effects": [{ "type": "loseSupply", "n": 1 }] },
+    { "id": "glocken", "name": "Glocken aus der Tiefe", "count": 2, "effects": [{ "type": "advanceClock" }] },
+    { "id": "im-nebel", "name": "Etwas im Nebel", "count": 2, "effects": [{ "type": "spawnMonster" }] }
+  ],
+  "fragments": [
+    { "id": "scherbe-koralle", "name": "Korallenscherbe", "die": "die_bonus_1" },
+    { "id": "scherbe-perlmutt", "name": "Perlmuttscherbe", "die": "die_bonus_2" },
+    { "id": "scherbe-schiefer", "name": "Schieferscherbe", "die": "die_base" }
+  ],
+  "expeditions": [
+    { "id": "kutter", "name": "Ein schneller Fischkutter", "effects": [{ "type": "skipClock" }] },
+    { "id": "schiffsarzt", "name": "Der Schiffsarzt", "effects": [{ "type": "healFull", "res": "res_health" }] },
+    { "id": "fischer", "name": "Ein ortskundiger Fischer", "effects": [{ "type": "gain", "res": "res_clue", "amount": 2 }] },
+    { "id": "lager-leuchtturm", "name": "Lager im Leuchtturm", "keep": true, "effects": [{ "type": "gain", "res": "res_sanity", "amount": 1 }] },
+    { "id": "harpuniere", "name": "Harpuniere", "effects": [{ "type": "returnMonster" }] },
+    { "id": "seekarte", "name": "Eine alte Seekarte", "when": "move", "effects": [{ "type": "revealAdventure" }] }
+  ],
+  "presets": [
+    { "id": "hafenwache", "name": "Die Hafenwache", "text": "Statt der Basis drei Anlaufstellen am Hafen. Die Flut steigt jede Nacht und setzt das Hafenamt unter Wasser.", "entrances": ["hafenamt", "leuchtfeuer", "seemannsmission"], "tracks": ["flut"] },
+    { "id": "winter", "name": "Winter in Kingsport", "text": "Acht Wochen bis der Hafen zufriert. Sturmmarken auf den Orten, ein knapper Vorrat, verdeckte Abenteuer.", "entrances": ["hafenamt", "leuchtfeuer"], "tracks": ["winterwochen"], "hidden": true, "mech": { "storms": true, "supplies": true } },
+    { "id": "devil-reef", "name": "Überfahrt nach Devil Reef", "text": "Vom Anleger hinaus aufs Riff und zurück. Gezeiten, Scherben einer Krone und eine Expedition, verdeckte Abenteuer.", "entrances": ["anleger"], "tracks": ["gezeiten"], "hidden": true, "mech": { "fragments": true, "expedition": true } },
+    { "id": "nacht-der-tore", "name": "Die Nacht der Tore", "text": "Tore zu fremden Welten sperren Orte der Stadt, die Prozession zieht durch die Gassen, und jede weitere Mitternacht im Zug kostet Verhängnis.", "deck": "nacht", "mech": { "gates": true, "extraMidnightDoom": true } }
   ]
 }

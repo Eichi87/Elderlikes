@@ -45,7 +45,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein Schuppen am Wasser",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "raeucherei",
@@ -86,7 +90,11 @@
    {
     "type": "extra"
    }
-  ]
+  ],
+  "back": {
+   "name": "Rauch über den Dächern",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "seefahrerbibliothek",
@@ -136,7 +144,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Staubige Regale",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "hafenkirche",
@@ -182,7 +194,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Glockenläuten ohne Läuter",
+   "difficulty": "hard"
+  }
  },
  {
   "id": "wrack",
@@ -240,7 +256,11 @@
    {
     "type": "spawnMonster"
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein Rumpf im Schlick",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "apotheke",
@@ -285,7 +305,11 @@
     "res": "res_health",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein Laden mit trüben Scheiben",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "hohes-haus",
@@ -345,7 +369,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein Haus über der Klippe",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "fischmarkt",
@@ -399,7 +427,11 @@
      0
     ]
    }
-  ]
+  ],
+  "back": {
+   "name": "Stände im Dunkeln",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "atelier",
@@ -438,7 +470,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ölfarbe und Terpentin",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "pension",
@@ -490,7 +526,11 @@
     "res": "res_health",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein knarrender Dachboden",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "gemeindehaus",
@@ -535,7 +575,11 @@
    {
     "type": "extra"
    }
-  ]
+  ],
+  "back": {
+   "name": "Stimmen im Saal",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "zollschuppen",
@@ -581,7 +625,11 @@
     "type": "discardDice",
     "sym": "sym_d"
    }
-  ]
+  ],
+  "back": {
+   "name": "Versiegelte Kisten",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "fischzucht",
@@ -629,7 +677,11 @@
     "type": "replace",
     "task": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Stilles Wasser in Becken",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "hafenregister",
@@ -673,7 +725,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein Amt voller Akten",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "friedhof",
@@ -734,7 +790,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Grabsteine im Nebel",
+   "difficulty": "hard"
+  }
  },
  {
   "id": "faehre",
@@ -775,7 +835,11 @@
     "res": "res_health",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein stampfender Motor",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "leuchtturm",
@@ -826,7 +890,11 @@
     "n": 1
    }
   ],
-  "lock": "die_bonus_2"
+  "lock": "die_bonus_2",
+  "back": {
+   "name": "Ein Licht über dem Meer",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "jahrmarkt",
@@ -886,7 +954,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Musik vom Strand",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "professorenhaus",
@@ -938,7 +1010,11 @@
    {
     "type": "failAdventure"
    }
-  ]
+  ],
+  "back": {
+   "name": "Ein Haus voller Bücher",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "schmugglerhoehle",
@@ -990,7 +1066,11 @@
     "n": 1
    }
   ],
-  "ordered": true
+  "ordered": true,
+  "back": {
+   "name": "Ein Spalt in der Klippe",
+   "difficulty": "normal"
+  }
  },
  {
   "id": "teestube",
@@ -1040,7 +1120,11 @@
     "res": "res_health",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Tassen am Fenster",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "suedseefracht",
@@ -1108,7 +1192,11 @@
    {
     "type": "spawnMonster"
    }
-  ]
+  ],
+  "back": {
+   "name": "Fremde Fracht",
+   "difficulty": "hard"
+  }
  },
  {
   "id": "wachstube",
@@ -1159,7 +1247,11 @@
     "res": "res_sanity",
     "amount": 1
    }
-  ]
+  ],
+  "back": {
+   "name": "Licht in der Wachstube",
+   "difficulty": "easy"
+  }
  },
  {
   "id": "gruft",
@@ -1218,6 +1310,390 @@
     "type": "lose",
     "res": "res_health",
     "amount": 1
+   }
+  ],
+  "back": {
+   "name": "Stufen nach unten",
+   "difficulty": "normal"
+  }
+ },
+ {
+  "id": "riff-klippen",
+  "deck": "riff",
+  "back": {
+   "name": "Schwarze Felsen",
+   "difficulty": "normal"
+  },
+  "name": "Die schwarzen Klippen von Devil Reef",
+  "flavor": "Bei Ebbe ragt das Riff aus dem Wasser wie der Rücken eines schlafenden Tiers.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 2
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_health",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "riff-brandung",
+  "deck": "riff",
+  "back": {
+   "name": "Gesang über dem Wasser",
+   "difficulty": "easy"
+  },
+  "name": "Die singende Brandung",
+  "flavor": "Die Wellen brechen in einem Takt, der sich anhört wie ein Lied ohne Worte.",
+  "trophy": 1,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "midnight": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "riff-grotte",
+  "deck": "riff",
+  "back": {
+   "name": "Ein vermauerter Durchgang",
+   "difficulty": "hard"
+  },
+  "chamber": {
+   "conds": [
+    {
+     "sym": "sym_b"
+    },
+    {
+     "sym": "sym_c"
+    },
+    {
+     "sym": "sym_a",
+     "n": 2
+    }
+   ],
+   "effects": [
+    {
+     "type": "drawItem",
+     "deck": "item_rare"
+    }
+   ]
+  },
+  "name": "Die Grotte der Gezeiten",
+  "flavor": "Jemand hat den Eingang zugemauert, von innen.",
+  "trophy": 3,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 2
+   }
+  ],
+  "penalty": [
+   {
+    "type": "addDoom",
+    "n": 1
+   }
+  ]
+ },
+ {
+  "id": "riff-wrack",
+  "deck": "riff",
+  "back": {
+   "name": "Masten im Nebel",
+   "difficulty": "normal"
+  },
+  "name": "Das Wrack der Sumatra Queen",
+  "flavor": "Der Schoner liegt seit 1846 hier. Im Logbuch ist der letzte Eintrag von gestern.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_b"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "drawItem",
+    "deck": "spell"
+   },
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ],
+  "monsterSlots": [
+   {
+    "type": "extra"
+   }
+  ]
+ },
+ {
+  "id": "riff-altar",
+  "deck": "riff",
+  "back": {
+   "name": "Ein Leuchten im Korallenstock",
+   "difficulty": "hard"
+  },
+  "name": "Der Korallenaltar",
+  "flavor": "Die Korallen wachsen in Stufen nach oben, zu etwas, das wie ein Tisch aussieht.",
+  "trophy": 3,
+  "ordered": true,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_d"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 4
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "gainKey",
+    "n": 1
+   },
+   {
+    "type": "removeDoom",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "addDoom",
+    "n": 1
+   },
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
+  ]
+ },
+ {
+  "id": "riff-schlund",
+  "deck": "riff",
+  "back": {
+   "name": "Ein Strudel",
+   "difficulty": "normal"
+  },
+  "name": "Der Schlund",
+  "flavor": "Ein Loch im Riff, in das das Meer abfließt, ohne je voll zu werden.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_c"
+     },
+     {
+      "sym": "sym_a",
+      "n": 2
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 2
+     },
+     {
+      "cost": "res_health",
+      "n": 1
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "drawItem",
+    "deck": "item_common"
+   },
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "spawnMonster"
+   }
+  ]
+ },
+ {
+  "id": "prozession",
+  "special": true,
+  "back": {
+   "name": "Fackeln am Kai",
+   "difficulty": "normal"
+  },
+  "name": "Die Prozession der Ertrunkenen",
+  "flavor": "Sie kommen jede Nacht den Kai herauf, triefend, und sie singen das Lied der Brandung.",
+  "trophy": 2,
+  "tasks": [
+   {
+    "conds": [
+     {
+      "sym": "sym_b"
+     },
+     {
+      "sym": "sym_d"
+     }
+    ]
+   },
+   {
+    "conds": [
+     {
+      "sym": "sym_a",
+      "n": 3
+     }
+    ]
+   }
+  ],
+  "reward": [
+   {
+    "type": "removeDoom",
+    "n": 1
+   },
+   {
+    "type": "gainKey",
+    "n": 1
+   }
+  ],
+  "penalty": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 2
+   }
+  ],
+  "midnight": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1,
+    "target": "all"
    }
   ]
  },

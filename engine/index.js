@@ -22,6 +22,7 @@ export {
   stormLimit,
   trackDef,
   composeLayout,
+  presetOptions,
   mechanicAvailable,
   MECHANICS,
   entranceLocs,
