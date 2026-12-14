@@ -43,5 +43,7 @@ export {
   BOARD_SIZE,
   CLOCK_STEPS,
   MAX_PLAYERS,
+  flavorList,
+  nextAdventure,
 } from './game.js';
 export { chooseAction, suggestUses } from './ai.js';

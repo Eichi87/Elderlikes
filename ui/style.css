@@ -865,3 +865,59 @@ button.suggest small { display: block; opacity: .85; }
 .fold-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
 .chips-ro { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips-ro .chip { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent); font-size: .85rem; }
+
+/* Würfelversuch kompakt (ab 0.26.0): Die Karte soll ganz sichtbar bleiben. */
+.play .hud.compact { padding: 6px 12px 4px; gap: 6px; }
+.hud-mini { flex: 1; min-width: 0; min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px; padding: 4px 8px; border-radius: 10px; font-size: .78rem; text-align: left; }
+.hud-mini .mini { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hud-mini .mini small { color: var(--text-dim); }
+.hud-mini .mini .ico, .hud-mini .mini svg { width: 14px; height: 14px; }
+.hud-mini .mini.soon b, .hud-mini .mini.bad b { color: var(--danger); }
+.hud-mini .chev { margin-left: auto; color: var(--text-dim); }
+.attempting .tabs .tab { padding: 4px 8px; }
+.attempting .tab.me { flex-direction: row; align-items: center; gap: 10px; }
+.attempting .tab.me .tab-name { flex: 0 1 auto; max-width: 45%; }
+.attempting .tab.other .tab-stats { display: none; }
+.attempting .stage { padding: 8px 10px; }
+.attempting .card.current { padding: 8px 10px; gap: 6px; border-width: 2px; box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent); }
+.attempting .card.current h3 { font-size: 1.05rem; }
+.attempting .card.current .task { min-height: 40px; padding: 4px 6px; }
+.attempting .card.current .cond { min-height: 30px; padding: 2px 6px; }
+.attempting .card.current .cond .sym { width: 22px; height: 22px; }
+.attempting .card.current .fx { gap: 2px 8px; font-size: .78rem; }
+.attempting .card.current .fx .chip { font-size: .78rem; }
+.attempting .tray-dock { gap: 4px; padding: 6px 10px 10px; max-height: 50%; }
+.attempting .dock .tray { gap: 6px; padding: 2px 0; }
+.attempting .dock .tray .die { width: 46px; height: 46px; }
+.attempting .dock .tray .die .sym { width: 26px; height: 26px; }
+.attempting .dock .tray-row { margin: 0; }
+.attempting .dock .tray-row .die { width: 32px; height: 32px; margin-bottom: 0; }
+.attempting .dock .hint { margin: 2px 0; font-size: .74rem; line-height: 1.25; }
+.attempting .dock .controls { gap: 6px; }
+.attempting .ctl-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
+.attempting .ctl-row > button { min-height: 48px; padding: 4px 8px; font-size: .95rem; }
+.attempting .ctl-row > button.big { font-size: 1rem; }
+.attempting .ctl-row > button small { font-size: .72rem; }
+.attempting .controls > .primary.big { min-height: 50px; }
+.attempting .suggestions .suggest { min-height: 0; padding: 4px 8px; }
+.attempting .suggestions .suggest small { font-size: .72rem; }
+.attempting .turnrow button { min-height: 30px; }
+.blockinfo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.blockinfo li { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.18); }
+.blockinfo li b small { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--card-edge); font-weight: 500; color: var(--text-dim); font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; }
+.blockinfo li span { font-size: .85rem; color: var(--text-dim); }
+.rules-sheet { max-height: 85vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.track.scen[data-act], .badge.storm[data-act] { cursor: pointer; }
+
+/* Stimmungstexte aus dem Paket (§31) */
+.nrow.flavor { padding: .35rem .6rem; border-left: 3px solid var(--accent, #b08d57); background: rgba(176, 141, 87, .08); border-radius: 0 6px 6px 0; }
+.nrow.flavor .ntext { font-style: italic; font-family: var(--font-flavor, Georgia, serif); line-height: 1.4; opacity: .92; }
+.end-head .flavor-text { font-style: italic; font-family: var(--font-flavor, Georgia, serif); opacity: .85; max-width: 32rem; margin: .4rem auto 0; }
+.tile.deck-next { border-style: dashed; opacity: .85; cursor: default; background: repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 8px, transparent 8px 16px); }
+.clockfx-text .flavor-text { display: block; max-width: 22rem; margin: .6rem auto 0; font-style: italic; font-family: var(--font-flavor, Georgia, serif); font-size: .95rem; line-height: 1.4; opacity: .9; }
+.dialog.intro .art { margin: -.25rem 0 .5rem; border-radius: 8px; }
+.dialog.intro .intro-text { margin: .25rem 0 1rem; }
+.dialog.intro .flavor-text { font-style: italic; font-family: var(--font-flavor, Georgia, serif); line-height: 1.5; margin: .5rem 0; }
+.rules-sheet .blockinfo, .rules-sheet .blockinfo li, .rules-sheet p { text-align: left; }
+.attempting .tab.me .tab-stats { flex-wrap: nowrap; gap: 8px; }
+.attempting .tab.me .tab-stats .me-st { white-space: nowrap; }

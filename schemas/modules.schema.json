@@ -268,6 +268,9 @@
                 }
               }
             }
+          },
+          "intro": {
+            "$ref": "common.schema.json#/$defs/text"
           }
         }
       }
@@ -410,6 +413,9 @@
           },
           "midnightFirst": {
             "type": "boolean"
+          },
+          "intro": {
+            "$ref": "common.schema.json#/$defs/text"
           }
         }
       }
@@ -484,6 +490,9 @@
                 }
               }
             }
+          },
+          "intro": {
+            "$ref": "common.schema.json#/$defs/text"
           }
         }
       }
@@ -850,6 +859,195 @@
                 "type": "boolean"
               }
             }
+          }
+        }
+      }
+    },
+    "flavor": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Stimmungstexte ohne Spielwirkung (§31): Einleitung, Rundenstart, Mitternacht, Erwachen, Endkampf-Runden, Sieg, Niederlage.",
+      "properties": {
+        "intro": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "round": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "midnight": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "awaken": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "battle": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "victory": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "defeat": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
           }
         }
       }

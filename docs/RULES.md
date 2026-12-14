@@ -513,6 +513,7 @@ Verfügbar, wenn das Paket je einen Würfel mit `role: "blessing"` und `role: "c
 - **Verdeckt:** Mit `hidden` im Format liegen zu Beginn nur die ersten `faceUp` Abenteuer offen, alle anderen und alle später nachgelegten verdeckt (sofern sie eine Rückseite `back` haben). Von einer verdeckten Karte sieht man Name und Schwierigkeit der Rückseite, ihre Mitternachtseffekte und ihre Monster.
 - Wer auf eine verdeckte Karte zieht, handelt zuerst die Rückseite ab (`onReveal`), dann wird sie aufgedeckt, dann folgen „Beim Betreten“-Effekte, danach der Versuch wie gewohnt. Die Würfelsperre der Vorderseite gilt erst ab dem Aufdecken.
 - Zu Mitternacht wirkt eine verdeckte Karte mit der Rückseite (`back.midnight`), nicht mit der Vorderseite.
+- **Oberste Stapelkarte (ab 0.26.0):** Laut Regelheft ist die Rückseite der obersten Karte des Abenteuerstapels immer bekannt. Die Ortsübersicht zeigt daher Name und Schwierigkeit dieser Rückseite. Ist der Stapel leer, steht dort, dass er neu gemischt wird (die nächste Karte ist dann noch unbekannt).
 - Monster dürfen auf verdeckte Karten, aber nur angehängt. Beim Aufdecken kommen sie auf freie Monsterplätze.
 - **Etappen:** `nextStage` mit `advDeck` (und/oder `eventDeck`) wechselt den Stapel, aus dem nachgelegt wird. Ausliegende Karten und Trophäen bleiben; Trophäen aus einer anderen Etappe kommen nicht zurück in den Stapel.
 - **Spezialabenteuer** (`special`) liegen nie in einem Stapel. Sie kommen durch das Format (`specials`) oder den Effekt `placeAdventure` ins Spiel, werden nicht abgelegt, bekommen keine Monster und verschwinden, wenn sie bestanden sind.
@@ -624,3 +625,11 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 
 - `modules.json` → `exhibit` (Name, Aktionen wie bei Eingängen). Mit der Option „Ausstellung“ kommen diese Aktionen in jedem Spiel an die Basis bzw. an den ersten Eingang.
 - `allBossMonsters` im Format: Auch Monster, die sonst nur zu einem bestimmten Erzfeind gehören (`boss`), kommen in den Vorrat.
+
+## 31. Stimmungstexte (ab App 0.26.0)
+
+- Ein Paket kann in `modules.json` → `flavor` reine Erzähltexte ohne Spielwirkung mitbringen: `intro` (Spielbeginn), `round` (Rundenstart), `midnight` (Mitternacht vor dem Erwachen), `awaken` (Erwachen), `battle` (Rundenstart im Endkampf), `victory` und `defeat` (Endbildschirm).
+- Ein Eintrag ist ein Text oder `{ text, boss }`; mit `boss` gilt er nur gegen diesen Erzfeind.
+- Die Texte laufen reihum (erster, zweiter, …) und nutzen nicht den Zufallsgenerator. Eine Partie mit demselben Startwert verläuft deshalb mit und ohne Stimmungstexte gleich.
+- Eingänge, Leisten und Stapel können ein `intro` haben. Es erscheint zu Spielbeginn nach der Einleitung, wenn der Baustein gewählt ist.
+- Anzeige: Die Einleitung kommt als erstes Fenster, der Rundentext mit der Uhr, Mitternacht und Erwachen in deren Meldung, Sieg und Niederlage auf dem Endbildschirm. Alles bleibt im Verlauf nachlesbar.

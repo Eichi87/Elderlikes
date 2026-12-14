@@ -1130,5 +1130,30 @@
         ]
       }
     ]
+  },
+  "flavor": {
+    "intro": [
+      "Seit Morvhal in den Bergen erwacht ist, ziehen die Krähen nicht mehr nach Süden. Die Burg schließt ihre Tore."
+    ],
+    "round": [
+      "Auf dem Wehrgang wechseln die Wachen. Niemand redet.",
+      "Der Wind trägt den Geruch von Asche von den Gipfeln herab.",
+      "In der Schmiede glüht das Eisen, aber der Schmied ist nicht zu sehen."
+    ],
+    "midnight": [
+      "Mitternacht. Im Burghof brennen die Fackeln blau."
+    ],
+    "awaken": [
+      "Der Berg öffnet sein Auge."
+    ],
+    "battle": [
+      "Nur noch ihr steht zwischen Morvhal und dem Tal."
+    ],
+    "victory": [
+      "Im Tal läuten die Glocken. Morvhal schläft wieder, tiefer als zuvor."
+    ],
+    "defeat": [
+      "Die Burg steht noch. Aber niemand wohnt mehr darin."
+    ]
   }
 }

@@ -204,6 +204,18 @@ Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 
 
 `modules.json` optional: `expeditions` (`id`, `name`, `effects`, `keep`, `when`: `any`/`move`) und `exhibit` (`name`, `text`, `actions` wie bei Eingängen). Formate optional: `expedition` (Anzahl Marken), `allBossMonsters`. Eingangsseiten optional: `advDeck`. Abenteuer optional: `specialGroup` (nur Spezialabenteuer), `noTrophy`, `chamber` (`conds`, `effects`; nur normale Abenteuer mit Rückseite). Effekte: `placeSpecial` (`specialGroup`), `gainExpedition`, `loseExpedition`. Regeln: RULES.md §30.
 
+### Stimmungstexte (ab App 0.26.0)
+
+`modules.json` optional: `flavor` mit den Listen `intro`, `round`, `midnight`, `awaken`, `battle`, `victory`, `defeat` (je höchstens 40 Einträge). Ein Eintrag ist ein Text (bis 600 Zeichen) oder `{ "text": "…", "boss": "<erzfeind-id>" }`. Eingänge, Leisten und Stapel optional: `intro` (ein Satz zu Spielbeginn). Keine Spielwirkung. Regeln: RULES.md §31.
+
+```json
+"flavor": {
+  "intro": [{ "text": "Die Glocken schlagen dreizehn.", "boss": "yog-sothoth" }, "Nebel kriecht vom Hafen herauf."],
+  "round": ["Die Möwen sind verstummt."],
+  "victory": ["Am Morgen liegt der Hafen still da."]
+}
+```
+
 ## Klänge (`sounds.json`, optional)
 
 Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kann einzelne davon ersetzen. Fehlt die Datei, gelten die eingebauten Klänge.
