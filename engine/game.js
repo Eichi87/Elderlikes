@@ -65,6 +65,7 @@ export function indexPack(pack) {
     decks: by(pack.modules && pack.modules.decks),
     mechanics: (pack.modules && pack.modules.mechanics) || {},
     presets: by(pack.modules && pack.modules.presets),
+    flavor: (pack.modules && pack.modules.flavor) || {},
   };
   indexCache.set(pack, ix);
   return ix;
@@ -117,6 +118,26 @@ function log(s, key, params = {}) {
   if (s.log.length > 200) s.log.splice(0, s.log.length - 200);
 }
 const newUid = (s) => 'u' + s.nextUid++;
+
+/**
+ * Stimmungstexte aus modules.flavor (§31): reine Erzählung ohne Spielwirkung. Einträge sind Texte oder
+ * { text, boss }; mit `boss` gilt der Eintrag nur gegen diesen Erzfeind. Die Auswahl läuft reihum statt
+ * über den Zufallsgenerator, damit Stimmungstexte den Spielverlauf nicht verändern.
+ */
+export function flavorList(ix, s, kind) {
+  const list = (ix.flavor && ix.flavor[kind]) || [];
+  return list
+    .map((e) => (typeof e === 'string' ? { text: e } : e))
+    .filter((e) => e && e.text && (!e.boss || (s.boss && e.boss === s.boss.id)));
+}
+function flavor(s, ix, kind) {
+  const list = flavorList(ix, s, kind);
+  if (!list.length) return;
+  const n = (s.flavorN ||= {});
+  const i = n[kind] || 0;
+  n[kind] = i + 1;
+  log(s, 'flavor', { kind, text: list[i % list.length].text });
+}
 export const activePlayer = (s) => s.players[s.turn.index];
 export const playerById = (s, pid) => s.players.find((p) => p.id === pid);
 const living = (s) => s.players.filter((p) => !p.eliminated);
@@ -395,6 +416,11 @@ export function createGame(pack, opts = {}) {
   }
   for (const id of (format && format.specials) || []) placeAdventure(s, ix, id);
   log(s, 'setup', { boss: boss.id });
+  flavor(s, ix, 'intro');
+  if (format) {
+    const blocks = [...format.entrances.map((id) => ix.entrances[id]), ...format.tracks.map((id) => ix.tracks[id]), format.deckId && ix.decks[format.deckId]];
+    for (const b of blocks) if (b && b.intro) log(s, 'flavor', { kind: 'block', text: b.intro });
+  }
   if (format) applyEffects(s, ix, format.setup || [], { pid: activePlayer(s).id });
   applyEffects(s, ix, boss.setup || [], { pid: activePlayer(s).id });
   drawEvent(s, ix);
@@ -436,6 +462,15 @@ function drawAdventure(s, ix, deck, avoid = null) {
     i = 0;
   }
   return s.decks[deck].splice(i, 1)[0];
+}
+
+/**
+ * Oberste Karte des Abenteuerstapels (ohne bereits ausliegende), oder null, wenn er erst neu gemischt
+ * werden muss. Bei verdeckten Abenteuern ist ihre Rückseite immer bekannt (§26).
+ */
+export function nextAdventure(s) {
+  const onBoard = new Set(s.board.filter(Boolean).map((sl) => sl.id));
+  return ((s.decks && s.decks.adventure) || []).find((id) => !onBoard.has(id)) || null;
 }
 
 function fillSlot(s, ix, i, hidden = !!s.hiddenNew) {
@@ -2006,6 +2041,7 @@ function awaken(s, ix) {
   }
   s.doom = s.boss.doomMax;
   log(s, 'awakened', { boss: s.boss.id });
+  flavor(s, ix, 'awaken');
   if (s.event) {
     releaseLocks(s, s.event.uid);
     s.decks.event.push(s.event.id);
@@ -2142,6 +2178,7 @@ function attemptFailed(s, ix) {
 function midnight(s, ix) {
   const pid = activePlayer(s).id;
   log(s, 'midnight');
+  if (!s.boss.awake) flavor(s, ix, 'midnight');
   if (s.boss.awake) {
     if (moduleOn(s, ix, 'epicBattle')) {
       // Epischer Endkampf (§23.3): Wer zuerst angreift, steht auf der Kampfkarte. Hat der Erzfeind schon
@@ -2251,6 +2288,7 @@ function endTurn(s, ix) {
     if (next === 0) {
       s.round++;
       log(s, 'roundStart', { round: s.round });
+      flavor(s, ix, s.boss.awake ? 'battle' : 'round');
     }
     const number = s.turn.number + 1;
     s.turn = newTurn(next);

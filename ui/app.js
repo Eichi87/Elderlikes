@@ -305,25 +305,42 @@ function layoutHtml(s) {
   const pr = presets.find((x) => x.id === L.preset);
   const summary = L.preset === 'custom' ? t('setup.custom') : pr ? pr.name : t('setup.base');
   const sel = `<label>${esc(t('setup.preset'))}<select data-change="setPreset"><option value="">${esc(t('setup.base'))}</option>${presets.map((x) => `<option value="${esc(x.id)}" ${L.preset === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}${custom ? `<option value="custom" ${L.preset === 'custom' ? 'selected' : ''}>${esc(t('setup.custom'))}</option>` : ''}</select></label>`;
-  let body = sel;
-  if (pr) body += `<p class="hint">${esc(pr.text)}</p>${layoutSummaryHtml(E.presetOptions(ix(), pr.id))}`;
+  let body = `<p class="hint">${esc(t('setup.layoutIntro'))}</p>${sel}`;
+  if (pr) body += `<p class="hint">${esc(pr.text)}</p>${blockInfoHtml(E.presetOptions(ix(), pr.id))}`;
   else if (!L.preset) body += `<p class="hint">${esc(t('setup.baseHint'))}</p>`;
   else body += customLayoutHtml(L, ents, tracks, decks, mechs);
   return foldHtml('layout', t('setup.layout'), summary, body);
 }
 
-/** Kurzübersicht einer Vorlage: welche Bausteine sie wählt. */
-function layoutSummaryHtml(o) {
+/**
+ * Erklärung der gewählten Bausteine (§24.0): je Eingang, Leiste, Stapel und Mechanik eine Zeile mit dem,
+ * was sie im Spiel tut. `long` nimmt die ausführlichen Spielhilfe-Texte (im Spiel), sonst die kurzen (Vorbereitung).
+ */
+function blockInfoHtml(o, long = false) {
   const m = ui.pack.modules || {};
-  const name = (list, id) => ((list || []).find((x) => x.id === id) || {}).name || id;
-  const parts = [
-    ...o.entrances.map((id) => name(m.entrances, id)),
-    ...o.tracks.map((id) => name(m.tracks, id)),
-    ...(o.deck ? [name(m.decks, o.deck)] : []),
-    ...(o.hidden ? [t('setup.hidden')] : []),
-    ...Object.keys(o.mech).filter((k) => o.mech[k]).map((k) => t('mech.' + k)),
-  ];
-  return parts.length ? `<div class="chips-ro">${parts.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : '';
+  const find = (list, id) => (list || []).find((x) => x.id === id);
+  const items = [];
+  const li = (kind, name, text) => items.push(`<li><b><small>${esc(kind)}</small> ${esc(name)}</b>${text ? `<span>${esc(text)}</span>` : ''}</li>`);
+  (o.entrances || []).forEach((id, k) => {
+    const e = find(m.entrances, id);
+    if (!e) return;
+    const acts = (e.actions || []).map(entranceActionText).join(' · ');
+    const base = e.base ? t('info.entranceBase') : '';
+    li(t('info.entrance'), e.name, [k === 0 ? t('info.entranceFirst') : '', e.mandatory ? t('info.entranceMandatory') : '', base, acts ? t('info.actions', { list: acts }) : '', e.back ? t('info.entranceBack', { name: e.back.name }) : ''].filter(Boolean).join(' '));
+  });
+  for (const id of o.tracks || []) {
+    const tr = find(m.tracks, id);
+    if (!tr) continue;
+    const sp = (tr.spaces || []).map((x) => `${x.at}${x.label ? ` (${x.label})` : ''}: ${effectsText(x.effects)}`).join(' · ');
+    li(t('info.track'), tr.name, [tr.flavor || '', t(tr.midnight ? 'info.trackOwn' : 'info.trackMidnight', { start: tr.start || 0, len: tr.length }), sp ? t('info.spaces', { list: sp }) : ''].filter(Boolean).join(' '));
+  }
+  if (o.deck) {
+    const d = find(m.decks, o.deck);
+    if (d) li(t('info.deck'), d.name, d.text);
+  }
+  if (o.hidden) li(t('info.rule'), t('setup.hidden'), t(long ? 'help.hidden' : 'setup.hidden.text'));
+  for (const k of Object.keys(o.mech || {}).filter((x) => o.mech[x])) li(t('info.mechanic'), t('mech.' + k), t(long ? 'help.' + k : 'mech.' + k + '.text'));
+  return items.length ? `<ul class="blockinfo">${items.join('')}</ul>` : '';
 }
 
 function customLayoutHtml(L, ents, tracks, decks, mechs) {
@@ -344,8 +361,9 @@ function customLayoutHtml(L, ents, tracks, decks, mechs) {
       <span class="switch" aria-hidden="true"></span><span class="opt-text"><b>${esc(label)}</b><small>${esc(text)}</small></span></button>`;
   const hidden = row('toggleHidden', 'hidden', t('setup.hidden'), t('setup.hidden.text'), !!L.hidden);
   const mechRows = mechs.map((k) => row('toggleMech', k, t('mech.' + k), t('mech.' + k + '.text'), !!L.mech[k])).join('');
+  const info = blockInfoHtml({ entrances: L.entrances, tracks: L.tracks, deck: null });
   return `<div class="options layout"><p class="hint">${esc(t('setup.layoutHint'))}</p>
-    ${entHtml}${trHtml}${deckHtml}${hidden}${mechs.length ? `<p class="sub">${esc(t('setup.mechanics'))}</p>${mechRows}` : ''}</div>`;
+    ${entHtml}${trHtml}${info ? `<details class="help"><summary>${esc(t('setup.blockInfo'))}</summary>${info}</details>` : ''}${deckHtml}${hidden}${mechs.length ? `<p class="sub">${esc(t('setup.mechanics'))}</p>${mechRows}` : ''}</div>`;
 }
 
 function optionsHtml(s) {
@@ -363,7 +381,7 @@ function optionsHtml(s) {
   const mods = ui.pack.modules || {};
   const modRows = [['phobias', 'phobias'], ['epitaphs', 'epitaphs'], ['epicBattle', 'battles']].map(([k, f]) => ((mods[f] || []).length ? row(k) : '')).join('') + (mods.exhibit ? row('exhibit') : '');
   const keys = ['placeMonsters', 'chooseCharacter', 'chooseLoss', 'placeStorms', 'mean', 'tableDice', 'expertEvents', 'phobias', 'epitaphs', 'epicBattle', 'exhibit'];
-  const body = `<div class="options">${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${(mods.storms || []).length ? row('placeStorms') : ''}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</div>`;
+  const body = `<p class="hint">${esc(t('setup.optionsIntro'))}</p><div class="options">${row('placeMonsters')}${row('chooseCharacter')}${row('chooseLoss')}${(mods.storms || []).length ? row('placeStorms') : ''}${row('mean', s.count < 2)}${sixSided ? row('tableDice') : ''}${expert ? row('expertEvents') : ''}${modRows}</div>`;
   const on = keys.filter((k) => body.includes(`data-key="${k}" aria-pressed="true"`)).map((k) => t('opt.' + k));
   return foldHtml('options', t('setup.options'), on.length ? t('setup.optionsOn', { n: on.length }) : t('setup.optionsNone'), body);
 }
@@ -466,8 +484,34 @@ function clockHtml(s, n, fromN = null) {
   return cf.style === 'ring' ? clockRingHtml(s, left) : cf.style === 'hourglass' ? clockHourglassHtml(s, left) : clockDialHtml(s, n, cf.image, fromN);
 }
 
+/** Läuft gerade ein Würfelversuch? Dann wird alles Übrige kompakt, damit die Karte ganz sichtbar bleibt. */
+const attempting = (s) => !!(s.turn && s.turn.attempt && s.turn.phase !== 'move' && !s.result);
+
+/** Kompakte Kopfzeile während eines Versuchs: Uhr, Leisten und Vorrat in einer Zeile; Tippen klappt alles auf. */
+function hudCompactHtml(s) {
+  const n = turnsToMidnight(s);
+  const mini = (cls, icon, label, val) => `<span class="mini ${cls}">${icon}${label ? `<small>${esc(label)}</small>` : ''}<b>${val}</b></span>`;
+  const scen = [];
+  if (typeof s.supply === 'number') scen.push(mini(s.supply <= 0 ? 'bad' : '', '', term('supply'), s.supply));
+  if (s.fragments) scen.push(mini('', '', term('fragment'), `${s.fragments.length}/${Object.keys(ix().fragments).length}`));
+  for (const [id, pos] of Object.entries(s.tracks || {})) {
+    const def = E.trackDef(s, ix(), id);
+    if (def) scen.push(mini('', '', def.name, `${pos}/${def.length}`));
+  }
+  const clock = s.turn && s.turn.crossed ? t('game.midnightPending') : t('game.toMidnight', { n });
+  return `<header class="hud compact">
+    <button class="hud-mini" data-act="toggleHud" aria-expanded="false" aria-label="${esc(t('game.hudOpen'))}">
+      ${mini(n === 1 || (s.turn && s.turn.crossed) ? 'soon' : '', iconHtml('clock'), '', esc(clock))}
+      ${mini(s.doom / s.boss.doomMax >= 0.7 ? 'bad' : '', iconHtml('res_doom'), '', `${s.doom}/${s.boss.doomMax}`)}
+      ${mini('', iconHtml('res_key'), '', `${s.keys}/${s.boss.keysNeeded}`)}
+      ${scen.join('')}<span class="chev" aria-hidden="true">▾</span></button>
+    <span class="hud-btns"><button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span>
+  </header>`;
+}
+
 /** Kopfleiste: Uhr, daneben die Leisten und das Ereignis. */
 function hudHtml(s) {
+  if (attempting(s) && !ui.hudOpen) return hudCompactHtml(s);
   const n = turnsToMidnight(s);
   const cf = clockFace();
   const clock = clockHtml(s, dialPos(s));
@@ -477,7 +521,7 @@ function hudHtml(s) {
   return `<header class="hud">
     ${clock}
     <div class="hud-main">
-      <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(s.turn && s.turn.crossed ? t('game.midnightPending') : t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
+      <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(s.turn && s.turn.crossed ? t('game.midnightPending') : t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${attempting(s) ? `<button class="icon" data-act="toggleHud" aria-expanded="true" aria-label="${esc(t('game.hudClose'))}">▴</button>` : ''}${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
       <div class="tracks">
         <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
         <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
@@ -736,7 +780,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
   const expanded = focus || ui.expanded === slot.uid || attempt;
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
-    ${artHtml(slot.id, `art banner ${expanded && !attempt ? '' : 'slim'}`, card.name)}
+    ${attempt ? '' : artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
     ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     ${slot.gate ? `<p class="hint gate-hint">${esc(t('gate.openHint'))}</p>` : ''}
@@ -751,7 +795,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
       ${card.encounter ? `<dt>❖ ${esc(term('encounter'))}</dt><dd>${esc(t('card.encounter'))}</dd>` : ''}
       ${card.lock ? `<dt>${t('game.locks')}</dt><dd>${esc(term(card.lock))}</dd>` : ''}
     </dl>
-    ${expanded ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
+    ${expanded && !attempt ? `<p class="flavor">${esc(card.flavor)}</p>` : ''}
     ${slot.monsters.length && !attempt ? `<div class="monsters">${monstersHtml(slot)}</div>` : ''}
     ${here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : ''}
     ${interactive && expanded ? `<button class="primary" data-act="moveTo" data-uid="${slot.uid}" ${slot.gate ? 'disabled' : ''}>${activePl().location === slot.uid ? t('game.stayHere') : t('game.goHere')}</button>` : ''}
@@ -784,7 +828,7 @@ function stormBadge(s, slot) {
   const n = (slot.storms || []).length;
   if (!s.stormPool || !n) return '';
   const max = E.stormLimit(s, ix());
-  return `<span class="badge storm ${n >= max ? 'full' : ''}" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max}</span>`;
+  return `<span class="badge storm ${n >= max ? 'full' : ''}" data-act="openRules" role="button" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max} ⓘ</span>`;
 }
 const FALLBACK_STORM = '🌨';
 
@@ -847,9 +891,9 @@ function entranceActionText(a) {
 /** Szenarioleisten (§24.2) unter der Verhängnisleiste. */
 function scenarioTracksHtml(s) {
   // Gemeinsamer Vorrat (§28.2) als eigene Zeile über den Leisten.
-  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
+  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" data-act="openRules" role="button" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
   // Amulett-Fragmente (§29.3): gefundene hell, fehlende gedimmt; mit Amulett sperrt jedes fehlende einen Würfel.
-  const fr = s.fragments ? `<div class="track scen fragments" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
+  const fr = s.fragments ? `<div class="track scen fragments" data-act="openRules" role="button" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
   if (!s.tracks) return sup + fr;
   return sup + fr + Object.entries(s.tracks)
     .map(([id, pos]) => {
@@ -860,7 +904,7 @@ function scenarioTracksHtml(s) {
         const tip = sp.map((x) => `${x.label ? x.label + ': ' : ''}${x.push ? t('track.push') + ' ' : ''}${effectsText(x.effects)}`).join(' / ');
         return `<i class="${i === pos ? 'on' : ''} ${sp.length ? 'fx' : ''}" title="${esc(tip)}"></i>`;
       }).join('');
-      return `<div class="track scen" title="${esc(def.flavor || def.name)}"><span class="lbl">${esc(def.name)}</span><b>${pos}/${def.length}</b><span class="cells">${cells}</span></div>`;
+      return `<div class="track scen" data-act="openRules" role="button" title="${esc(def.flavor || def.name)}"><span class="lbl">${esc(def.name)}</span><b>${pos}/${def.length}</b><span class="cells">${cells}</span></div>`;
     })
     .join('');
 }
@@ -916,6 +960,13 @@ function mapHtml(s) {
   } else {
     tiles.push(`<button class="tile base ${sel === 'base' ? 'sel' : ''}" data-act="focus" data-uid="base"><span class="tile-head"><b>${esc(term('base'))}</b></span>
     <span class="tile-foot"><small>${esc(term('base_heal'))} · ${esc(term('base_search'))} · ${esc(term('base_shop'))}</small>${who('base')}</span></button>`);
+  }
+  // Verdeckte Abenteuer (§26): Die Rückseite der obersten Stapelkarte ist immer bekannt.
+  if (s.hiddenNew) {
+    const nx = E.nextAdventure(s);
+    const back = nx ? ix().adventures[nx].back : null;
+    tiles.push(`<div class="tile deck-next" role="note"><span class="tile-head"><small>${esc(t('card.nextBack'))}</small></span>
+    <span class="tile-head"><b>${esc(back ? back.name : nx ? t('card.nextOpen') : t('card.nextShuffle'))}</b>${back && back.difficulty ? `<span class="badge diff ${back.difficulty}">${esc(t('diff.' + back.difficulty))}</span>` : ''}</span></div>`);
   }
   return `<div class="tiles">${tiles.join('')}</div>`;
 }
@@ -1087,8 +1138,8 @@ function attemptParts(s) {
     const r = E.activeRules(s, ix());
     controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : at.unlock ? 'chamber.selectHint' : 'game.selectHint'))}</p>
       ${sugg}
-      ${at.unlock ? `<button class="warn big" data-act="endUnlock">${esc(t('chamber.giveUpBtn'))}<small>${esc(t('chamber.giveUpSmall'))}</small></button>` : continueHtml(s, at, p, pool)}
-      <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t(selectedInsts('pool').length ? 'game.reroll' : 'game.rerollAll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button>`;
+      <div class="ctl-row">${at.unlock ? `<button class="warn big" data-act="endUnlock">${esc(t('chamber.giveUpBtn'))}<small>${esc(t('chamber.giveUpSmall'))}</small></button>` : continueHtml(s, at, p, pool)}
+      <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t(selectedInsts('pool').length ? 'game.reroll' : 'game.rerollAll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button></div>`;
   }
   return { head, dock: `<div class="dock">${tray}<div class="controls">${controls}</div></div>` };
 }
@@ -1304,6 +1355,7 @@ function newsDetail(e, { skipImmediate = false } = {}) {
 
 /** Ein einzelner Eintrag als Textzeile (mit Würfel beim Suchen und Details bei großen Meldungen). */
 function entryRowHtml(e, compact) {
+  if (e.key === 'flavor') return `<div class="nrow flavor ${esc(e.kind || '')}"><span class="ntext">${esc(e.text)}</span></div>`;
   const kind = NEWS_KIND[e.key] || 'neutral';
   const detail = !compact && NEWS_BIG.has(e.key) ? newsDetail(e) : [];
   const die = e.key === 'searched' && e.face ? `<span class="die news-die" style="--die:${dieColor(ui.state.diceSet.find((x) => x.role === 'standard').die)}">${faceHtml(e.face)}</span>` : '';
@@ -1403,6 +1455,12 @@ function overlayHtml(s) {
   const step = !s.result && ui.queue[0];
   if (step && step.kind === 'news') {
     if (step.mode === 'outcome') return outcomeHtml(step.entries);
+    if (step.mode === 'intro') {
+      const b = ix().bosses[s.boss.id];
+      return `<div class="overlay news-overlay intro-overlay"><div class="dialog intro">${artHtml(b.id, 'art wide', b.name)}<h2>${esc(t('game.introTitle', { boss: b.name }))}</h2>
+        <div class="intro-text">${step.entries.map((e) => `<p class="flavor-text">${esc(e.text)}</p>`).join('')}</div>
+        <button class="primary big" data-act="newsOk">${t('game.introGo')}</button></div></div>`;
+    }
     return `<div class="overlay news-overlay"><div class="dialog"><h2>${t('game.whatHappened')}</h2>${sectionsHtml(step.entries)}
       <button class="primary big" data-act="newsOk">${t('game.continue')}</button></div></div>`;
   }
@@ -1581,11 +1639,25 @@ function choiceHtml(s, c) {
 }
 
 /** Spielmenü (☰). */
+/** Was in dieser Partie zusätzlich gilt: gewählte Bausteine und Mechaniken mit Erklärung (Spielhilfe). */
+function rulesSheetHtml(s) {
+  if (!ui.rulesInfo) return '';
+  const o = s.options || {};
+  const info = blockInfoHtml({ entrances: o.entrances || [], tracks: o.tracks || [], deck: o.deck, hidden: o.hidden, mech: o.mech || {} }, true);
+  const opts = ['placeMonsters', 'chooseCharacter', 'chooseLoss', 'placeStorms', 'mean', 'tableDice', 'expertEvents', 'phobias', 'epitaphs', 'epicBattle', 'exhibit'].filter((k) => o[k]);
+  return `<div class="overlay rules-overlay" data-act="closeRules"><div class="dialog rules-sheet" role="dialog" aria-label="${esc(t('info.title'))}">
+    <h2>${esc(t('info.title'))}</h2>
+    ${info || `<p class="hint">${esc(t('info.baseGame'))}</p>`}
+    ${opts.length ? `<h3>${esc(t('setup.options'))}</h3><ul class="blockinfo">${opts.map((k) => `<li><b>${esc(t('opt.' + k))}</b><span>${esc(t('opt.' + k + '.text'))}</span></li>`).join('')}</ul>` : ''}
+    <button class="primary" data-act="closeRules">${t('game.continue')}</button></div></div>`;
+}
+
 function menuHtml() {
   if (!ui.menu || ui.screen !== 'game') return '';
   return `<div class="overlay menu-overlay" data-act="closeMenu"><div class="dialog menu">
     <h2>${t('game.menu')}</h2>
     <button class="primary" data-act="closeMenu">${t('menu.resume')}</button>
+    <button data-act="openRules">${esc(t('info.title'))}</button>
     <button data-act="showTutorial">${t('menu.tutorial')}</button>
     <button data-act="showStats">${t('menu.stats')}</button>
     <button data-act="quit">${t('menu.toMain')}</button>
@@ -1662,10 +1734,13 @@ function endHtml(s) {
       return `<li class="${p.eliminated ? 'out' : ''}"><b>${esc(playerLabel(p))}</b><small>${esc(status)}</small></li>`;
     })
     .join('');
-  const last = s.log.filter((e) => !NEWS_SKIP.has(e.key) && e.key !== 'won' && e.key !== 'lost').slice(-6);
+  const last = s.log.filter((e) => !NEWS_SKIP.has(e.key) && e.key !== 'won' && e.key !== 'lost' && e.key !== 'flavor').slice(-6);
+  // Stimmungstext zum Ausgang aus dem Paket (§31), fest je Partie gewählt.
+  const fl = E.flavorList(ix(), s, won ? 'victory' : 'defeat');
+  const outro = fl.length ? fl[(s.round + s.logCount) % fl.length].text : '';
   return `<div class="screen end ${won ? 'won' : 'lost'}">
     <div class="end-head">${artHtml(b.id, 'art wide', b.name) || `<div class="end-mark" aria-hidden="true">${won ? '✦' : '☠'}</div>`}
-      <h1>${t(won ? 'game.won' : 'game.lost')}</h1><p>${esc(text)}</p></div>
+      <h1>${t(won ? 'game.won' : 'game.lost')}</h1><p>${esc(text)}</p>${outro ? `<p class="flavor-text">${esc(outro)}</p>` : ''}</div>
     <section class="end-stats">
       ${stat(t('end.boss'), esc(b.name))}
       ${stat(t('end.rounds'), s.round)}
@@ -1708,7 +1783,7 @@ function turnRowHtml(s) {
     <ol class="phases">${steps.map((k, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${esc(t('game.phase.' + k))}</li>`).join('')}</ol>
     ${ui.undo.length && !s.result ? `<button class="ghost small undo" data-act="undo" title="${esc(t('game.undoTitle'))}" aria-label="${esc(t('game.undo'))}">↶</button>` : ''}
     ${s.turn.attempt && !s.turn.attempt.done ? `<button class="ghost small giveup" data-act="askGiveUp" title="${esc(t('game.giveUp'))}" aria-label="${esc(t('game.giveUp'))}">⚑</button>` : ''}</div>
-    ${soon ? `<p class="clockline soon">${iconHtml('clock')}${esc(clockLine(s))}</p>` : hint ? `<p class="hint">${esc(hint)}</p>` : ''}`;
+    ${soon && !attempting(s) ? `<p class="clockline soon">${iconHtml('clock')}${esc(clockLine(s))}</p>` : hint ? `<p class="hint">${esc(hint)}</p>` : ''}`;
 }
 
 function renderGame() {
@@ -1725,13 +1800,13 @@ function renderGame() {
     stage = parts.head;
     tray = parts.dock;
   } else if (E.isEntranceLoc(p.location)) stage = baseHtml(s);
-  return `<div class="screen game play ${ui.shake ? 'shake' : ''}">
+  return `<div class="screen game play ${ui.shake ? 'shake' : ''} ${attempting(s) ? 'attempting' : ''}">
     ${hudHtml(s)}
     ${tabsHtml(s)}
     <main class="stage phase">${messageHtml()}${toastNewsHtml()}${stage}</main>
     ${s.turn.phase === 'move' ? locbarHtml(s) : ''}
     <footer class="tray-dock">${turnRowHtml(s)}${tray}</footer>
-    ${overlayHtml(s) || doomSheetHtml(s) || sheetHtml(s)}
+    ${overlayHtml(s) || doomSheetHtml(s) || rulesSheetHtml(s) || sheetHtml(s)}
   </div>`;
 }
 
@@ -1840,11 +1915,11 @@ function act(action, then = null) {
  */
 function buildQueue(prev, next, fresh) {
   const q = [];
-  const { before, after, round } = splitAtClock(fresh);
+  const { before, after, round, flavor } = splitAtClock(fresh);
   const kb = newsKind(before);
   if (kb === 'outcome' || kb === 'big') q.push({ kind: 'news', mode: kb, entries: before });
   const cs = clockStep(prev, next, fresh, E.CLOCK_STEPS);
-  if (cs) q.push({ kind: 'clock', ...cs, round });
+  if (cs) q.push({ kind: 'clock', ...cs, round, flavor });
   if (newsKind(after)) q.push({ kind: 'news', mode: 'big', entries: after });
   return q;
 }
@@ -1894,7 +1969,7 @@ function clockInterlude(step) {
     : step.turnEnd === false ? clockLine(s)
     : step.to > 1 ? t('clockfx.left', { n: step.to }) : t(s.boss.awake ? 'clockfx.lastBoss' : 'clockfx.last');
   el.innerHTML = `<div class="clockfx-clock">${clockHtml(s, step.to, step.from)}${step.midnight ? '<span class="wave"></span><span class="wave w2"></span><span class="wave w3"></span>' : ''}</div>
-    <div class="clockfx-text"><small>${esc(line)}</small>${step.midnight ? `<b class="mid">${esc(term('midnight'))}</b>` : ''}<span>${esc(left)}</span></div>`;
+    <div class="clockfx-text"><small>${esc(line)}</small>${step.midnight ? `<b class="mid">${esc(term('midnight'))}</b>` : ''}<span>${esc(left)}</span>${step.flavor ? `<em class="flavor-text">${esc(step.flavor)}</em>` : ''}</div>`;
   el.setAttribute('role', 'status');
   document.body.append(el);
   // Ticken: sechs Schläge, während der Zeiger läuft; um Mitternacht danach drei Glockenschläge.
@@ -1902,7 +1977,8 @@ function clockInterlude(step) {
   for (let i = 0; i < 6; i++) sound.play(i % 2 ? 'tock' : 'tick', tick0 + i * 0.2, 0.9);
   if (step.midnight) for (let i = 0; i < 3; i++) sound.play('midnight', tick0 + 1.45 + i * 1.05);
   if (step.midnight) vibrate([120, 900, 120, 900, 120]);
-  const ms = quick ? (step.midnight ? 2600 : 1200) : step.midnight ? (step.ahead ? 6400 : 5600) : 2700;
+  // Mit Stimmungstext etwas länger stehen lassen, damit er sich lesen lässt (Antippen beendet sofort).
+  const ms = (quick ? (step.midnight ? 2600 : 1200) : step.midnight ? (step.ahead ? 6400 : 5600) : 2700) + (step.flavor ? 2200 : 0);
   let timer = null;
   const finish = () => {
     if (!el.isConnected) return;
@@ -2153,7 +2229,9 @@ const handlers = {
     }
     ui.screen = 'game';
     ui.undo = [];
-    ui.queue = [];
+    // Einleitung aus dem Paket (§31) als erstes Fenster.
+    const intro = ui.state.log.filter((e) => e.key === 'flavor');
+    ui.queue = intro.length ? [{ kind: 'news', mode: 'intro', entries: intro }] : [];
     ui.toast = null;
     ui.recorded = false;
     ui.menu = false;
@@ -2161,6 +2239,10 @@ const handlers = {
     if (!tutorialSeen()) ui.tutorial = 0;
     toTop();
     persist();
+    render();
+  },
+  toggleHud() {
+    ui.hudOpen = !ui.hudOpen;
     render();
   },
   fold(d) {
@@ -2476,6 +2558,15 @@ const handlers = {
     useAbility();
   },
   noop() {},
+  openRules() {
+    ui.menu = false;
+    ui.rulesInfo = true;
+    render();
+  },
+  closeRules() {
+    ui.rulesInfo = false;
+    render();
+  },
   openDoom() {
     ui.doomInfo = true;
     render();

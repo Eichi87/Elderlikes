@@ -34,13 +34,13 @@
     { "id": "anleger", "name": "Der Anleger", "flavor": "Ein Fischer bietet an, euch zum Riff zu rudern. Für den Rückweg will er im Voraus bezahlt werden.", "base": true, "advDeck": "main", "actions": [{ "label": "Nach Devil Reef übersetzen", "effects": [{ "type": "advanceClock" }, { "type": "flipEntrance", "entrance": "anleger" }] }, { "label": "Taucher anheuern", "cost": { "trophies": 3 }, "effects": [{ "type": "gainExpedition" }] }], "back": { "name": "Das Boot am Riff", "flavor": "Das Ruderboot schaukelt im Windschatten der Klippen. Der Fischer schaut nicht ins Wasser.", "base": true, "advDeck": "riff", "actions": [{ "label": "Zurück nach Kingsport", "effects": [{ "type": "advanceClock" }, { "type": "flipEntrance", "entrance": "anleger" }] }, { "label": "Nach Scherben tauchen", "cost": { "trophies": 3 }, "effects": [{ "type": "gainFragment" }] }] } }
   ],
   "tracks": [
-    { "id": "flut", "name": "Die Flut", "flavor": "Wie hoch das Wasser in den Gassen steht.", "length": 6, "start": 1, "spaces": [{ "at": 3, "label": "Wasser im Hafenamt", "effects": [{ "type": "flipEntrance", "entrance": "hafenamt" }] }, { "at": 5, "label": "Die Keller laufen voll", "effects": [{ "type": "closeEntrance", "entrance": "leuchtfeuer" }, { "type": "addDoom", "n": 1 }] }, { "at": 6, "push": true, "label": "Springflut", "effects": [{ "type": "addDoom", "n": 1 }, { "type": "spawnMonster" }] }] },
-    { "id": "winterwochen", "name": "Die Winterwochen", "flavor": "Der Winter kommt früh nach Kingsport. Nach acht Wochen ist der Hafen zugefroren.", "length": 8, "start": 1, "midnightFirst": true, "spaces": [{ "at": 2, "label": "Woche 2", "effects": [{ "type": "placeStorms", "n": 1 }] }, { "at": 3, "label": "Woche 3", "effects": [{ "type": "placeStorms", "n": 2 }] }, { "at": 4, "label": "Woche 4", "effects": [{ "type": "placeStorms", "n": 2 }] }, { "at": 5, "label": "Woche 5", "effects": [{ "type": "placeStorms", "n": 3 }] }, { "at": 6, "label": "Woche 6", "effects": [{ "type": "placeStorms", "n": 3 }] }, { "at": 7, "label": "Woche 7", "effects": [{ "type": "placeStorms", "n": 4 }] }, { "at": 8, "label": "Der Hafen friert zu", "effects": [{ "type": "loseGame" }] }] },
-    { "id": "gezeiten", "name": "Die Gezeiten", "flavor": "Ebbe und Flut halten sich nicht mehr an den Kalender.", "length": 6, "start": 3, "spaces": [{ "at": 6, "push": true, "label": "Hochwasser", "effects": [{ "type": "spawnMonster" }, { "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] }, { "at": 0, "push": true, "label": "Niedrigwasser", "effects": [{ "type": "removeDoom", "n": 1 }] }], "back": { "name": "Die Gezeiten (Springzeit)", "flavor": "Jetzt zieht das Meer alles mit sich.", "spaces": [{ "at": 6, "push": true, "label": "Sog", "effects": [{ "type": "addDoom", "n": 1 }] }, { "at": 0, "push": true, "label": "Etwas glitzert im Schlick", "effects": [{ "type": "gainFragment" }] }] } }
+    { "id": "flut", "name": "Die Flut", "intro": "Die Flut steigt seit Tagen. Am Hafenamt stehen schon Sandsäcke.", "flavor": "Wie hoch das Wasser in den Gassen steht.", "length": 6, "start": 1, "spaces": [{ "at": 3, "label": "Wasser im Hafenamt", "effects": [{ "type": "flipEntrance", "entrance": "hafenamt" }] }, { "at": 5, "label": "Die Keller laufen voll", "effects": [{ "type": "closeEntrance", "entrance": "leuchtfeuer" }, { "type": "addDoom", "n": 1 }] }, { "at": 6, "push": true, "label": "Springflut", "effects": [{ "type": "addDoom", "n": 1 }, { "type": "spawnMonster" }] }] },
+    { "id": "winterwochen", "name": "Die Winterwochen", "intro": "Die ersten Eisschollen treiben im Hafenbecken. Euch bleiben acht Wochen.", "flavor": "Der Winter kommt früh nach Kingsport. Nach acht Wochen ist der Hafen zugefroren.", "length": 8, "start": 1, "midnightFirst": true, "spaces": [{ "at": 2, "label": "Woche 2", "effects": [{ "type": "placeStorms", "n": 1 }] }, { "at": 3, "label": "Woche 3", "effects": [{ "type": "placeStorms", "n": 2 }] }, { "at": 4, "label": "Woche 4", "effects": [{ "type": "placeStorms", "n": 2 }] }, { "at": 5, "label": "Woche 5", "effects": [{ "type": "placeStorms", "n": 3 }] }, { "at": 6, "label": "Woche 6", "effects": [{ "type": "placeStorms", "n": 3 }] }, { "at": 7, "label": "Woche 7", "effects": [{ "type": "placeStorms", "n": 4 }] }, { "at": 8, "label": "Der Hafen friert zu", "effects": [{ "type": "loseGame" }] }] },
+    { "id": "gezeiten", "name": "Die Gezeiten", "intro": "Ebbe am Mittag, Flut am Mittag. Die Gezeitentafel lügt.", "flavor": "Ebbe und Flut halten sich nicht mehr an den Kalender.", "length": 6, "start": 3, "spaces": [{ "at": 6, "push": true, "label": "Hochwasser", "effects": [{ "type": "spawnMonster" }, { "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }] }, { "at": 0, "push": true, "label": "Niedrigwasser", "effects": [{ "type": "removeDoom", "n": 1 }] }], "back": { "name": "Die Gezeiten (Springzeit)", "flavor": "Jetzt zieht das Meer alles mit sich.", "spaces": [{ "at": 6, "push": true, "label": "Sog", "effects": [{ "type": "addDoom", "n": 1 }] }, { "at": 0, "push": true, "label": "Etwas glitzert im Schlick", "effects": [{ "type": "gainFragment" }] }] } }
   ],
   "decks": [
-    { "id": "riff", "name": "Devil Reef", "text": "Abenteuer draußen auf dem Riff vor der Küste, mit einer verborgenen Grotte.", "faceUp": 3 },
-    { "id": "nacht", "name": "Kingsport bei Nacht", "text": "Die Orte der Stadt, dazu die Prozession der Ertrunkenen, die jede Nacht allen den Verstand kostet, bis man sie aufhält.", "adventures": "main", "specials": ["prozession"] }
+    { "id": "riff", "name": "Devil Reef", "intro": "Draußen vor der Küste ragt das Teufelsriff aus dem Wasser. Dort draußen liegt die Antwort.", "text": "Abenteuer draußen auf dem Riff vor der Küste, mit einer verborgenen Grotte.", "faceUp": 3 },
+    { "id": "nacht", "name": "Kingsport bei Nacht", "intro": "In dieser Nacht ziehen die Ertrunkenen in einer stummen Prozession durch die Gassen.", "text": "Die Orte der Stadt, dazu die Prozession der Ertrunkenen, die jede Nacht allen den Verstand kostet, bis man sie aufhält.", "adventures": "main", "specials": ["prozession"] }
   ],
   "mechanics": {
     "gates": { "n": 2, "setup": [{ "type": "openGate" }] },
@@ -77,5 +77,51 @@
     { "id": "winter", "name": "Winter in Kingsport", "text": "Acht Wochen bis der Hafen zufriert. Sturmmarken auf den Orten, ein knapper Vorrat, verdeckte Abenteuer.", "entrances": ["hafenamt", "leuchtfeuer"], "tracks": ["winterwochen"], "hidden": true, "mech": { "storms": true, "supplies": true } },
     { "id": "devil-reef", "name": "Überfahrt nach Devil Reef", "text": "Vom Anleger hinaus aufs Riff und zurück. Gezeiten, Scherben einer Krone und eine Expedition, verdeckte Abenteuer.", "entrances": ["anleger"], "tracks": ["gezeiten"], "hidden": true, "mech": { "fragments": true, "expedition": true } },
     { "id": "nacht-der-tore", "name": "Die Nacht der Tore", "text": "Tore zu fremden Welten sperren Orte der Stadt, die Prozession zieht durch die Gassen, und jede weitere Mitternacht im Zug kostet Verhängnis.", "deck": "nacht", "mech": { "gates": true, "extraMidnightDoom": true } }
-  ]
+  ],
+  "flavor": {
+    "intro": [
+      { "text": "Seit drei Nächten träumt halb Kingsport von versunkenen Säulen. Heute Morgen lag ein Fischer tot am Kai, die Augen weit offen, die Hände voller Seetang.", "boss": "cthulhu" },
+      { "text": "Die Fischer bringen Netze voller Fische mit zu vielen Flossen heim. Im Gasthaus singt jemand ein Lied, das keiner gelernt hat.", "boss": "dagon" },
+      { "text": "Die Uhr am Rathaus schlägt dreizehn. Durch die Nebelbänke über der Klippe sieht man Lichter, die zu keinem Stern gehören.", "boss": "yog-sothoth" },
+      "Nebel kriecht vom Hafen die Gassen hinauf. Wer jetzt noch Fragen stellt, bekommt Antworten, die er nicht wollte."
+    ],
+    "round": [
+      "Die Glocke von St. Erasmus schlägt, obwohl niemand im Turm ist.",
+      "Draußen auf dem Wasser treibt ein leeres Ruderboot gegen den Wind.",
+      "Ein Zeitungsjunge ruft Schlagzeilen aus, die erst morgen passieren werden.",
+      "Die Möwen sind verstummt. Seit Stunden schon.",
+      "Im Antiquariat steht ein Buch auf dem Regal, das gestern noch nicht da war.",
+      "Der Leuchtturm flackert in einem Rhythmus, den nur die Ertrunkenen verstehen.",
+      "Feuchte Fußspuren führen vom Kai in die Stadt. Keine führt zurück.",
+      "Jemand hat mit Kreide ein Zeichen an jede zweite Tür gemalt."
+    ],
+    "midnight": [
+      "Mitternacht. Die Flut steigt höher, als es der Kalender erlaubt.",
+      "Zwölf Schläge. Danach ein dreizehnter, ganz leise, aus der Tiefe.",
+      "Um Mitternacht gehen in der Altstadt alle Laternen gleichzeitig aus.",
+      "Die Hunde der Stadt heulen in dieselbe Richtung: hinaus aufs Meer.",
+      "Mitternacht. Irgendwo öffnet sich ein Fenster, das zugemauert war."
+    ],
+    "awaken": [
+      { "text": "Das Meer weicht zurück, als hole es Luft. Dann erhebt sich R'lyeh aus den Wellen.", "boss": "cthulhu" },
+      { "text": "Aus dem Riff steigt eine Gestalt, so alt wie die Gezeiten. Die Tiefen Wesen knien am Ufer.", "boss": "dagon" },
+      { "text": "Der Himmel faltet sich wie Papier. Hinter ihm ist kein Himmel mehr.", "boss": "yog-sothoth" }
+    ],
+    "battle": [
+      "Die Straßen sind leer. Nur ihr steht noch zwischen der Stadt und dem, was erwacht ist.",
+      "Jeder Atemzug schmeckt nach Salz und Ozon.",
+      "Niemand wird sich an diesen Kampf erinnern. Das ist der Preis."
+    ],
+    "victory": [
+      "Am Morgen liegt der Hafen still und grau da. Die Zeitung berichtet von einem Unwetter.",
+      "Die Siegel halten. Für diesmal. Irgendwo in der Tiefe dreht sich etwas wieder zum Schlafen um.",
+      "Die Fischer laufen wieder aus. Keiner von ihnen weiß, wem sie das verdanken."
+    ],
+    "defeat": [
+      { "text": "Kingsport versinkt nicht im Meer. Das Meer kommt nach Kingsport.", "boss": "cthulhu" },
+      { "text": "Bei Ebbe sieht man jetzt die Dächer einer zweiten Stadt unter dem Hafen. Sie ist bewohnt.", "boss": "dagon" },
+      { "text": "Die Stadt ist noch da. Nur die Zeit fließt jetzt in alle Richtungen zugleich.", "boss": "yog-sothoth" },
+      "Die Lichter von Kingsport gehen eins nach dem anderen aus."
+    ]
+  }
 }

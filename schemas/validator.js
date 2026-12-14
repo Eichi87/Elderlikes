@@ -370,6 +370,10 @@ export function validatePackData(data, schemas, { packFormat, engineVersion } = 
     if (pr.deck && !(mods.decks || []).some((d) => d.id === pr.deck)) errors.push(`${w}: unbekannter Stapel "${pr.deck}"`);
     for (const k of Object.keys(pr.mech || {})) if (!mech[k]) errors.push(`${w}: Mechanik "${k}" fehlt in modules.json.mechanics`);
   }
+  for (const [kind, list] of Object.entries(mods.flavor || {}))
+    list.forEach((e, i) => {
+      if (e && typeof e === 'object' && e.boss && !ids['bosses.json'].has(e.boss)) errors.push(`modules.json.flavor.${kind}[${i}]: unbekannter Erzfeind "${e.boss}"`);
+    });
   if (mech.storms && !ctx.storms) errors.push('modules.json.mechanics.storms: braucht Sturmmarken in modules.json');
   for (const st of mods.storms || []) eachEffect(st.effects, (e, ww) => checkEffect(e, ww, errors, ctx), `modules.json.storms:${st.id}.effects`);
   if (data['visuals.json']) checkVisuals(data['visuals.json'], ids, errors);

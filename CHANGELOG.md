@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.26.0] – 2026-12-14
+
+Erklärungen, eine gut sichtbare Abenteuerkarte und Stimmungstexte (Daniels Rückmeldung zu 0.25.0).
+
+### Neu
+- **Erklärungen in der Vorbereitung:** Aufbau und Optionen haben eine kurze Einleitung. Bei einer Vorlage steht unter der Auswahl, was jeder Baustein tut (Startort, Aktionen, Leistenfelder, Sturmmarken, Vorrat …); bei „Benutzerdefiniert“ als aufklappbare Erklärung.
+- **„Regeln dieser Partie“ im Spiel:** Im Menü, über die Sturmmarke auf einer Karte und über Vorrat, Splitter und Leisten in der Kopfleiste. Erklärt alle aktiven Bausteine, Mechaniken und Optionen.
+- **Stimmungstexte (RULES.md §31):** `modules.json` → `flavor` mit Texten für Spielbeginn, Rundenstart, Mitternacht, Erwachen, Endkampf, Sieg und Niederlage, wahlweise je Erzfeind. Eingänge, Leisten und Stapel können ein `intro` haben. Die Einleitung kommt als eigenes Fenster, der Rundentext erscheint mit der Uhr.
+- **Verdeckte Abenteuer:** Die Ortsübersicht zeigt die Rückseite der obersten Stapelkarte (Name und Schwierigkeit), wie im Regelheft.
+- Kingsport 1.4.0 und Testpaket 1.15.0 mit Stimmungstexten.
+
+### Geändert
+- **Abenteuerkarte beim Würfeln:** Während eines Versuchs wird die Kopfleiste zu einer Zeile (antippen klappt sie auf), Bild und Flavourtext der Karte weichen, Würfel und Knöpfe sind kompakter. Die ganze Karte bleibt vor und nach dem Wurf sichtbar und ist hervorgehoben.
+- Offline-Cache `elderlikes-0.26.0`.
+
 ## [0.25.0] – 2026-12-14
 
 Vorlagen, einklappbare Vorbereitung und Erweiterungsbausteine für Kingsport (Daniels Rückmeldung zu 0.24.0).

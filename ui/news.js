@@ -106,14 +106,18 @@ export function sectionize(entries) {
  */
 export function splitAtClock(entries) {
   const i = entries.findIndex((e) => e.key === 'clockTick');
-  if (i < 0) return { before: entries, after: [], tick: null, round: null };
+  if (i < 0) return { before: entries, after: [], tick: null, round: null, flavor: null };
   const rest = entries.slice(i + 1);
   const round = rest.find((e) => e.key === 'roundStart');
+  // Stimmungstext zum Rundenstart (§31) erscheint mit der Uhr, nicht als eigenes Fenster.
+  const isRoundFlavor = (e) => e.key === 'flavor' && (e.kind === 'round' || e.kind === 'battle');
+  const fl = rest.find(isRoundFlavor);
   return {
     before: entries.slice(0, i),
-    after: rest.filter((e) => e.key !== 'roundStart'),
+    after: rest.filter((e) => e.key !== 'roundStart' && !isRoundFlavor(e)),
     tick: entries[i],
     round: round ? round.round : null,
+    flavor: fl ? fl.text : null,
   };
 }
 
