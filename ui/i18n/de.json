@@ -712,5 +712,21 @@
   "saves.reallyDelete": "Wirklich löschen",
   "saves.keep": "Behalten",
   "haptics.on": "Vibration an",
-  "haptics.off": "Vibration aus"
+  "haptics.off": "Vibration aus",
+  "tip.sym_a": "Zählsymbol. Die Zahl zählt; für eine Aufgabe werden mehrere Würfel mit diesem Symbol zusammengezählt.",
+  "tip.sym_b": "Bildsymbol. Eine Aufgabe braucht für jedes abgebildete Symbol einen Würfel mit genau dieser Seite.",
+  "tip.sym_c": "Bildsymbol. Eine Aufgabe braucht für jedes abgebildete Symbol einen Würfel mit genau dieser Seite.",
+  "tip.sym_d": "Bildsymbol. Zeigt es bei einem Fehlwurf ein Würfel, greifen sofort alle Effekte mit {terror} des Abenteuers und des aktuellen Ereignisses.",
+  "tip.sym_e": "Joker. Zählt nach Wahl als 4 {sym_a} oder als jedes Bildsymbol.",
+  "tip.res_health": "Fällt der Wert auf 0, ist die Figur verloren (+1 {res_doom}) und es geht mit einer neuen weiter.",
+  "tip.res_sanity": "Fällt der Wert auf 0, ist die Figur verloren (+1 {res_doom}) und es geht mit einer neuen weiter.",
+  "tip.res_clue": "Gib 1 {res_clue} aus, um während eines Versuchs beliebige Würfel neu zu würfeln.",
+  "tip.res_victory": "Wert deiner {trophies} aus bestandenen {adventures} und besiegten {monsters}. Damit bezahlst du in der {base}; 10 ergeben 1 {res_key}.",
+  "tip.res_key": "Habt ihr genug davon gesammelt, ist {boss} gebannt und ihr gewinnt.",
+  "tip.res_doom": "Erreicht die Leiste ihr Ende, erwacht {boss} und der Endkampf beginnt. Antippen zeigt alle Felder.",
+  "tip.clock": "Nach jedem Zug rückt {clock} weiter. Nach dem vierten Zug schlägt es {midnight}: Ein neues Ereignis kommt, und manche {adventures} wirken.",
+  "tip.trophy": "So viele {trophies} bekommst du, wenn du diese Karte bestehst.",
+  "tip.hint": "Lange drücken (am Computer: Rechtsklick) erklärt Symbole, Würfel, Marken und Leisten.",
+  "tut.info.title": "Schnellinfo",
+  "tut.info.text": "Unsicher, was ein Symbol, ein Würfel, eine Marke oder eine Leiste bedeutet? Lange drauf drücken (am Computer: Rechtsklick oder kurz mit der Maus darauf zeigen) zeigt eine kurze Erklärung."
 }

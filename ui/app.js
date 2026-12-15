@@ -12,6 +12,7 @@ import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsH
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
 import * as haptics from './haptics.js';
+import { installQuickInfo } from './quickinfo.js';
 import { newSlotId, displayName, cleanName, sortSaves, shortDate } from './saves.js';
 
 const app = document.getElementById('app');
@@ -120,6 +121,7 @@ const playerLabel = (p) => (p.name ? `${p.name} (${charName(p)})` : charName(p))
 const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 
 function render() {
+  hideQuickInfo?.();
   const fn = { start: renderStart, packs: renderPacks, saves: renderSaves, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
   app.innerHTML = fn() + menuHtml() + tutorialHtml();
   if (ui.screen !== 'game' || !ui.queue.length) document.querySelector('.clockfx:not(.out)')?.remove();
@@ -453,7 +455,7 @@ function clockRingHtml(s, n) {
   const mid = 360 - seg;
   const fill = Math.min(Math.max(1, steps - n + 1) * seg, mid);
   const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${n <= 1 ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
-  return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
     <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>`;
 }
 
@@ -487,7 +489,7 @@ function clockDialHtml(s, n, face, fromN = null) {
       <path class="past" d="${arcPath(44, 0, angle)}"/>
       <path class="night" d="${arcPath(44, 360 - seg, 360)}"/>${ticks}
       <path class="midmark" d="M50 5 L45.5 14 H54.5 Z"/>`;
-  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${soon ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${soon ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
     <svg viewBox="0 0 100 100" aria-hidden="true">${base}
       <g class="hand ${mid !== null ? 'via-mid' : ''}" style="--to:${angle}deg;--from:${fromAngle}deg${mid !== null ? `;--mid:${mid}deg` : ''}"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
       <circle class="hub" cx="50" cy="50" r="4.5"/></svg></div>`;
@@ -505,7 +507,7 @@ function clockHourglassHtml(s, n) {
   const topY = (49 - 30 * left).toFixed(1);
   const botY = (85 - 30 * done).toFixed(1);
   const glass = 'M30 15 H70 C70 33 55 42 52 50 C55 58 70 67 70 85 H30 C30 67 45 58 48 50 C45 42 30 33 30 15 Z';
-  return `<div class="hourglass ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="hourglass ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <clipPath id="hgclip"><path d="${glass}"/></clipPath>
       <path class="glass" d="${glass}"/>
@@ -531,7 +533,10 @@ function clockHtml(s, n, fromN = null) {
 }
 
 /** Läuft gerade ein Würfelversuch? Dann wird alles Übrige kompakt, damit die Karte ganz sichtbar bleibt. */
-const attempting = (s) => !!(s.turn && s.turn.attempt && s.turn.phase !== 'move' && !s.result);
+/** Querformat mit viel Platz (Tablet, ab 0.28.0): Kopfleiste und Karte bleiben auch beim Würfeln vollständig. */
+const ROOMY_QUERY = '(orientation: landscape) and (min-width: 900px) and (min-height: 600px)';
+const roomy = () => !!globalThis.matchMedia?.(ROOMY_QUERY).matches;
+const attempting = (s) => !!(s.turn && s.turn.attempt && s.turn.phase !== 'move' && !s.result) && !roomy();
 
 /** Kompakte Kopfzeile während eines Versuchs: Uhr, Leisten und Vorrat in einer Zeile; Tippen klappt alles auf. */
 function hudCompactHtml(s) {
@@ -569,8 +574,8 @@ function hudHtml(s) {
     <div class="hud-main">
       <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(s.turn && s.turn.crossed ? t('game.midnightPending') : t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${attempting(s) ? `<button class="icon" data-act="toggleHud" aria-expanded="true" aria-label="${esc(t('game.hudClose'))}">▴</button>` : ''}${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
       <div class="tracks">
-        <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
-        <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
+        <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}" title="${esc(term('res_doom'))}" data-tip="res_doom"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
+        <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}" data-tip="res_key"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
       </div>
       ${scenarioTracksHtml(s)}
       ${eventHtml(s)}
@@ -674,7 +679,7 @@ function tabsHtml(s) {
     const d = (ui.deltas && ui.deltas.players[p.id]) || {};
     if (i === s.turn.index) {
       const stat = (res, cls, val, max) =>
-        `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
+        `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}" data-tip="${res}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
       return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
         <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}${blessBadge(p)}${groupBadge(p)}</span>
         <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
@@ -827,7 +832,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   const expanded = focus || ui.expanded === slot.uid || attempt;
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${attempt ? '' : artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
-    <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
+    <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}" data-tip="trophy">${card.trophy}</span></header>
     ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     ${slot.gate ? `<p class="hint gate-hint">${esc(t('gate.openHint'))}</p>` : ''}
     <ol class="tasks">${taskRows}</ol>
@@ -874,7 +879,7 @@ function stormBadge(s, slot) {
   const n = (slot.storms || []).length;
   if (!s.stormPool || !n) return '';
   const max = E.stormLimit(s, ix());
-  return `<span class="badge storm ${n >= max ? 'full' : ''}" data-act="openRules" role="button" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max} ⓘ</span>`;
+  return `<span class="badge storm ${n >= max ? 'full' : ''}" data-act="openRules" role="button" data-tip="storms" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max} ⓘ</span>`;
 }
 const FALLBACK_STORM = '🌨';
 
@@ -937,9 +942,9 @@ function entranceActionText(a) {
 /** Szenarioleisten (§24.2) unter der Verhängnisleiste. */
 function scenarioTracksHtml(s) {
   // Gemeinsamer Vorrat (§28.2) als eigene Zeile über den Leisten.
-  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" data-act="openRules" role="button" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
+  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" data-act="openRules" role="button" data-tip="supplies" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
   // Amulett-Fragmente (§29.3): gefundene hell, fehlende gedimmt; mit Amulett sperrt jedes fehlende einen Würfel.
-  const fr = s.fragments ? `<div class="track scen fragments" data-act="openRules" role="button" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
+  const fr = s.fragments ? `<div class="track scen fragments" data-act="openRules" role="button" data-tip="fragments" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
   if (!s.tracks) return sup + fr;
   return sup + fr + Object.entries(s.tracks)
     .map(([id, pos]) => {
@@ -1140,7 +1145,7 @@ function dieBtn(d, src, extra = '', i = 0) {
   const selected = ui.sel.has(`${src}:${d.inst}`);
   const rolling = ui.rolled.has(d.inst) ? 'rolling' : '';
   const hinted = src === 'pool' && ui.hintDice && ui.hintDice.has(d.inst) ? 'hinted' : '';
-  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${hinted} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
+  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${hinted} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}" ${d.face?.sym ? `data-tip="${d.face.sym}"` : ''}>${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
 }
 
 function attemptParts(s) {
@@ -2717,6 +2722,17 @@ app.addEventListener('click', (e) => {
       ui.message = err.message;
       render();
     });
+});
+
+// Schnellinfo: langes Drücken oder Rechtsklick erklärt Symbole, Würfel, Marken und Leisten.
+const hideQuickInfo = installQuickInfo(document.body, { translate: (k) => t(k), esc, onShow: () => haptics.buzz('solve') });
+
+// Beim Drehen des Geräts zwischen Hoch- und Querformat neu zeichnen, wenn sich die Platzwahl ändert.
+let wasRoomy = roomy();
+addEventListener('resize', () => {
+  if (roomy() === wasRoomy) return;
+  wasRoomy = roomy();
+  if (ui.screen === 'game') render();
 });
 
 // Letzter Zug vor Mitternacht: leises Ticken im Sekundentakt (nur mit Ton, nur sichtbar, ohne Fenster davor).

@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.28.0] – 2026-12-15
+
+Querformat/Tablet und Schnellinfo (Daniels Wahl aus den Komfort-Vorschlägen).
+
+### Neu
+- **Querformat und Tablet:** Im Querformat steht der Spielbildschirm in zwei Spalten: links die Karte bzw. die Kachelübersicht (mehrspaltig) mit Ortsleiste, rechts Uhr, Leisten, Figuren und Würfelbereich mit den Knöpfen unten. Auf Tablets quer bleiben Kopfleiste und Karte auch beim Würfeln vollständig, die Figuren stehen untereinander mit allen Werten, und die Würfel sind größer. Telefone quer bekommen eine kompaktere Kopfleiste. Tablets hoch nutzen die Breite (Übersicht in drei Spalten). Beim Drehen passt sich alles an.
+- **Schnellinfo:** Langes Drücken (am Computer Rechtsklick, Zeigen mit der Maus zeigt weiter den Namen) auf Würfel, Würfelseiten, Werte der Figuren, Uhr, Leisten, Trophäenwert, Sturmmarken, Vorrat und Splitter zeigt eine kurze Erklärung. Texte setting-neutral in `de.json` (`tip.*`, sonst `help.*`). Die Kurzanleitung hat dazu eine eigene Seite.
+
+### Geändert
+- Offline-Cache `elderlikes-0.28.0`.
+
 ## [0.27.0] – 2026-12-15
 
 Mehrere Spielstände und Vibration (Daniels Wahl aus den Komfort-Vorschlägen).

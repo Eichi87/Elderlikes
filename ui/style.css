@@ -936,3 +936,71 @@ button.suggest small { display: block; opacity: .85; }
 .menu .save-name { text-align: left; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .haptics-toggle.off { opacity: .7; }
+
+/* ------------------------------------------------------------------
+   0.28.0: Schnellinfo (langes Drücken / Rechtsklick)
+   ------------------------------------------------------------------ */
+.quickinfo { position: fixed; z-index: 1000; max-width: min(320px, calc(100vw - 12px)); padding: 8px 12px; border-radius: 10px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--accent); box-shadow: 0 6px 24px rgb(0 0 0 / .45); font-size: .88rem; line-height: 1.35; display: flex; flex-direction: column; gap: 3px; pointer-events: auto; animation: qi-in .14s ease-out; }
+.quickinfo b { font-family: var(--font-head); font-size: .98rem; color: var(--accent); }
+.quickinfo::after { content: ''; position: absolute; left: var(--arrow, 50%); width: 10px; height: 10px; background: var(--bg-elev); border: 1px solid var(--accent); transform: translateX(-50%) rotate(45deg); }
+.quickinfo.above::after { bottom: -6px; border-top: 0; border-left: 0; }
+.quickinfo.below::after { top: -6px; border-bottom: 0; border-right: 0; }
+@keyframes qi-in { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .quickinfo { animation: none; } }
+[data-tip], .screen.game [title] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* ------------------------------------------------------------------
+   0.28.0: Querformat und Tablet
+   Spielbildschirm in zwei Spalten: links die Bühne (Karte oder
+   Kachelübersicht) mit Ortsleiste, rechts Kopfleiste, Figuren und
+   Würfelbereich. Nichts muss mehr am Stück gescrollt werden.
+   ------------------------------------------------------------------ */
+@media (min-width: 700px) and (orientation: portrait) {
+  #app { max-width: 720px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  #app:has(> .screen.play) { max-width: 1400px; }
+  .screen.play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 40%, 460px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "stage hud" "stage tabs" "stage dock" "locbar dock";
+    column-gap: 0;
+  }
+  .screen.play > .hud { grid-area: hud; }
+  .screen.play > .tabs { grid-area: tabs; }
+  .screen.play > .stage { grid-area: stage; border-right: 1px solid var(--card-edge); }
+  .screen.play > .locbar { grid-area: locbar; border-right: 1px solid var(--card-edge); padding-top: 8px; }
+  .screen.play > .tray-dock { grid-area: dock; max-height: none; min-height: 0; border-radius: 0; border-top: 0; box-shadow: none; background: transparent; }
+  /* Knöpfe unten am Daumen; bei Überlauf bleibt der Anfang erreichbar (kein justify-content: flex-end). */
+  .screen.play > .tray-dock > :first-child { margin-top: auto; }
+  .screen.play .tab.me { flex-direction: column; align-items: stretch; gap: 2px; }
+  .screen.play .tab.me .tab-name { max-width: none; }
+  .screen.play.attempting > .tray-dock { max-height: none; }
+  .screen.play .stage .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .screen.play .tray-dock .dock .tray { flex-wrap: wrap; }
+  .dialog.sheet { max-width: 720px; margin: 0 auto; }
+}
+/* Telefon quer: wenig Höhe, daher kleinere Kopfleiste und Würfel. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+  .screen.play { grid-template-columns: minmax(0, 1fr) minmax(320px, 46%); }
+  .screen.play > .hud { padding: 6px 10px 4px; gap: 8px; }
+  .screen.play .ring, .screen.play .clockdial, .screen.play .hourglass { transform: scale(.8); margin: -8px; }
+  .screen.play .hud .event { display: none; }
+  .screen.play > .tray-dock { padding: 4px 10px 8px; gap: 4px; }
+  .screen.play > .tray-dock .dock .tray .die { width: 42px; height: 42px; }
+  .screen.play > .tray-dock .dock .tray .die .sym { width: 24px; height: 24px; }
+  .screen.play > .tray-dock button.big { min-height: 46px; font-size: 1rem; }
+  .screen.play > .tray-dock > .hint { display: none; }
+}
+/* Tablet quer: Figuren untereinander mit allen Werten, größere Würfel. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .screen.play > .tabs { flex-direction: column; gap: 4px; padding: 4px 12px 8px; border-bottom: 0; }
+  .screen.play .tab, .screen.play .tab.me { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-bottom: 0; border-left: 3px solid transparent; border-radius: 10px; }
+  .screen.play .tab.me { border-left-color: var(--accent); }
+  .screen.play .tab .tab-name { flex: 1 1 auto; }
+  .screen.play .tab .tab-stats { flex: none; }
+  .screen.play > .tray-dock .dock .tray .die { width: 62px; height: 62px; }
+  .screen.play > .tray-dock .dock .tray .die .sym { width: 34px; height: 34px; }
+}
