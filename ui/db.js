@@ -45,6 +45,7 @@ export const db = {
   getPack: (id) => tx('packs', 'readonly', (s) => s.get(id)),
   putPack: (rec) => tx('packs', 'readwrite', (s) => s.put(rec)),
   deletePack: (id) => tx('packs', 'readwrite', (s) => s.delete(id)),
+  listSaves: () => tx('saves', 'readonly', (s) => s.getAll()),
   getSave: (slot = 'current') => tx('saves', 'readonly', (s) => s.get(slot)),
   putSave: (rec) => tx('saves', 'readwrite', (s) => s.put({ slot: 'current', ...rec })),
   deleteSave: (slot = 'current') => tx('saves', 'readwrite', (s) => s.delete(slot)),

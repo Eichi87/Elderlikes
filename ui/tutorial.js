@@ -9,6 +9,7 @@ export const TUTORIAL_STEPS = [
   { key: 'clues', icon: '↻' },
   { key: 'base', icon: '⌂' },
   { key: 'night', icon: '☾' },
+  { key: 'info', icon: 'ⓘ' },
   { key: 'end', icon: '☠' },
 ];
 

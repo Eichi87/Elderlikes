@@ -37,7 +37,7 @@ export function t(key, params = {}) {
 
 export function symIcon(sym, cls = 'sym') {
   const svg = safeSvg(pack?.dice?.symbols?.[sym]?.svg || '');
-  return `<span class="${cls} ${sym}" title="${esc(term(sym))}" aria-label="${esc(term(sym))}">${svg}</span>`;
+  return `<span class="${cls} ${sym}" title="${esc(term(sym))}" aria-label="${esc(term(sym))}" data-tip="${sym}">${svg}</span>`;
 }
 
 export function faceHtml(face) {

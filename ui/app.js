@@ -11,6 +11,9 @@ import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKin
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
+import * as haptics from './haptics.js';
+import { installQuickInfo } from './quickinfo.js';
+import { newSlotId, displayName, cleanName, sortSaves, shortDate } from './saves.js';
 
 const app = document.getElementById('app');
 const ui = {
@@ -49,6 +52,12 @@ const ui = {
   solvedNow: new Set(),
   shake: false,
   save: null,
+  // Mehrere Spielstände (0.27.0): alle gespeicherten Partien, die laufende (slot/Name/Start) und Löschabfrage.
+  saves: [],
+  slot: null,
+  slotName: null,
+  slotStarted: null,
+  saveDel: null,
   setup: null,
   update: null,
   busy: false,
@@ -112,7 +121,8 @@ const playerLabel = (p) => (p.name ? `${p.name} (${charName(p)})` : charName(p))
 const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 
 function render() {
-  const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
+  hideQuickInfo?.();
+  const fn = { start: renderStart, packs: renderPacks, saves: renderSaves, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
   app.innerHTML = fn() + menuHtml() + tutorialHtml();
   if (ui.screen !== 'game' || !ui.queue.length) document.querySelector('.clockfx:not(.out)')?.remove();
   music.setScene(musicScene());
@@ -144,6 +154,13 @@ function randomFaceHtml(dieId) {
 function deltaHtml(d) {
   if (!d) return '';
   return `<span class="delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`;
+}
+
+/** Schalter für Vibration; nur wo der Browser sie kann (nicht auf iOS). */
+function hapticsToggleHtml(cls) {
+  if (!haptics.isSupported()) return '';
+  const on = haptics.isEnabled();
+  return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>`;
 }
 
 function soundToggleHtml(cls = 'icon') {
@@ -186,7 +203,8 @@ function renderStart() {
     )
     .join('');
   const save = ui.save
-    ? `<button class="primary" data-act="continue">${t('menu.continue')}<small>${esc(t('menu.saveInfo', { pack: ui.save.packName || ui.save.packId, round: ui.save.state.round }))}</small></button>`
+    ? `<button class="primary" data-act="continue" data-slot="${esc(ui.save.slot)}">${t('menu.continue')}<small>${esc(t('menu.saveInfo', { name: saveName(ui.save), pack: ui.save.packName || ui.save.packId, round: ui.save.state.round }))}</small></button>
+      <button data-act="showSaves">${esc(t('saves.open', { n: ui.saves.length }))}</button>`
     : '';
   return `<div class="screen start">
     <header class="title"><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></header>
@@ -197,7 +215,7 @@ function renderStart() {
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
-    ${soundToggleHtml('ghost')}
+    ${soundToggleHtml('ghost')}${hapticsToggleHtml('ghost')}
     ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
@@ -221,13 +239,43 @@ function renderPacks() {
   </div>`;
 }
 
+/** Name eines Spielstands zum Anzeigen. */
+function saveName(rec) {
+  return displayName(rec, rec.bossName || rec.state?.boss?.id || '');
+}
+
+/** Liste aller Spielstände: fortsetzen, umbenennen, löschen. */
+function renderSaves() {
+  const rows = ui.saves
+    .map((r) => {
+      const del = ui.saveDel === r.slot;
+      const who = (r.players || []).join(', ');
+      return `<div class="save-row ${del ? 'del' : ''}">
+        <label class="save-name"><span class="sr">${esc(t('saves.name'))}</span><input type="text" maxlength="60" value="${esc(saveName(r))}" data-change="renameSave" data-slot="${esc(r.slot)}" aria-label="${esc(t('saves.name'))}"></label>
+        <small>${esc(t('saves.info', { pack: r.packName || r.packId, round: r.state.round, date: shortDate(r.savedAt) }))}${who ? ` · ${esc(who)}` : ''}</small>
+        <div class="row">${del
+          ? `<button class="danger small" data-act="deleteSave" data-slot="${esc(r.slot)}">${esc(t('saves.reallyDelete'))}</button><button class="small" data-act="cancelDeleteSave">${esc(t('saves.keep'))}</button>`
+          : `<button class="primary small" data-act="continue" data-slot="${esc(r.slot)}">${t('menu.continue')}</button><button class="ghost small" data-act="askDeleteSave" data-slot="${esc(r.slot)}">${t('menu.delete')}</button>`}</div>
+      </div>`;
+    })
+    .join('');
+  return `<div class="screen saves">
+    <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(t('saves.title'))}</h2></header>
+    ${messageHtml()}
+    <p class="hint">${esc(t('saves.hint'))}</p>
+    <div class="save-rows">${rows || `<p class="hint">${esc(t('menu.noSave'))}</p>`}</div>
+  </div>`;
+}
+
 async function refreshPacks() {
   ui.packs = await listAllPacks();
   if (!ui.packs.some((p) => p.id === ui.selectedPack)) ui.selectedPack = ui.packs[0]?.id || null;
   try {
-    ui.save = await db.getSave();
-    if (ui.save) ui.save.packName = ui.packs.find((p) => p.id === ui.save.packId)?.name;
+    ui.saves = sortSaves(await db.listSaves());
+    for (const r of ui.saves) r.packName = ui.packs.find((p) => p.id === r.packId)?.name || r.packName;
+    ui.save = ui.saves[0] || null;
   } catch {
+    ui.saves = [];
     ui.save = null;
   }
 }
@@ -407,7 +455,7 @@ function clockRingHtml(s, n) {
   const mid = 360 - seg;
   const fill = Math.min(Math.max(1, steps - n + 1) * seg, mid);
   const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${n <= 1 ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
-  return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
     <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>`;
 }
 
@@ -441,7 +489,7 @@ function clockDialHtml(s, n, face, fromN = null) {
       <path class="past" d="${arcPath(44, 0, angle)}"/>
       <path class="night" d="${arcPath(44, 360 - seg, 360)}"/>${ticks}
       <path class="midmark" d="M50 5 L45.5 14 H54.5 Z"/>`;
-  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${soon ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${soon ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
     <svg viewBox="0 0 100 100" aria-hidden="true">${base}
       <g class="hand ${mid !== null ? 'via-mid' : ''}" style="--to:${angle}deg;--from:${fromAngle}deg${mid !== null ? `;--mid:${mid}deg` : ''}"><line x1="50" y1="58" x2="50" y2="17"/><path d="M50 11 L45 21 H55 Z"/></g>
       <circle class="hub" cx="50" cy="50" r="4.5"/></svg></div>`;
@@ -459,7 +507,7 @@ function clockHourglassHtml(s, n) {
   const topY = (49 - 30 * left).toFixed(1);
   const botY = (85 - 30 * done).toFixed(1);
   const glass = 'M30 15 H70 C70 33 55 42 52 50 C55 58 70 67 70 85 H30 C30 67 45 58 48 50 C45 42 30 33 30 15 Z';
-  return `<div class="hourglass ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}">
+  return `<div class="hourglass ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <clipPath id="hgclip"><path d="${glass}"/></clipPath>
       <path class="glass" d="${glass}"/>
@@ -485,7 +533,10 @@ function clockHtml(s, n, fromN = null) {
 }
 
 /** Läuft gerade ein Würfelversuch? Dann wird alles Übrige kompakt, damit die Karte ganz sichtbar bleibt. */
-const attempting = (s) => !!(s.turn && s.turn.attempt && s.turn.phase !== 'move' && !s.result);
+/** Querformat mit viel Platz (Tablet, ab 0.28.0): Kopfleiste und Karte bleiben auch beim Würfeln vollständig. */
+const ROOMY_QUERY = '(orientation: landscape) and (min-width: 900px) and (min-height: 600px)';
+const roomy = () => !!globalThis.matchMedia?.(ROOMY_QUERY).matches;
+const attempting = (s) => !!(s.turn && s.turn.attempt && s.turn.phase !== 'move' && !s.result) && !roomy();
 
 /** Kompakte Kopfzeile während eines Versuchs: Uhr, Leisten und Vorrat in einer Zeile; Tippen klappt alles auf. */
 function hudCompactHtml(s) {
@@ -523,8 +574,8 @@ function hudHtml(s) {
     <div class="hud-main">
       <div class="hud-top"><span class="hud-clock"><b>${iconHtml('clock')}${esc(term('clock'))}</b>${cf.style === 'ring' ? '' : `<small class="tomid ${n === 1 ? 'soon' : ''}">${esc(s.turn && s.turn.crossed ? t('game.midnightPending') : t('game.toMidnight', { n }))}</small>`}</span><span class="hud-btns">${attempting(s) ? `<button class="icon" data-act="toggleHud" aria-expanded="true" aria-label="${esc(t('game.hudClose'))}">▴</button>` : ''}${musicToggleHtml()}${soundToggleHtml()}<button class="icon" data-act="openMenu" aria-label="${t('game.menu')}">☰</button></span></div>
       <div class="tracks">
-        <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
-        <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
+        <button class="track doom ${ui.flash.has('doom') ? 'flash' : ''} ${doomPct >= 70 && !s.boss.awake ? 'critical' : ''} ${s.boss.awake ? 'fight' : ''}" data-act="openDoom" aria-label="${esc(t('doom.open', { doom: s.doom, max: s.boss.doomMax }))}" title="${esc(term('res_doom'))}" data-tip="res_doom"><span class="lbl">${iconHtml('res_doom')}${esc(term('res_doom'))}</span>${deltaHtml(d.res_doom)}<b>${s.doom}/${s.boss.doomMax}</b>${doomCellsHtml(s)}</button>
+        <div class="track keys ${ui.flash.has('keys') ? 'flash' : ''}" title="${esc(term('res_key'))}" data-tip="res_key"><span class="lbl">${iconHtml('res_key')}${esc(term('res_key'))}</span>${deltaHtml(d.res_key)}<b>${s.keys}/${s.boss.keysNeeded}</b><span class="bar"><span style="width:${keyPct}%"></span></span></div>
       </div>
       ${scenarioTracksHtml(s)}
       ${eventHtml(s)}
@@ -628,7 +679,7 @@ function tabsHtml(s) {
     const d = (ui.deltas && ui.deltas.players[p.id]) || {};
     if (i === s.turn.index) {
       const stat = (res, cls, val, max) =>
-        `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
+        `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}" data-tip="${res}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
       return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
         <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}${blessBadge(p)}${groupBadge(p)}</span>
         <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
@@ -781,7 +832,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   const expanded = focus || ui.expanded === slot.uid || attempt;
   return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${attempt ? '' : artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
-    <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}">${card.trophy}</span></header>
+    <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}" data-tip="trophy">${card.trophy}</span></header>
     ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     ${slot.gate ? `<p class="hint gate-hint">${esc(t('gate.openHint'))}</p>` : ''}
     <ol class="tasks">${taskRows}</ol>
@@ -828,7 +879,7 @@ function stormBadge(s, slot) {
   const n = (slot.storms || []).length;
   if (!s.stormPool || !n) return '';
   const max = E.stormLimit(s, ix());
-  return `<span class="badge storm ${n >= max ? 'full' : ''}" data-act="openRules" role="button" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max} ⓘ</span>`;
+  return `<span class="badge storm ${n >= max ? 'full' : ''}" data-act="openRules" role="button" data-tip="storms" title="${esc(t('storm.hint', { n, max }))}">${FALLBACK_STORM} ${n}/${max} ⓘ</span>`;
 }
 const FALLBACK_STORM = '🌨';
 
@@ -891,9 +942,9 @@ function entranceActionText(a) {
 /** Szenarioleisten (§24.2) unter der Verhängnisleiste. */
 function scenarioTracksHtml(s) {
   // Gemeinsamer Vorrat (§28.2) als eigene Zeile über den Leisten.
-  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" data-act="openRules" role="button" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
+  const sup = typeof s.supply === 'number' ? `<div class="track scen supply ${s.supply <= 0 ? 'empty' : ''}" data-act="openRules" role="button" data-tip="supplies" title="${esc(t('supply.hint'))}"><span class="lbl">${esc(term('supply'))}</span><b>${s.supply}</b></div>` : '';
   // Amulett-Fragmente (§29.3): gefundene hell, fehlende gedimmt; mit Amulett sperrt jedes fehlende einen Würfel.
-  const fr = s.fragments ? `<div class="track scen fragments" data-act="openRules" role="button" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
+  const fr = s.fragments ? `<div class="track scen fragments" data-act="openRules" role="button" data-tip="fragments" title="${esc(t(s.amulet ? 'fragment.amuletHint' : 'fragment.hint'))}"><span class="lbl">${esc(term('fragment'))}${s.amulet ? ' 🔒' : ''}</span><b>${s.fragments.length}/${Object.keys(ix().fragments).length}</b><span class="frags">${Object.values(ix().fragments).map((f) => `<i class="frag ${s.fragments.includes(f.id) ? 'on' : ''}" style="--die:${dieColor(f.die)}" title="${esc(f.name)}"></i>`).join('')}</span></div>` : '';
   if (!s.tracks) return sup + fr;
   return sup + fr + Object.entries(s.tracks)
     .map(([id, pos]) => {
@@ -1094,7 +1145,7 @@ function dieBtn(d, src, extra = '', i = 0) {
   const selected = ui.sel.has(`${src}:${d.inst}`);
   const rolling = ui.rolled.has(d.inst) ? 'rolling' : '';
   const hinted = src === 'pool' && ui.hintDice && ui.hintDice.has(d.inst) ? 'hinted' : '';
-  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${hinted} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}">${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
+  return `<button class="die ${selected ? 'sel' : ''} ${rolling} ${hinted} ${src} ${d.face ? '' : 'blank'}" style="--die:${dieColor(d.die)};--i:${i}" data-act="die" data-src="${src}" data-inst="${d.inst}" data-die="${esc(d.die)}" aria-pressed="${selected}" aria-label="${esc(term(d.die))}: ${esc(faceText(d.face))}" ${d.face?.sym ? `data-tip="${d.face.sym}"` : ''}>${d.face && d.face.pip ? pipFaceHtml(d.face) : faceHtml(d.face)}${extra}</button>`;
 }
 
 function attemptParts(s) {
@@ -1652,6 +1703,11 @@ function rulesSheetHtml(s) {
     <button class="primary" data-act="closeRules">${t('game.continue')}</button></div></div>`;
 }
 
+function currentSaveName() {
+  if (!ui.state) return '';
+  return displayName({ name: ui.slotName, startedAt: ui.slotStarted }, ix().bosses[ui.state.boss.id]?.name || '');
+}
+
 function menuHtml() {
   if (!ui.menu || ui.screen !== 'game') return '';
   return `<div class="overlay menu-overlay" data-act="closeMenu"><div class="dialog menu">
@@ -1660,6 +1716,8 @@ function menuHtml() {
     <button data-act="openRules">${esc(t('info.title'))}</button>
     <button data-act="showTutorial">${t('menu.tutorial')}</button>
     <button data-act="showStats">${t('menu.stats')}</button>
+    <label class="save-name"><small>${esc(t('saves.name'))}</small><input type="text" maxlength="60" value="${esc(currentSaveName())}" data-change="renameCurrent" aria-label="${esc(t('saves.name'))}"></label>
+    ${hapticsToggleHtml('')}
     <button data-act="quit">${t('menu.toMain')}</button>
     <small>${esc(t('menu.toMainHint'))}</small></div></div>`;
 }
@@ -1821,8 +1879,22 @@ function setupFromState(st) {
 
 async function persist() {
   try {
-    if (ui.state.result) await db.deleteSave();
-    else await db.putSave({ packId: ui.packEntry.id, packSource: ui.packEntry.source, packVersion: ui.pack.meta.version, state: ui.state, savedAt: new Date().toISOString() });
+    if (!ui.slot) ui.slot = newSlotId();
+    if (ui.state.result) await db.deleteSave(ui.slot);
+    else
+      await db.putSave({
+        slot: ui.slot,
+        name: ui.slotName,
+        startedAt: ui.slotStarted,
+        bossName: ix().bosses[ui.state.boss.id]?.name || ui.state.boss.id,
+        packName: ui.pack.meta.name,
+        players: ui.state.players.map((p) => playerLabel(p)),
+        packId: ui.packEntry.id,
+        packSource: ui.packEntry.source,
+        packVersion: ui.pack.meta.version,
+        state: ui.state,
+        savedAt: new Date().toISOString(),
+      });
   } catch (e) {
     ui.message = e.message;
   }
@@ -1892,8 +1964,7 @@ function act(action, then = null) {
     const cues = next.result ? cuesForEntries(fresh) : ui.queue.length ? [] : cuesForEntries(small);
     if (ui.rolled.size) cues.unshift('roll');
     sound.playSequence(cues.slice(0, 4), 0.3);
-    if (fresh.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
-    if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
+    haptics.buzz(cues);
     if (next.result && !prev.result) ui.recorded = recordGame(gameRecord(next, ui.pack));
     persist();
     if (deferred && !next.result) return askDice(deferred);
@@ -1931,7 +2002,11 @@ function startStep(first = false) {
     if (!first && ui.handoff && !ui.state.result) sound.play('turn');
     return;
   }
-  if (step.kind === 'news') sound.playSequence(cuesForEntries(step.entries).slice(0, 3), 0.3);
+  if (step.kind === 'news') {
+    const cues = cuesForEntries(step.entries);
+    sound.playSequence(cues.slice(0, 3), 0.3);
+    haptics.buzz(cues);
+  }
   else if (step.kind === 'clock') requestAnimationFrame(() => clockInterlude(step));
 }
 
@@ -1976,7 +2051,7 @@ function clockInterlude(step) {
   const tick0 = quick ? 0 : 0.45;
   for (let i = 0; i < 6; i++) sound.play(i % 2 ? 'tock' : 'tick', tick0 + i * 0.2, 0.9);
   if (step.midnight) for (let i = 0; i < 3; i++) sound.play('midnight', tick0 + 1.45 + i * 1.05);
-  if (step.midnight) vibrate([120, 900, 120, 900, 120]);
+  if (step.midnight) haptics.buzz('midnight');
   // Mit Stimmungstext etwas länger stehen lassen, damit er sich lesen lässt (Antippen beendet sofort).
   const ms = (quick ? (step.midnight ? 2600 : 1200) : step.midnight ? (step.ahead ? 6400 : 5600) : 2700) + (step.flavor ? 2200 : 0);
   let timer = null;
@@ -2038,14 +2113,6 @@ function toTop() {
     if (st) st.scrollTop = 0;
   } catch {
     /* egal */
-  }
-}
-
-function vibrate(pattern = [120]) {
-  try {
-    if (navigator.vibrate) navigator.vibrate(pattern);
-  } catch {
-    /* nicht unterstützt */
   }
 }
 
@@ -2160,8 +2227,9 @@ const handlers = {
     }
     render();
   },
-  async continue() {
-    const save = ui.save;
+  async continue(d) {
+    const save = ui.saves.find((r) => r.slot === d?.slot) || ui.save;
+    if (!save) return;
     const entry = ui.packs.find((p) => p.id === save.packId);
     if (!entry) return (ui.message = t('menu.packMissing')), render();
     if (save.state.format !== E.SAVE_FORMAT) return (ui.message = t('menu.saveIncompatible')), render();
@@ -2173,6 +2241,10 @@ const handlers = {
     }
     if (save.packVersion !== ui.pack.meta.version) ui.info = t('menu.packChanged', { old: save.packVersion, new: ui.pack.meta.version });
     ui.state = save.state;
+    ui.slot = save.slot;
+    ui.slotName = save.name || null;
+    ui.slotStarted = save.startedAt || save.savedAt || null;
+    ui.saveDel = null;
     ui.undo = [];
     ui.screen = 'game';
     ui.queue = [];
@@ -2180,6 +2252,36 @@ const handlers = {
     ui.recorded = false;
     ui.handoff = ui.state.players.length > 1 ? 'resume' : false;
     toTop();
+    render();
+  },
+  async showSaves() {
+    ui.saveDel = null;
+    ui.message = null;
+    ui.screen = 'saves';
+    render();
+  },
+  askDeleteSave(d) {
+    ui.saveDel = d.slot;
+    render();
+  },
+  cancelDeleteSave() {
+    ui.saveDel = null;
+    render();
+  },
+  async deleteSave(d) {
+    try {
+      await db.deleteSave(d.slot);
+    } catch (e) {
+      ui.message = e.message;
+    }
+    ui.saveDel = null;
+    await refreshPacks();
+    if (!ui.saves.length) ui.screen = 'start';
+    render();
+  },
+  toggleHaptics() {
+    haptics.setEnabled(!haptics.isEnabled());
+    haptics.buzz('success');
     render();
   },
   async showPacks() {
@@ -2228,6 +2330,9 @@ const handlers = {
       return render();
     }
     ui.screen = 'game';
+    ui.slot = newSlotId();
+    ui.slotName = null;
+    ui.slotStarted = new Date().toISOString();
     ui.undo = [];
     // Einleitung aus dem Paket (§31) als erstes Fenster.
     const intro = ui.state.log.filter((e) => e.key === 'flavor');
@@ -2619,6 +2724,17 @@ app.addEventListener('click', (e) => {
     });
 });
 
+// Schnellinfo: langes Drücken oder Rechtsklick erklärt Symbole, Würfel, Marken und Leisten.
+const hideQuickInfo = installQuickInfo(document.body, { translate: (k) => t(k), esc, onShow: () => haptics.buzz('solve') });
+
+// Beim Drehen des Geräts zwischen Hoch- und Querformat neu zeichnen, wenn sich die Platzwahl ändert.
+let wasRoomy = roomy();
+addEventListener('resize', () => {
+  if (roomy() === wasRoomy) return;
+  wasRoomy = roomy();
+  if (ui.screen === 'game') render();
+});
+
 // Letzter Zug vor Mitternacht: leises Ticken im Sekundentakt (nur mit Ton, nur sichtbar, ohne Fenster davor).
 let tickTock = false;
 setInterval(() => {
@@ -2672,6 +2788,25 @@ app.addEventListener('change', async (e) => {
   }
   if (kind === 'setChar') ui.setup.chars[Number(el.dataset.i)] = el.value || null;
   if (kind === 'setName') ui.setup.names[Number(el.dataset.i)] = el.value.trim();
+  if (kind === 'renameCurrent') {
+    ui.slotName = cleanName(el.value);
+    if (!ui.slotName) el.value = currentSaveName();
+    await persist();
+    return;
+  }
+  if (kind === 'renameSave') {
+    const rec = ui.saves.find((r) => r.slot === el.dataset.slot);
+    if (!rec) return;
+    rec.name = cleanName(el.value);
+    try {
+      const { packName, ...store } = rec;
+      await db.putSave({ ...store, packName: packName || rec.packName });
+    } catch (e) {
+      ui.message = e.message;
+    }
+    if (!rec.name) el.value = saveName(rec);
+    return;
+  }
   if (kind === 'importFile' && el.files[0]) {
     ui.message = null;
     ui.info = null;
