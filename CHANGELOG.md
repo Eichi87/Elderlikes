@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.27.0] – 2026-12-15
+
+Mehrere Spielstände und Vibration (Daniels Wahl aus den Komfort-Vorschlägen).
+
+### Neu
+- **Mehrere Spielstände:** Jede neue Partie bekommt einen eigenen Spielstand und speichert sich weiterhin nach jedem Schritt selbst. Im Hauptmenü setzt „Fortsetzen“ die zuletzt gespielte Partie fort; „Alle Spielstände“ listet alle mit Paket, Runde, Figuren und Datum. Dort lassen sie sich umbenennen, fortsetzen und (mit Rückfrage) löschen. Im Spielmenü kann man die laufende Partie benennen. Ohne Namen heißt sie nach Erzfeind und Startzeit. Der bisherige einzelne Spielstand bleibt erhalten.
+- **Vibration:** Kurze Vibrationen bei Erfolg, Fehlschlag, Monster, Gefahr, Mitternacht, Erwachen, Sieg und Niederlage (abgeleitet aus denselben Anlässen wie die Klänge). Abschaltbar im Hauptmenü und im Spielmenü. Wo der Browser keine Vibration kennt (iOS), fehlt der Schalter und es passiert nichts.
+
+### Geändert
+- Offline-Cache `elderlikes-0.27.0`.
+
 ## [0.26.0] – 2026-12-14
 
 Erklärungen, eine gut sichtbare Abenteuerkarte und Stimmungstexte (Daniels Rückmeldung zu 0.25.0).

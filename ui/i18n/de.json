@@ -15,7 +15,7 @@
   "menu.imported.ok": "Paket „{name}“ importiert ({counts}).",
   "menu.import.fail": "Import fehlgeschlagen:",
   "menu.noSave": "Kein gespeichertes Spiel",
-  "menu.saveInfo": "Gespeichert: {pack}, Runde {round}",
+  "menu.saveInfo": "{name} · {pack}, Runde {round}",
   "menu.version": "Version {version}",
   "menu.offlineReady": "Offline verfügbar",
   "menu.update": "Update verfügbar – tippen zum Neuladen",
@@ -703,5 +703,14 @@
   "help.supplies": "Die Gruppe teilt sich einen Vorrat. Effekte verbrauchen oder bringen Vorrat; fehlt welcher, kostet stattdessen jede fehlende Einheit 1 Ausdauer. Ist der Vorrat zu Mitternacht leer, gibt es eine zusätzliche Strafe.",
   "help.fragments": "Splitter gehören der ganzen Gruppe. Wer alle findet, setzt das Amulett zusammen. Mit aktiviertem Amulett sperrt jeder fehlende Splitter einen Würfel, bis er gefunden ist.",
   "help.expedition": "Auf dem Expeditionsblatt liegen Marken auf Feldern. Ein belegtes Feld kann man nutzen: Meist wird die Marke dafür abgegeben, manche Felder wirken einmal pro Tag und die Marke bleibt. Geht eine Marke verloren, obwohl keine mehr liegt, steigt das Verhängnis.",
-  "help.allBossMonsters": "Auch Monster, die sonst nur zu einem anderen Erzfeind gehören, kommen in den Vorrat. Es wird gefährlicher und abwechslungsreicher."
+  "help.allBossMonsters": "Auch Monster, die sonst nur zu einem anderen Erzfeind gehören, kommen in den Vorrat. Es wird gefährlicher und abwechslungsreicher.",
+  "saves.title": "Spielstände",
+  "saves.open": "Alle Spielstände ({n})",
+  "saves.hint": "Jede Partie speichert sich nach jedem Schritt selbst. Tippe auf den Namen, um ihn zu ändern. Beendete Partien verschwinden von hier und landen in der Statistik.",
+  "saves.name": "Name der Partie",
+  "saves.info": "{pack} · Runde {round} · {date}",
+  "saves.reallyDelete": "Wirklich löschen",
+  "saves.keep": "Behalten",
+  "haptics.on": "Vibration an",
+  "haptics.off": "Vibration aus"
 }

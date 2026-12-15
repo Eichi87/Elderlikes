@@ -11,6 +11,8 @@ import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKin
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
+import * as haptics from './haptics.js';
+import { newSlotId, displayName, cleanName, sortSaves, shortDate } from './saves.js';
 
 const app = document.getElementById('app');
 const ui = {
@@ -49,6 +51,12 @@ const ui = {
   solvedNow: new Set(),
   shake: false,
   save: null,
+  // Mehrere Spielstände (0.27.0): alle gespeicherten Partien, die laufende (slot/Name/Start) und Löschabfrage.
+  saves: [],
+  slot: null,
+  slotName: null,
+  slotStarted: null,
+  saveDel: null,
   setup: null,
   update: null,
   busy: false,
@@ -112,7 +120,7 @@ const playerLabel = (p) => (p.name ? `${p.name} (${charName(p)})` : charName(p))
 const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 
 function render() {
-  const fn = { start: renderStart, packs: renderPacks, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
+  const fn = { start: renderStart, packs: renderPacks, saves: renderSaves, setup: renderSetup, game: renderGame, stats: renderStats }[ui.screen];
   app.innerHTML = fn() + menuHtml() + tutorialHtml();
   if (ui.screen !== 'game' || !ui.queue.length) document.querySelector('.clockfx:not(.out)')?.remove();
   music.setScene(musicScene());
@@ -144,6 +152,13 @@ function randomFaceHtml(dieId) {
 function deltaHtml(d) {
   if (!d) return '';
   return `<span class="delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`;
+}
+
+/** Schalter für Vibration; nur wo der Browser sie kann (nicht auf iOS). */
+function hapticsToggleHtml(cls) {
+  if (!haptics.isSupported()) return '';
+  const on = haptics.isEnabled();
+  return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>`;
 }
 
 function soundToggleHtml(cls = 'icon') {
@@ -186,7 +201,8 @@ function renderStart() {
     )
     .join('');
   const save = ui.save
-    ? `<button class="primary" data-act="continue">${t('menu.continue')}<small>${esc(t('menu.saveInfo', { pack: ui.save.packName || ui.save.packId, round: ui.save.state.round }))}</small></button>`
+    ? `<button class="primary" data-act="continue" data-slot="${esc(ui.save.slot)}">${t('menu.continue')}<small>${esc(t('menu.saveInfo', { name: saveName(ui.save), pack: ui.save.packName || ui.save.packId, round: ui.save.state.round }))}</small></button>
+      <button data-act="showSaves">${esc(t('saves.open', { n: ui.saves.length }))}</button>`
     : '';
   return `<div class="screen start">
     <header class="title"><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></header>
@@ -197,7 +213,7 @@ function renderStart() {
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
-    ${soundToggleHtml('ghost')}
+    ${soundToggleHtml('ghost')}${hapticsToggleHtml('ghost')}
     ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
@@ -221,13 +237,43 @@ function renderPacks() {
   </div>`;
 }
 
+/** Name eines Spielstands zum Anzeigen. */
+function saveName(rec) {
+  return displayName(rec, rec.bossName || rec.state?.boss?.id || '');
+}
+
+/** Liste aller Spielstände: fortsetzen, umbenennen, löschen. */
+function renderSaves() {
+  const rows = ui.saves
+    .map((r) => {
+      const del = ui.saveDel === r.slot;
+      const who = (r.players || []).join(', ');
+      return `<div class="save-row ${del ? 'del' : ''}">
+        <label class="save-name"><span class="sr">${esc(t('saves.name'))}</span><input type="text" maxlength="60" value="${esc(saveName(r))}" data-change="renameSave" data-slot="${esc(r.slot)}" aria-label="${esc(t('saves.name'))}"></label>
+        <small>${esc(t('saves.info', { pack: r.packName || r.packId, round: r.state.round, date: shortDate(r.savedAt) }))}${who ? ` · ${esc(who)}` : ''}</small>
+        <div class="row">${del
+          ? `<button class="danger small" data-act="deleteSave" data-slot="${esc(r.slot)}">${esc(t('saves.reallyDelete'))}</button><button class="small" data-act="cancelDeleteSave">${esc(t('saves.keep'))}</button>`
+          : `<button class="primary small" data-act="continue" data-slot="${esc(r.slot)}">${t('menu.continue')}</button><button class="ghost small" data-act="askDeleteSave" data-slot="${esc(r.slot)}">${t('menu.delete')}</button>`}</div>
+      </div>`;
+    })
+    .join('');
+  return `<div class="screen saves">
+    <header class="bar"><button data-act="toStart">← ${t('menu.back')}</button><h2>${esc(t('saves.title'))}</h2></header>
+    ${messageHtml()}
+    <p class="hint">${esc(t('saves.hint'))}</p>
+    <div class="save-rows">${rows || `<p class="hint">${esc(t('menu.noSave'))}</p>`}</div>
+  </div>`;
+}
+
 async function refreshPacks() {
   ui.packs = await listAllPacks();
   if (!ui.packs.some((p) => p.id === ui.selectedPack)) ui.selectedPack = ui.packs[0]?.id || null;
   try {
-    ui.save = await db.getSave();
-    if (ui.save) ui.save.packName = ui.packs.find((p) => p.id === ui.save.packId)?.name;
+    ui.saves = sortSaves(await db.listSaves());
+    for (const r of ui.saves) r.packName = ui.packs.find((p) => p.id === r.packId)?.name || r.packName;
+    ui.save = ui.saves[0] || null;
   } catch {
+    ui.saves = [];
     ui.save = null;
   }
 }
@@ -1652,6 +1698,11 @@ function rulesSheetHtml(s) {
     <button class="primary" data-act="closeRules">${t('game.continue')}</button></div></div>`;
 }
 
+function currentSaveName() {
+  if (!ui.state) return '';
+  return displayName({ name: ui.slotName, startedAt: ui.slotStarted }, ix().bosses[ui.state.boss.id]?.name || '');
+}
+
 function menuHtml() {
   if (!ui.menu || ui.screen !== 'game') return '';
   return `<div class="overlay menu-overlay" data-act="closeMenu"><div class="dialog menu">
@@ -1660,6 +1711,8 @@ function menuHtml() {
     <button data-act="openRules">${esc(t('info.title'))}</button>
     <button data-act="showTutorial">${t('menu.tutorial')}</button>
     <button data-act="showStats">${t('menu.stats')}</button>
+    <label class="save-name"><small>${esc(t('saves.name'))}</small><input type="text" maxlength="60" value="${esc(currentSaveName())}" data-change="renameCurrent" aria-label="${esc(t('saves.name'))}"></label>
+    ${hapticsToggleHtml('')}
     <button data-act="quit">${t('menu.toMain')}</button>
     <small>${esc(t('menu.toMainHint'))}</small></div></div>`;
 }
@@ -1821,8 +1874,22 @@ function setupFromState(st) {
 
 async function persist() {
   try {
-    if (ui.state.result) await db.deleteSave();
-    else await db.putSave({ packId: ui.packEntry.id, packSource: ui.packEntry.source, packVersion: ui.pack.meta.version, state: ui.state, savedAt: new Date().toISOString() });
+    if (!ui.slot) ui.slot = newSlotId();
+    if (ui.state.result) await db.deleteSave(ui.slot);
+    else
+      await db.putSave({
+        slot: ui.slot,
+        name: ui.slotName,
+        startedAt: ui.slotStarted,
+        bossName: ix().bosses[ui.state.boss.id]?.name || ui.state.boss.id,
+        packName: ui.pack.meta.name,
+        players: ui.state.players.map((p) => playerLabel(p)),
+        packId: ui.packEntry.id,
+        packSource: ui.packEntry.source,
+        packVersion: ui.pack.meta.version,
+        state: ui.state,
+        savedAt: new Date().toISOString(),
+      });
   } catch (e) {
     ui.message = e.message;
   }
@@ -1892,8 +1959,7 @@ function act(action, then = null) {
     const cues = next.result ? cuesForEntries(fresh) : ui.queue.length ? [] : cuesForEntries(small);
     if (ui.rolled.size) cues.unshift('roll');
     sound.playSequence(cues.slice(0, 4), 0.3);
-    if (fresh.some((e) => ['devoured', 'eliminated', 'awakened', 'monsterSpawned'].includes(e.key))) vibrate();
-    if (next.result) vibrate(next.result === 'won' ? [80, 60, 80] : [300]);
+    haptics.buzz(cues);
     if (next.result && !prev.result) ui.recorded = recordGame(gameRecord(next, ui.pack));
     persist();
     if (deferred && !next.result) return askDice(deferred);
@@ -1931,7 +1997,11 @@ function startStep(first = false) {
     if (!first && ui.handoff && !ui.state.result) sound.play('turn');
     return;
   }
-  if (step.kind === 'news') sound.playSequence(cuesForEntries(step.entries).slice(0, 3), 0.3);
+  if (step.kind === 'news') {
+    const cues = cuesForEntries(step.entries);
+    sound.playSequence(cues.slice(0, 3), 0.3);
+    haptics.buzz(cues);
+  }
   else if (step.kind === 'clock') requestAnimationFrame(() => clockInterlude(step));
 }
 
@@ -1976,7 +2046,7 @@ function clockInterlude(step) {
   const tick0 = quick ? 0 : 0.45;
   for (let i = 0; i < 6; i++) sound.play(i % 2 ? 'tock' : 'tick', tick0 + i * 0.2, 0.9);
   if (step.midnight) for (let i = 0; i < 3; i++) sound.play('midnight', tick0 + 1.45 + i * 1.05);
-  if (step.midnight) vibrate([120, 900, 120, 900, 120]);
+  if (step.midnight) haptics.buzz('midnight');
   // Mit Stimmungstext etwas länger stehen lassen, damit er sich lesen lässt (Antippen beendet sofort).
   const ms = (quick ? (step.midnight ? 2600 : 1200) : step.midnight ? (step.ahead ? 6400 : 5600) : 2700) + (step.flavor ? 2200 : 0);
   let timer = null;
@@ -2038,14 +2108,6 @@ function toTop() {
     if (st) st.scrollTop = 0;
   } catch {
     /* egal */
-  }
-}
-
-function vibrate(pattern = [120]) {
-  try {
-    if (navigator.vibrate) navigator.vibrate(pattern);
-  } catch {
-    /* nicht unterstützt */
   }
 }
 
@@ -2160,8 +2222,9 @@ const handlers = {
     }
     render();
   },
-  async continue() {
-    const save = ui.save;
+  async continue(d) {
+    const save = ui.saves.find((r) => r.slot === d?.slot) || ui.save;
+    if (!save) return;
     const entry = ui.packs.find((p) => p.id === save.packId);
     if (!entry) return (ui.message = t('menu.packMissing')), render();
     if (save.state.format !== E.SAVE_FORMAT) return (ui.message = t('menu.saveIncompatible')), render();
@@ -2173,6 +2236,10 @@ const handlers = {
     }
     if (save.packVersion !== ui.pack.meta.version) ui.info = t('menu.packChanged', { old: save.packVersion, new: ui.pack.meta.version });
     ui.state = save.state;
+    ui.slot = save.slot;
+    ui.slotName = save.name || null;
+    ui.slotStarted = save.startedAt || save.savedAt || null;
+    ui.saveDel = null;
     ui.undo = [];
     ui.screen = 'game';
     ui.queue = [];
@@ -2180,6 +2247,36 @@ const handlers = {
     ui.recorded = false;
     ui.handoff = ui.state.players.length > 1 ? 'resume' : false;
     toTop();
+    render();
+  },
+  async showSaves() {
+    ui.saveDel = null;
+    ui.message = null;
+    ui.screen = 'saves';
+    render();
+  },
+  askDeleteSave(d) {
+    ui.saveDel = d.slot;
+    render();
+  },
+  cancelDeleteSave() {
+    ui.saveDel = null;
+    render();
+  },
+  async deleteSave(d) {
+    try {
+      await db.deleteSave(d.slot);
+    } catch (e) {
+      ui.message = e.message;
+    }
+    ui.saveDel = null;
+    await refreshPacks();
+    if (!ui.saves.length) ui.screen = 'start';
+    render();
+  },
+  toggleHaptics() {
+    haptics.setEnabled(!haptics.isEnabled());
+    haptics.buzz('success');
     render();
   },
   async showPacks() {
@@ -2228,6 +2325,9 @@ const handlers = {
       return render();
     }
     ui.screen = 'game';
+    ui.slot = newSlotId();
+    ui.slotName = null;
+    ui.slotStarted = new Date().toISOString();
     ui.undo = [];
     // Einleitung aus dem Paket (§31) als erstes Fenster.
     const intro = ui.state.log.filter((e) => e.key === 'flavor');
@@ -2672,6 +2772,25 @@ app.addEventListener('change', async (e) => {
   }
   if (kind === 'setChar') ui.setup.chars[Number(el.dataset.i)] = el.value || null;
   if (kind === 'setName') ui.setup.names[Number(el.dataset.i)] = el.value.trim();
+  if (kind === 'renameCurrent') {
+    ui.slotName = cleanName(el.value);
+    if (!ui.slotName) el.value = currentSaveName();
+    await persist();
+    return;
+  }
+  if (kind === 'renameSave') {
+    const rec = ui.saves.find((r) => r.slot === el.dataset.slot);
+    if (!rec) return;
+    rec.name = cleanName(el.value);
+    try {
+      const { packName, ...store } = rec;
+      await db.putSave({ ...store, packName: packName || rec.packName });
+    } catch (e) {
+      ui.message = e.message;
+    }
+    if (!rec.name) el.value = saveName(rec);
+    return;
+  }
   if (kind === 'importFile' && el.files[0]) {
     ui.message = null;
     ui.info = null;
