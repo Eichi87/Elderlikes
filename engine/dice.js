@@ -40,6 +40,29 @@ export function countNeeded(conds) {
 }
 
 /**
+ * Was fehlt, damit `faces` die Würfelbedingungen erfüllen (ab 0.28.1, für den Hinweis an der Aufgabe)?
+ * Liefert `null`, wenn alles passt. Sonst `{ conds, together }`: `conds` sind die Bedingungen, die
+ * schon allein nicht erfüllbar sind (Zählsymbol mit dem Fehlbetrag), `together` ist wahr, wenn jede
+ * Bedingung einzeln passt, die Würfel aber nicht für alle zugleich reichen.
+ */
+export function missingConds(conds, faces) {
+  if (satisfies(conds, faces)) return null;
+  const dc = diceConds(conds);
+  // Einzelsymbole der Reihe nach annehmen, solange sie zusammen mit den bisherigen passen.
+  const ok = [];
+  const missing = [];
+  for (const c of dc.filter((x) => x.sym !== SYM.COUNT)) (satisfies([...ok, c], faces) ? ok : missing).push(c);
+  // Zählsymbol: kleinster Fehlbetrag, mit dem es neben den passenden Einzelsymbolen reicht.
+  const need = countNeeded(conds);
+  if (need && !satisfies([...ok, { sym: SYM.COUNT, n: need }], faces)) {
+    let k = 1;
+    while (k < need && !satisfies([...ok, { sym: SYM.COUNT, n: need - k }], faces)) k++;
+    missing.push({ sym: SYM.COUNT, n: k });
+  }
+  return { conds: missing, together: missing.length === 0 };
+}
+
+/**
  * Prüft, ob die Würfelergebnisse `faces` alle Würfelbedingungen erfüllen.
  * Einzelsymbole brauchen je einen eigenen Würfel, der Rest zählt zur Summe.
  */
@@ -97,6 +120,5 @@ export function minimalSubset(conds, faces, prefer = []) {
       bestKey = key;
     }
   }
-  return best;
   return best;
 }

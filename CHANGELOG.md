@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.28.1] – 2026-12-17
+
+Fehlerbehebungen nach Daniels Test am Handy.
+
+### Behoben
+- **Warum „Lösen“ grau bleibt:** Eine gerade nicht lösbare Aufgabe zeigt jetzt darunter, was fehlt (z. B. „Fehlt: 📖“ beim Leuchtturm, wenn nur Füße und Anker liegen), den Fehlbetrag bei Zählsymbolen, oder dass die Würfel nicht für alles zugleich reichen. Die Regeln waren richtig, nur war der Grund nicht zu sehen.
+- **Mehrere Würfel markiert:** Der Hinweis erklärt jetzt, dass Behalten nur mit genau 1 Würfel geht, mehrere markierte Würfel der Hinweis neu wirft und zum Lösen nichts markiert werden muss.
+- **Vibration kaum spürbar:** Alle Impulse dauern jetzt mindestens 35 ms (vorher Wurf 12 ms, Lösen 25 ms, die viele Android-Geräte gar nicht ausführen). Das Antippen eines Würfels vibriert jetzt auch. Unter dem Schalter steht, welche Handy-Einstellungen Vibration im Browser abschalten (Lautlos, Nicht stören, Energiesparmodus, Vibration bei Berührung).
+
+### Geändert
+- Offline-Cache `elderlikes-0.28.1`.
+
 ## [0.28.0] – 2026-12-15
 
 Querformat/Tablet und Schnellinfo (Daniels Wahl aus den Komfort-Vorschlägen).
