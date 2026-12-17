@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.31.3] – 2026-12-17
+
+Klänge: Daniel hört am Android-Handy (Chrome) nur die Musik, keine Klänge. Die Klänge selbst wurden seit 0.11 nicht verändert; die Musik läuft über ein Audio-Element, die Klänge über Web Audio.
+
+### Neu
+- **Klangausgabe „Kompatibel“:** Die Klänge werden einmal offline berechnet und wie die Musik über ein Audio-Element abgespielt. Schalter im Haupt- und Spielmenü. Lässt sich Web Audio nicht starten, weicht die App von selbst darauf aus.
+- **„Ton testen“** im Haupt- und Spielmenü: spielt erst über Web Audio, dann über ein Audio-Element und zeigt, ob der Ton an ist, ob die Klangausgabe des Browsers läuft, welche Ausgabe gewählt ist und wie viele Paket-Klänge geladen sind.
+
+### Behoben
+- Die Klangausgabe wird jetzt schon bei der ersten Berührung irgendwo (nicht nur auf Knöpfen) und beim Zurückkehren in die App freigeschaltet.
+- Paket-Klänge werden dekodiert, ohne vor der ersten Berührung eine Klangausgabe anzulegen (die Browser sonst angehalten lassen können).
+- Offline-Cache `elderlikes-0.31.3`.
+
 ## [0.31.2] – 2026-12-17
 
 Vibration bildet die Ereignisse nach (Daniels Wunsch: „einfach nur ein kurzes Ticken ist Unfug“, beim Tippen soll nichts vibrieren).

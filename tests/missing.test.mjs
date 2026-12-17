@@ -74,3 +74,20 @@ test('Vibrations-Diagnose: Browser erkennen, Test in der Geste, letzter Aufruf',
     else delete globalThis.navigator;
   }
 });
+
+test('Klang-Ausweichweg: WAV-Kopf stimmt, Klangausgabe umschaltbar', async () => {
+  const sound = await import('../ui/sound.js');
+  const data = new Float32Array([0, 0.5, -0.5, 1, -1]);
+  const view = new DataView(sound.wav({ getChannelData: () => data, sampleRate: 44100 }));
+  const str = (o, n) => String.fromCharCode(...Array.from({ length: n }, (_, i) => view.getUint8(o + i)));
+  assert.equal(str(0, 4), 'RIFF');
+  assert.equal(str(8, 4), 'WAVE');
+  assert.equal(view.getUint32(24, true), 44100);
+  assert.equal(view.getUint32(40, true), 10);
+  assert.equal(view.getInt16(44 + 3 * 2, true), 0x7fff);
+  assert.equal(sound.getMode(), 'auto');
+  sound.setMode('element');
+  assert.equal(sound.getMode(), 'element');
+  sound.setMode('quatsch');
+  assert.equal(sound.getMode(), 'auto');
+});
