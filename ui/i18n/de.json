@@ -713,6 +713,8 @@
   "saves.keep": "Behalten",
   "haptics.on": "Vibration an",
   "haptics.off": "Vibration aus",
+  "look.board": "Darstellung: Brettspiel",
+  "look.clean": "Darstellung: schlicht",
   "tip.sym_a": "Zählsymbol. Die Zahl zählt; für eine Aufgabe werden mehrere Würfel mit diesem Symbol zusammengezählt.",
   "tip.sym_b": "Bildsymbol. Eine Aufgabe braucht für jedes abgebildete Symbol einen Würfel mit genau dieser Seite.",
   "tip.sym_c": "Bildsymbol. Eine Aufgabe braucht für jedes abgebildete Symbol einen Würfel mit genau dieser Seite.",

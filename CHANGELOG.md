@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.29.0] – 2026-12-17
+
+Brettspiel-Look und mehr Atmosphäre (Daniels Wunsch: „nicht mehr so clean und modern, sondern mehr Brettspiel“).
+
+### Neu
+- **Darstellung „Brettspiel“ (Standard):** Die App liegt jetzt wie ein Spiel auf dem Tisch. Der Hintergrund ist eine Tischplatte mit Maserung und warmem Lampenlicht, Karten und Fenster sind aus Karton mit Papierstruktur, Innenrahmen und Schatten, die große Ortskarte liegt sichtbar auf ihrem Stapel. Aufgabenfelder sind eingeprägt, Belohnungen, Bedingungen und Trophäen sehen aus wie Pappmarken, Knöpfe haben eine Kante und senken sich beim Drücken. Die Würfel sind schwerer mit Glanzlicht und Schlagschatten und liegen leicht verdreht wie geworfen. Der Würfelbereich ist ein Holzkasten mit Filzboden, die aktive Figur ein Karteireiter aus Papier.
+- **Schalter „Darstellung“** im Hauptmenü und im Spielmenü: „Brettspiel“ oder „schlicht“ (die glatten Flächen wie bis 0.28.0).
+- **Pakete:** Alle Materialien sind Tönungen der Paketfarben und damit setting-neutral. Optional lassen sie sich in `theme.css` mit `--table`, `--paper`, `--paper-edge`, `--wood` und `--felt` nachstellen.
+
+### Geändert
+- Offline-Cache `elderlikes-0.29.0`.
+
 ## [0.28.0] – 2026-12-15
 
 Querformat/Tablet und Schnellinfo (Daniels Wahl aus den Komfort-Vorschlägen).
