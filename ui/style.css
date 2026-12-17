@@ -1239,3 +1239,13 @@ button.suggest small { display: block; opacity: .85; }
 .haptics-diag dt { opacity: .7; }
 .haptics-diag dd { margin: 0; font-weight: 600; }
 .haptics-diag p { margin: .3rem 0 0; line-height: 1.35; }
+
+/* 0.31.3: Beim Würfeln bleibt das Bild der Karte, so groß wie der freie Platz es zulässt.
+   Das Bild steht als eigener Streifen direkt über der Karte; nur er gibt nach (bis ganz weg). */
+.attempting .stage > .art-fit { flex: 0 1 200px; min-height: 0; position: relative; margin-bottom: -10px; container-type: size; }
+.attempting .stage > .art-fit > .art { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; max-height: none; border: 2px solid var(--accent); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+/* Zu wenig Platz für ein erkennbares Bild: lieber keins als ein schmaler Streifen. */
+@container (max-height: 44px) { .art-fit > .art { display: none; } }
+.attempting .stage > .card.current.has-fit { border-top-left-radius: 0; border-top-right-radius: 0; }
+:root:not([data-look="clean"]) .attempting .stage > .art-fit > .art { border-color: var(--paper-edge); filter: sepia(.18) contrast(1.04); }
+:root:not([data-look="clean"]) * { font-variant-numeric: lining-nums; }
