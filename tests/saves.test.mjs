@@ -29,14 +29,14 @@ test('Vibration: Muster je Anlass, abschaltbar, ohne Unterstützung still', () =
   for (const k of Object.keys(haptics.PATTERNS)) assert.ok(CUES.includes(k), `${k} ist ein Klang-Anlass`);
   assert.equal(haptics.pickCue(['solve', 'victory', 'roll']), 'victory');
   assert.equal(haptics.pickCue(['event']), null);
-  assert.equal(haptics.pickCue(['tap', 'event']), 'tap');
+  assert.equal(haptics.pickCue(['tap', 'select', 'event']), null);
   const store = new Map();
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const calls = [];
   const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => calls.push(p) }, configurable: true });
   try {
-    assert.deepEqual(haptics.buzz(['failure']), [180]);
+    assert.deepEqual(haptics.buzz(['failure']), [...haptics.PATTERNS.failure]);
     haptics.setEnabled(false);
     assert.equal(haptics.buzz('midnight'), null);
     haptics.setEnabled(true);

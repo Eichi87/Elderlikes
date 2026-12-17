@@ -740,7 +740,7 @@
   "haptics.browser.firefox": "Firefox",
   "haptics.browser.ios": "Safari (iOS)",
   "haptics.browser.other": "anderer Browser",
-  "haptics.tip.android": "Der Browser hat die Vibration an Android weitergegeben. Hast du gerade nichts gespürt, blockiert das Handy: Chrome vibriert nicht, solange das Handy auf Lautlos steht (Vibrationsmodus und Ton gehen). Außerdem unter Einstellungen › Ton und Vibration › Vibration und Haptik prüfen, dass Vibration an ist (bei manchen Geräten „Medien-Vibration“ bzw. „Haptisches Feedback“), und „Nicht stören“ aus ist.",
+  "haptics.tip.android": "Der Browser hat die Vibration an Android weitergegeben. Hast du gerade nichts gespürt, blockiert das Handy: Chrome braucht unter Einstellungen › Ton und Vibration › Vibration und Haptik den Schalter „Haptisches Feedback“ bzw. „Vibration bei Berührung“ (auch wenn die App beim Tippen selbst nicht vibriert). Außerdem darf das Handy nicht auf Lautlos stehen und „Nicht stören“ muss aus sein.",
   "haptics.tip.refused": "Der Browser hat die Vibration abgelehnt. Einmal irgendwo in die App tippen und erneut testen. Hilft das nicht, die App in Chrome öffnen.",
   "haptics.tip.unsupported": "Dieser Browser kennt keine Vibration für Webseiten. In Chrome geht es.",
   "haptics.tip.ios": "iPhone und iPad erlauben Webseiten keine Vibration. Das lässt sich in der App nicht ändern.",

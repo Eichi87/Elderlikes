@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.31.2] – 2026-12-17
+
+Vibration bildet die Ereignisse nach (Daniels Wunsch: „einfach nur ein kurzes Ticken ist Unfug“, beim Tippen soll nichts vibrieren).
+
+### Geändert
+- **Würfelwurf:** Ein Rattern, das wie die Animation langsamer wird, dann ein kurzes Klacken für jeden landenden Würfel (die Zahl der Würfel zählt). Folgt direkt ein Fehlwurf oder eine Belohnung, schließt dessen Muster nahtlos an, statt das Rattern abzubrechen.
+- **Ereignisse:** Lösen kratzt wie eine Feder mit Haken am Ende, eine Karte geschafft schreibt die letzte Zeile und schließt kräftig ab, Siegel/Schlüssel wird zweimal angesetzt und fest aufgedrückt, Fehlwurf ist ein dumpfer schwerer Schlag, Schaden ein Schlag mit Nachhall, steigendes Verhängnis ein schwächer werdendes Sinken, ein Monster ein Herzschlag, der Erzfeind ein anschwellendes Grollen, Mitternacht drei schwere Glockenschläge, Sieg und Niederlage eigene lange Muster.
+- **Kein Vibrieren beim Antippen** von Würfeln und bei der Schnellinfo mehr.
+- Der Diagnose-Hinweis nennt jetzt den Android-Schalter „Haptisches Feedback“, den Chrome für Vibration braucht.
+- Offline-Cache `elderlikes-0.31.2`.
+
 ## [0.31.1] – 2026-12-17
 
 ### Behoben

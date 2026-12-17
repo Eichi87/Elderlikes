@@ -28,8 +28,27 @@ test('missingConds: Joker wird nur einmal gezählt, Fehlbetrag neben Einzelsymbo
   assert.deepEqual(m.conds, [{ sym: SYM.COUNT, n: 2 }]);
 });
 
-test('Vibrationsmuster: kein Impuls kürzer als 35 ms', () => {
-  for (const [k, p] of Object.entries(PATTERNS)) p.forEach((ms, i) => i % 2 === 0 && assert.ok(ms >= 35, `${k}: ${ms} ms`));
+test('Vibrationsmuster: spürbar und als Muster, nicht als einzelner Tick', () => {
+  for (const [k, p] of Object.entries(PATTERNS)) {
+    assert.equal(p.length % 2, 1, `${k} endet mit Vibration`);
+    p.forEach((ms, i) => i % 2 === 0 && assert.ok(ms >= 18, `${k}: ${ms} ms`));
+    assert.ok(p.length > 1 || p[0] >= 300, `${k} ist mehr als ein kurzer Tick`);
+  }
+});
+
+test('Würfelwurf: Rattern plus ein Klacken je Würfel, passend zur Animation; mit Folge-Anlass verkettet', async () => {
+  const { rollPattern, patternFor } = await import('../ui/haptics.js');
+  const p3 = rollPattern(3);
+  const p6 = rollPattern(6);
+  assert.equal(p6.length - p3.length, 6);
+  assert.equal(p6.length % 2, 1);
+  const landing = p6.slice(0, 14).reduce((a, b) => a + b, 0);
+  assert.equal(landing, 550);
+  const both = patternFor(['roll', 'failure'], { dice: 3 });
+  assert.equal(both.cue, 'failure');
+  assert.deepEqual(both.pattern, [...p3, 160, ...PATTERNS.failure]);
+  assert.deepEqual(patternFor(['roll'], { dice: 3 }).pattern, p3);
+  assert.equal(patternFor(['tap']), null);
 });
 
 import * as haptics from '../ui/haptics.js';
