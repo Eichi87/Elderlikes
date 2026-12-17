@@ -85,7 +85,7 @@ Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--t
 | `returnMonster` | – | ab 0.14.0: ein Monster nach Wahl verschwindet (zurück in den Pool) |
 | `loseKey` | – | ab 0.14.0: ein Siegel verlieren, ohne Siegel +1 Verhängnis |
 
-`gain` mit `target: "any"` (ab 0.14.0): Eine Figur nach Wahl erhält den Gewinn.
+`gain` mit `target: "any"` (ab 0.14.0): Eine Figur nach Wahl erhält den Gewinn. Ab 0.29.0 auch bei `lose`, `loseMax`, `healFull`, `drawItem`, `loseItem`, `bless`, `curse`, `gainFragment`, `loseFragment` (nicht bei Siegeln und Verhängnis).
 
 ## Figuren-Fähigkeiten (`ability.type`)
 

@@ -215,6 +215,11 @@ export function chooseAction(s, pack) {
     return { type: 'choose', character: c.options[0] };
   }
   const p = activePlayer(s);
+  if (s.turn.phase === 'clock') {
+    const ix = indexPack(pack);
+    const c = (p.contracts || []).find((x) => ix.monsters[x.id] && ix.monsters[x.id].contract && trophyTotal(p) >= ix.monsters[x.id].contract.cost);
+    return c ? { type: 'contract', uid: c.uid } : { type: 'continueClock' };
+  }
   if (s.turn.phase === 'move') return chooseMove(s, pack, p);
   if (s.turn.phase === 'action' && isEntranceLoc(p.location) && !s.turn.attempt) return chooseBase(s, pack, p);
   if (s.turn.phase === 'action' && s.turn.attempt) return chooseAttempt(s, pack, p);
