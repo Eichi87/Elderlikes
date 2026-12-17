@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.29.0] – 2026-12-17
+
+Regelprüfung: Grund- und Erweiterungsregelhefte erneut mit der Engine verglichen (docs/RULES.md §32).
+
+### Behoben
+- **Aufträge:** Der Knopf zum Erfüllen eines Auftrags hatte keine Wirkung. Aufträge lassen sich jetzt wie im Regelheft auch zu Beginn der Uhrphase erfüllen: Reichen die Trophäen, hält der Zug vor der Uhr an („Weiter zur Uhr“).
+- **Tore:** Die Spieler wählen, welches Abenteuer ein Tor sperrt (vorgeschlagen ist der zufällige Platz). Portal-Abenteuer durch Tore kommen bei verdeckten Abenteuern verdeckt.
+- **Portal-Abenteuer** liegen ohne Tore auch bei verdeckten Abenteuern offen, wie in allen Regelheften.
+- **Fluchwürfel:** Passen mehrere Würfel zum Fluchwürfel, geht ein Standardwürfel verloren statt des erstbesten (ein Zusatzwürfel zuletzt).
+
+### Neu
+- `target: "any"` (Figur nach Wahl) geht jetzt bei allen Effekten, die eine Figur betreffen, etwa Heilen, Karten ziehen oder Segen. So lassen sich Eingänge bauen, an denen man „eine Figur wählt, die den Effekt ausführt“.
+
+### Geändert
+- Offline-Cache `elderlikes-0.29.0`.
+
 ## [0.28.1] – 2026-12-17
 
 Fehlerbehebungen nach Daniels Test am Handy.
