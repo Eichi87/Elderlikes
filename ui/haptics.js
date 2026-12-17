@@ -53,10 +53,61 @@ export function pickCue(cues) {
 export function buzz(cues) {
   const cue = pickCue(Array.isArray(cues) ? cues : [cues]);
   if (!cue || !isEnabled() || !isSupported()) return null;
+  let ok = false;
   try {
-    globalThis.navigator.vibrate(PATTERNS[cue]);
+    ok = globalThis.navigator.vibrate(PATTERNS[cue]) !== false;
   } catch {
     /* nicht unterstützt */
   }
+  lastCall = { cue, ok };
   return PATTERNS[cue];
+}
+
+/** Letzter Vibrationsaufruf aus dem Spiel (für die Diagnose). */
+let lastCall = null;
+export const getLastCall = () => lastCall;
+
+/** Muster des Testknopfs: lang genug, dass jedes Gerät es spürbar ausführt. */
+export const TEST_PATTERN = Object.freeze([400, 150, 400]);
+
+/** Browser grob aus dem User-Agent (nur für den Diagnose-Hinweis). */
+export function browserKind(ua = globalThis.navigator?.userAgent || '') {
+  if (/Firefox\//.test(ua)) return 'firefox';
+  if (/SamsungBrowser\//.test(ua)) return 'samsung';
+  if (/(iPhone|iPad|iPod)/.test(ua)) return 'ios';
+  if (/(Chrome|CriOS)\//.test(ua)) return 'chrome';
+  return 'other';
+}
+
+/**
+ * Diagnose (ab 0.28.2), auf Knopfdruck aus dem Menü: führt eine deutliche Testvibration direkt in der
+ * Nutzergeste aus und sammelt, was dagegen sprechen kann.
+ */
+export function diagnose() {
+  const nav = globalThis.navigator || {};
+  const supported = isSupported();
+  let test = null;
+  if (supported) {
+    try {
+      test = nav.vibrate(TEST_PATTERN) !== false;
+    } catch {
+      test = false;
+    }
+  }
+  let standalone = false;
+  try {
+    standalone = !!globalThis.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true;
+  } catch {
+    /* egal */
+  }
+  return {
+    browser: browserKind(nav.userAgent || ''),
+    android: /Android/.test(nav.userAgent || ''),
+    standalone,
+    supported,
+    enabled: isEnabled(),
+    activation: nav.userActivation ? !!nav.userActivation.hasBeenActive : null,
+    test,
+    last: lastCall,
+  };
 }

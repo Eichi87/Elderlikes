@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.30.1] – 2026-12-17
+
+Vibration: Diagnose, weil es auf Daniels Android-Handy auch nach 0.28.1 nicht vibriert.
+
+### Neu
+- **„Vibration testen“** im Hauptmenü und im Spielmenü: vibriert deutlich (400 ms, Pause, 400 ms) direkt beim Tippen und zeigt, was der Browser meldet: Browser, als App installiert, Vibration bekannt, Schalter an, ob der Browser den Testaufruf und die letzte Vibration im Spiel angenommen hat. Darunter steht passend, woran es liegt. Wichtigster Fall: Chrome für Android gibt Vibration nicht weiter, solange das Handy auf Lautlos steht; außerdem Vibrations-Einstellungen von Android und „Nicht stören“. Firefox für Android und iOS werden eigens erklärt.
+
+### Geändert
+- Der Testknopf erscheint auch, wenn der Browser keine Vibration kennt (dann ohne Schalter).
+- Offline-Cache `elderlikes-0.30.1`.
+
 ## [0.30.0] – 2026-12-17
 
 Brettspiel-Look und mehr Atmosphäre (Daniels Wunsch: „nicht mehr so clean und modern, sondern mehr Brettspiel“).
