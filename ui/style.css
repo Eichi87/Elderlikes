@@ -1147,3 +1147,10 @@ button.suggest small { display: block; opacity: .85; }
 .task.cant { opacity: 1; }
 .task.cant > .conds, .task.cant > button { opacity: .6; }
 .haptics-hint { display: block; font-size: .75rem; opacity: .7; margin-top: .2rem; }
+
+/* 0.28.2: Vibrations-Diagnose */
+.haptics-diag { text-align: left; font-size: .8rem; background: rgba(0,0,0,.25); border-radius: 10px; padding: .5rem .7rem; margin: .3rem 0; }
+.haptics-diag dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .7rem; margin: 0 0 .3rem; }
+.haptics-diag dt { opacity: .7; }
+.haptics-diag dd { margin: 0; font-weight: 600; }
+.haptics-diag p { margin: .3rem 0 0; line-height: 1.35; }
