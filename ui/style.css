@@ -1147,3 +1147,89 @@ button.suggest small { display: block; opacity: .85; }
 .task.cant { opacity: 1; }
 .task.cant > .conds, .task.cant > button { opacity: .6; }
 .haptics-hint { display: block; font-size: .75rem; opacity: .7; margin-top: .2rem; }
+
+/* ------------------------------------------------------------------
+   0.31.0: Brettspiel-Look konsequent. Buchschrift statt System-Schrift,
+   Uhr mit Rahmen und Papierzifferblatt, Leisten als Spielfelder mit
+   Marken, Ortsleiste als kleine Karten, Phasen als Papierschilder,
+   runde Holzmarken für die Kopfleisten-Knöpfe.
+   ------------------------------------------------------------------ */
+@font-face { font-family: 'Elderlikes Buch'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('fonts/Alegreya.woff2') format('woff2'); }
+@font-face { font-family: 'Elderlikes Buch'; font-style: italic; font-weight: 400 800; font-display: swap; src: url('fonts/Alegreya-Italic.woff2') format('woff2'); }
+:root:not([data-look="clean"]) {
+  --font-body: 'Elderlikes Buch', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --bezel: color-mix(in srgb, var(--wood) 70%, var(--accent));
+}
+:root:not([data-look="clean"]) body { font-size: 17px; font-variant-numeric: lining-nums; }
+:root:not([data-look="clean"]) :is(button, input, select, textarea) { font-family: inherit; font-variant-numeric: lining-nums; }
+:root:not([data-look="clean"]) :is(.hint, .tray-dock > .hint, .play .dock .hint) { font-style: italic; }
+:root:not([data-look="clean"]) :is(.track .lbl, .rnd, .st-label, .badge) { font-variant: small-caps; letter-spacing: .04em; }
+
+/* Uhr: Rahmen aus Holz/Messing, Zifferblatt aus Papier. */
+:root:not([data-look="clean"]) .clockdial:not(.custom) {
+  border-radius: 50%; border: 5px solid var(--bezel);
+  background: var(--tex-fibre), var(--tex-grain), radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--paper) 80%, #fff) 0, var(--paper) 55%, color-mix(in srgb, var(--paper) 75%, #000) 100%);
+  background-size: 300px, 180px, auto;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.5), inset 0 3px 8px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.55), 0 -1px 0 1px rgba(255,255,255,.12), 0 4px 0 color-mix(in srgb, var(--bezel) 40%, #000), 0 8px 14px rgba(0,0,0,.5);
+}
+:root:not([data-look="clean"]) .clockdial:not(.custom) .face { fill: transparent; stroke: none; }
+:root:not([data-look="clean"]) .clockdial:not(.custom) .tick { stroke: color-mix(in srgb, var(--text) 70%, var(--paper)); }
+:root:not([data-look="clean"]) .clockdial:not(.custom) .tick.major { stroke: var(--text); }
+:root:not([data-look="clean"]) .clockdial .hub { fill: var(--bezel); stroke: color-mix(in srgb, var(--bezel) 50%, #000); }
+:root:not([data-look="clean"]) .clockdial .hand { filter: drop-shadow(1px 2px 1px rgba(0,0,0,.6)); }
+:root:not([data-look="clean"]) .ring { box-shadow: 0 0 0 4px var(--bezel), 0 4px 0 4px color-mix(in srgb, var(--bezel) 40%, #000), 0 8px 14px rgba(0,0,0,.5); }
+:root:not([data-look="clean"]) .clockfx .clockfx-clock { filter: drop-shadow(0 6px 10px rgba(0,0,0,.8)); }
+
+/* Leisten: eingelassene Spielfelder, belegte Felder tragen eine Marke. */
+:root:not([data-look="clean"]) .doomcells { gap: 3px; }
+:root:not([data-look="clean"]) .doomcells .dc {
+  height: 13px; border-radius: 3px; border-color: color-mix(in srgb, var(--paper-edge) 60%, #000);
+  background: var(--tex-grain), color-mix(in srgb, var(--paper) 85%, #000); background-size: 180px, auto;
+  box-shadow: inset 0 2px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.07);
+}
+:root:not([data-look="clean"]) .doomcells .dc.on {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--danger) 55%, #fff) 0, var(--danger) 45%, color-mix(in srgb, var(--danger) 60%, #000) 100%);
+  border-color: color-mix(in srgb, var(--danger) 50%, #000);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.6);
+}
+:root:not([data-look="clean"]) .doomcells .dc.fx { border-color: var(--accent); }
+:root:not([data-look="clean"]) .doomcells .dc.last { border-color: var(--text); }
+:root:not([data-look="clean"]) .track .bar {
+  height: 10px; border-radius: 5px; border-color: color-mix(in srgb, var(--paper-edge) 60%, #000);
+  background: var(--tex-grain), color-mix(in srgb, var(--paper) 85%, #000); background-size: 180px, auto;
+  box-shadow: inset 0 2px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.07);
+}
+:root:not([data-look="clean"]) .track .bar span { background-image: linear-gradient(180deg, rgba(255,255,255,.35), rgba(0,0,0,.25)); border-radius: 4px; box-shadow: 0 0 6px color-mix(in srgb, currentColor 0%, transparent); }
+:root:not([data-look="clean"]) .play .track .bar { height: 10px; }
+
+/* Ortsleiste: kleine Ortskarten statt Schaltflächen. */
+:root:not([data-look="clean"]) .locbar { padding-top: 6px; padding-bottom: 10px; }
+:root:not([data-look="clean"]) .locbar button:not(.mapbtn) {
+  border-radius: 4px; background-color: var(--paper); border-color: var(--paper-edge);
+  background-image: var(--tex-fibre), var(--tex-grain), linear-gradient(170deg, rgba(255,255,255,.06), rgba(0,0,0,.14)); background-size: 300px, 180px, auto;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--paper) 70%, transparent), inset 0 0 0 3px color-mix(in srgb, var(--paper-edge) 45%, transparent), 0 2px 0 rgba(0,0,0,.4), 0 4px 8px rgba(0,0,0,.3);
+  font-family: var(--font-head);
+}
+:root:not([data-look="clean"]) .locbar button.on:not(.mapbtn) { translate: 0 -3px; color: #1b1710; background-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, #000); box-shadow: inset 0 0 0 2px rgba(255,255,255,.25), 0 5px 0 color-mix(in srgb, var(--accent) 35%, #000), 0 8px 12px rgba(0,0,0,.4); }
+
+/* Rund-Knöpfe der Kopfleiste und Kartenübersicht: Holzmarken. */
+:root:not([data-look="clean"]) :is(.hud-btns .icon, .locbar .mapbtn) {
+  border-radius: 50%; color: var(--text); border: 2px solid color-mix(in srgb, var(--wood) 55%, #000);
+  background: var(--tex-wood), radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--wood) 70%, #fff) 0, var(--wood) 55%, color-mix(in srgb, var(--wood) 60%, #000) 100%);
+  background-size: 400px 120px, auto;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 0 color-mix(in srgb, var(--wood) 35%, #000), 0 5px 8px rgba(0,0,0,.45);
+}
+:root:not([data-look="clean"]) .locbar .mapbtn { flex: 0 0 44px; height: 44px; align-self: center; }
+
+/* Zugphasen: Papierschilder, die aktuelle ist gestempelt. */
+:root:not([data-look="clean"]) .phases li {
+  border-radius: 3px; border-color: color-mix(in srgb, var(--paper-edge) 70%, transparent);
+  background: var(--tex-grain), color-mix(in srgb, var(--paper) 80%, transparent); background-size: 180px, auto;
+  box-shadow: 0 1px 0 rgba(0,0,0,.4);
+}
+:root:not([data-look="clean"]) .phases li.now { background: var(--tex-grain), var(--accent); background-size: 180px, auto; rotate: -1.5deg; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 2px 0 color-mix(in srgb, var(--accent) 35%, #000), 0 3px 6px rgba(0,0,0,.4); }
+:root:not([data-look="clean"]) .phases li.done { text-decoration-thickness: 2px; }
+
+/* Ereignis und Figurenleiste: Kopfleiste als Holzbrett. */
+:root:not([data-look="clean"]) .play .hud { background: linear-gradient(180deg, rgba(0,0,0,.25), transparent); }
+:root:not([data-look="clean"]) .clockfx-text span, :root:not([data-look="clean"]) .clockfx-text small { font-variant-numeric: lining-nums; }
