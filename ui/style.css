@@ -1004,3 +1004,11 @@ button.suggest small { display: block; opacity: .85; }
   .screen.play > .tray-dock .dock .tray .die { width: 62px; height: 62px; }
   .screen.play > .tray-dock .dock .tray .die .sym { width: 34px; height: 34px; }
 }
+
+/* 0.28.1: Hinweis, was an einer Aufgabe fehlt; Vibrations-Hinweis */
+.task small.missing { flex-basis: 100%; display: flex; align-items: center; gap: .35em; font-size: .8rem; color: #e8907a; }
+.task.cant { flex-wrap: wrap; }
+.task small.missing .conds { display: inline-flex; gap: .25em; }
+.task.cant { opacity: 1; }
+.task.cant > .conds, .task.cant > button { opacity: .6; }
+.haptics-hint { display: block; font-size: .75rem; opacity: .7; margin-top: .2rem; }

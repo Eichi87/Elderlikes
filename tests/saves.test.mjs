@@ -28,7 +28,8 @@ test('Spielstände: eindeutige Kennungen, Namen und Sortierung', () => {
 test('Vibration: Muster je Anlass, abschaltbar, ohne Unterstützung still', () => {
   for (const k of Object.keys(haptics.PATTERNS)) assert.ok(CUES.includes(k), `${k} ist ein Klang-Anlass`);
   assert.equal(haptics.pickCue(['solve', 'victory', 'roll']), 'victory');
-  assert.equal(haptics.pickCue(['tap', 'event']), null);
+  assert.equal(haptics.pickCue(['event']), null);
+  assert.equal(haptics.pickCue(['tap', 'event']), 'tap');
   const store = new Map();
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const calls = [];
