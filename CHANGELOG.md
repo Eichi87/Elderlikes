@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.31.1] – 2026-12-17
+
+### Behoben
+- Vibrations-Diagnose: Kennt der Browser keine Vibration (z. B. Firefox für Android), erscheint nur noch dieser Hinweis und nicht zusätzlich der widersprüchliche Firefox-Hinweis „nimmt sie an“.
+
+### Geändert
+- Offline-Cache `elderlikes-0.31.1`.
+
 ## [0.31.0] – 2026-12-17
 
 Brettspiel-Look konsequent durchgezogen (Daniels Rückmeldung zu 0.30.0: „sieht gut aus, ist aber noch nicht konsequent“).
