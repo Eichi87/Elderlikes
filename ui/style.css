@@ -1233,3 +1233,9 @@ button.suggest small { display: block; opacity: .85; }
 /* Ereignis und Figurenleiste: Kopfleiste als Holzbrett. */
 :root:not([data-look="clean"]) .play .hud { background: linear-gradient(180deg, rgba(0,0,0,.25), transparent); }
 :root:not([data-look="clean"]) .clockfx-text span, :root:not([data-look="clean"]) .clockfx-text small { font-variant-numeric: lining-nums; }
+/* 0.28.2: Vibrations-Diagnose */
+.haptics-diag { text-align: left; font-size: .8rem; background: rgba(0,0,0,.25); border-radius: 10px; padding: .5rem .7rem; margin: .3rem 0; }
+.haptics-diag dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .7rem; margin: 0 0 .3rem; }
+.haptics-diag dt { opacity: .7; }
+.haptics-diag dd { margin: 0; font-weight: 600; }
+.haptics-diag p { margin: .3rem 0 0; line-height: 1.35; }

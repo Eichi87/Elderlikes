@@ -159,9 +159,32 @@ function deltaHtml(d) {
 
 /** Schalter für Vibration; nur wo der Browser sie kann (nicht auf iOS). */
 function hapticsToggleHtml(cls) {
-  if (!haptics.isSupported()) return '';
+  const test = `<button class="${cls} small haptics-test" data-act="testHaptics">📳 ${esc(t('haptics.test'))}</button>`;
+  if (!haptics.isSupported()) return `${test}${hapticsDiagHtml()}`;
   const on = haptics.isEnabled();
-  return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>${on ? `<small class="haptics-hint">${esc(t('haptics.hint'))}</small>` : ''}`;
+  return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>${test}${hapticsDiagHtml()}`;
+}
+
+/** Ergebnis der Vibrations-Diagnose (ab 0.28.2): was der Browser meldet und was man am Handy prüfen kann. */
+function hapticsDiagHtml() {
+  const d = ui.hapticsDiag;
+  if (!d) return '';
+  const yes = (v) => (v === null || v === undefined ? '–' : t(v ? 'haptics.diag.yes' : 'haptics.diag.no'));
+  const rows = [
+    [t('haptics.diag.browser'), t('haptics.browser.' + d.browser) + (d.android ? ' · Android' : '')],
+    [t('haptics.diag.installed'), yes(d.standalone)],
+    [t('haptics.diag.supported'), yes(d.supported)],
+    [t('haptics.diag.enabled'), yes(d.enabled)],
+    [t('haptics.diag.test'), d.supported ? t(d.test ? 'haptics.diag.accepted' : 'haptics.diag.refused') : '–'],
+    [t('haptics.diag.last'), d.last ? `${d.last.cue}: ${t(d.last.ok ? 'haptics.diag.accepted' : 'haptics.diag.refused')}` : t('haptics.diag.none')],
+  ];
+  const tips = [];
+  if (!d.supported) tips.push(t(d.browser === 'ios' ? 'haptics.tip.ios' : 'haptics.tip.unsupported'));
+  else if (!d.test) tips.push(t('haptics.tip.refused'));
+  if (d.supported && !d.enabled) tips.push(t('haptics.tip.off'));
+  if (d.browser === 'firefox') tips.push(t('haptics.tip.firefox'));
+  if (d.supported && d.test && d.android) tips.push(t('haptics.tip.android'));
+  return `<div class="haptics-diag" role="status"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${tips.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`;
 }
 
 /** Schalter für die Darstellung: Brettspiel-Materialien oder schlichte Flächen. */
@@ -2336,6 +2359,11 @@ const handlers = {
     haptics.buzz('success');
     render();
   },
+  testHaptics() {
+    // Direkt in der Nutzergeste vibrieren, damit kein Browser den Aufruf wegen fehlender Geste ablehnt.
+    ui.hapticsDiag = haptics.diagnose();
+    render();
+  },
   async showPacks() {
     ui.screen = 'packs';
     render();
@@ -2442,6 +2470,7 @@ const handlers = {
   },
   closeMenu() {
     ui.menu = false;
+    ui.hapticsDiag = null;
     render();
   },
   showTutorial() {

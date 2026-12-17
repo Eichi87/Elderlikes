@@ -31,3 +31,27 @@ test('missingConds: Joker wird nur einmal gezählt, Fehlbetrag neben Einzelsymbo
 test('Vibrationsmuster: kein Impuls kürzer als 35 ms', () => {
   for (const [k, p] of Object.entries(PATTERNS)) p.forEach((ms, i) => i % 2 === 0 && assert.ok(ms >= 35, `${k}: ${ms} ms`));
 });
+
+import * as haptics from '../ui/haptics.js';
+
+test('Vibrations-Diagnose: Browser erkennen, Test in der Geste, letzter Aufruf', () => {
+  assert.equal(haptics.browserKind('Mozilla/5.0 (Linux; Android 14) AppleWebKit Chrome/131.0 Mobile Safari/537.36'), 'chrome');
+  assert.equal(haptics.browserKind('Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0'), 'firefox');
+  assert.equal(haptics.browserKind('Mozilla/5.0 (Linux; Android 14) SamsungBrowser/26.0 Chrome/121.0 Mobile Safari/537.36'), 'samsung');
+  const calls = [];
+  const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Android Chrome/131.0', vibrate: (p) => (calls.push(p), true) } });
+  try {
+    haptics.setEnabled(true);
+    haptics.buzz('failure');
+    const d = haptics.diagnose();
+    assert.deepEqual(calls.at(-1), [...haptics.TEST_PATTERN]);
+    assert.equal(d.supported, true);
+    assert.equal(d.test, true);
+    assert.equal(d.android, true);
+    assert.deepEqual(d.last, { cue: 'failure', ok: true });
+  } finally {
+    if (nav) Object.defineProperty(globalThis, 'navigator', nav);
+    else delete globalThis.navigator;
+  }
+});
