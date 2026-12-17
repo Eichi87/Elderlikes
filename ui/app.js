@@ -161,7 +161,7 @@ function deltaHtml(d) {
 function hapticsToggleHtml(cls) {
   if (!haptics.isSupported()) return '';
   const on = haptics.isEnabled();
-  return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>`;
+  return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>${on ? `<small class="haptics-hint">${esc(t('haptics.hint'))}</small>` : ''}`;
 }
 
 /** Schalter für die Darstellung: Brettspiel-Materialien oder schlichte Flächen. */
@@ -832,6 +832,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
         <span class="conds">${condsMarked}</span>${mark}${taskGroup(card, tk)}
         ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}${monsterSlotNote(card, mon)}</small>` : ''}
         ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
+        ${canSolve && !possible ? missingHtml(tk) : ''}
       </li>`;
     })
     .join('') + (extraFree ? `<li class="task slot-extra"><span class="mslot">${esc(t('game.slotExtra'))}</span></li>` : '');
@@ -1089,6 +1090,14 @@ function contractsHtml(s) {
       .join('')}</div></section>`;
 }
 
+/** Uhrphase mit erfüllbarem Auftrag (§29.4): Auftrag erfüllen oder weiter zur Uhr. */
+function clockContractHtml(s) {
+  if (s.turn.phase !== 'clock' || s.result) return '';
+  return `<div class="overlay"><div class="dialog clock-contract"><h2>${esc(t('contract.clockTitle'))}</h2><p>${esc(t('contract.clockText'))}</p>
+    ${contractsHtml(s)}
+    <button class="primary big" data-act="continueClock">${esc(t('contract.clockGo'))}</button></div></div>`;
+}
+
 function stealHtml(s) {
   const p = activePl();
   if (!mean() || p.perDay.steal) return '';
@@ -1164,7 +1173,8 @@ function attemptParts(s) {
     const canSolve = at.rolled;
     head = `<article class="card current boss"><header><h3>${esc(b.name)}</h3><small>${esc(b.title)}</small></header>
       <ol class="tasks"><li class="task ${canSolve ? (solvableNow({ key: 'boss', conds: b.fight }) ? 'can' : 'cant') : ''}"><span class="conds">${condsHtml(b.fight)}</span>
-      ${canSolve ? `<button class="small ${solvableNow({ key: 'boss', conds: b.fight }) ? 'primary' : ''}" data-act="solve" data-task="boss" ${solvableNow({ key: 'boss', conds: b.fight }) ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}</li></ol>
+      ${canSolve ? `<button class="small ${solvableNow({ key: 'boss', conds: b.fight }) ? 'primary' : ''}" data-act="solve" data-task="boss" ${solvableNow({ key: 'boss', conds: b.fight }) ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
+      ${canSolve && !solvableNow({ key: 'boss', conds: b.fight }) ? missingHtml({ key: 'boss', conds: b.fight }) : ''}</li></ol>
       <p class="flavor">${esc(b.flavor)}</p></article>`;
   } else if (at.unlock) {
     // Kammerwurf (§30.3): ein einzelner Wurf gegen die Aufgabe auf der Rückseite.
@@ -1174,7 +1184,8 @@ function attemptParts(s) {
     const can = at.rolled && solvableNow(task);
     head = `<article class="card current hidden-card"><header><h3>🗝 ${esc(locName(s, slot.uid))}</h3><small>${esc(t('chamber.unlockBtn'))}</small></header>
       <ol class="tasks"><li class="task ${at.rolled ? (can ? 'can' : 'cant') : ''}"><span class="conds">${condsHtml(conds)}</span>
-      ${at.rolled ? `<button class="small ${can ? 'primary' : ''}" data-act="solve" data-task="unlock" ${can ? '' : 'disabled'}>${t('chamber.open')}</button>` : ''}</li></ol>
+      ${at.rolled ? `<button class="small ${can ? 'primary' : ''}" data-act="solve" data-task="unlock" ${can ? '' : 'disabled'}>${t('chamber.open')}</button>` : ''}
+      ${at.rolled && !can ? missingHtml(task) : ''}</li></ol>
       <p class="hint">${esc(t('chamber.rollRules'))}</p></article>`;
   } else {
     head = cardHtml(E.findSlot(s, at.target).slot, { interactive: false, attempt: at });
@@ -1590,6 +1601,15 @@ function pickHtml(s, c) {
         return btn(k, `<b>${artHtml(mon.id, 'art avatar', mon.name)}${esc(mon.name)}</b><small>${esc(ix().adventures[f.id].name)}</small><span class="conds">${condsHtml(mon.task)}</span>`);
       })
       .join('');
+  } else if (c.kind === 'gate') {
+    // Tor öffnen (§27.1): Die Spieler wählen das Abenteuer, das das Tor sperrt.
+    title = t('choice.pickGate');
+    opts = c.options
+      .map((o, k) => {
+        const f = E.findSlot(s, o.slot);
+        return btn(k, `<b>${esc(f ? locName(s, o.slot) : '')}</b>`);
+      })
+      .join('');
   } else if (c.kind === 'item') {
     title = t('choice.pickItem', { name });
     opts = c.options
@@ -1839,7 +1859,7 @@ function fameHtml(s) {
 /** Zugzeile über dem Würfelbereich: Runde, Schritt des Zugs, Zurück und Aufgeben. */
 function turnRowHtml(s) {
   const p = activePl();
-  const step = s.turn.phase === 'move' ? 0 : 1;
+  const step = s.turn.phase === 'move' ? 0 : s.turn.phase === 'clock' ? 2 : 1;
   const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
   const cur = s.boss.awake ? 0 : step;
   const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && E.isEntranceLoc(p.location) ? t('game.hint.base') : '';
@@ -1871,7 +1891,7 @@ function renderGame() {
     <main class="stage phase">${messageHtml()}${toastNewsHtml()}${stage}</main>
     ${s.turn.phase === 'move' ? locbarHtml(s) : ''}
     <footer class="tray-dock">${turnRowHtml(s)}${tray}</footer>
-    ${overlayHtml(s) || doomSheetHtml(s) || rulesSheetHtml(s) || sheetHtml(s)}
+    ${overlayHtml(s) || clockContractHtml(s) || doomSheetHtml(s) || rulesSheetHtml(s) || sheetHtml(s)}
   </div>`;
 }
 
@@ -2136,8 +2156,29 @@ function solvableNow(task) {
     if (c.cost === 'res_health' && p.health - c.n <= 0) return false;
     if (c.cost === 'res_sanity' && p.sanity - c.n <= 0) return false;
   }
-  const faces = [...at.dice.filter((d) => d.st === 'pool' && d.face).map((d) => d.face), ...at.kept.map((k) => k.face), ...s.holds.flatMap((h) => h.dice).map((d) => d.face)];
-  return E.satisfies(task.conds, faces);
+  return E.satisfies(task.conds, availableFaces());
+}
+
+/** Alle Würfelseiten, die jetzt zum Lösen zählen: Wurf, gesichert, Zauber. */
+function availableFaces() {
+  const s = ui.state;
+  const at = s.turn.attempt;
+  return [...at.dice.filter((d) => d.st === 'pool' && d.face).map((d) => d.face), ...at.kept.map((k) => k.face), ...s.holds.flatMap((h) => h.dice).map((d) => d.face)];
+}
+
+/**
+ * Hinweis an einer gerade nicht lösbaren Aufgabe (ab 0.28.1): welches Symbol fehlt, oder dass die
+ * Würfel nicht für alles zugleich reichen, oder dass die Kosten zu hoch sind.
+ */
+function missingHtml(task) {
+  const p = E.activePlayer(ui.state);
+  for (const c of E.costConds(task.conds)) {
+    if ((c.cost === 'res_health' && p.health - c.n <= 0) || (c.cost === 'res_sanity' && p.sanity - c.n <= 0)) return `<small class="missing">${esc(t('game.missingCost'))}</small>`;
+  }
+  const m = E.missingConds(task.conds, availableFaces());
+  if (!m) return '';
+  if (m.together) return `<small class="missing">${esc(t('game.missingTogether'))}</small>`;
+  return `<small class="missing">${esc(t('game.missing'))} <span class="conds">${condsHtml(m.conds)}</span></small>`;
 }
 
 function autoSelection(taskKey) {
@@ -2462,7 +2503,10 @@ const handlers = {
     act({ type: 'steal', from: d.pid });
   },
   contract(d) {
-    act({ type: 'contract', uid: Number(d.uid) });
+    act({ type: 'contract', uid: d.uid });
+  },
+  continueClock() {
+    act({ type: 'continueClock' });
   },
   unlock(d) {
     act({ type: 'unlock', to: d.uid });
@@ -2577,9 +2621,11 @@ const handlers = {
     if (ui.sel.has(key)) {
       ui.sel.delete(key);
       sound.play('tap');
+      haptics.buzz('tap');
     } else {
       ui.sel.add(key);
       sound.play('select');
+      haptics.buzz('select');
     }
     render();
   },

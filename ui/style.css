@@ -1006,7 +1006,7 @@ button.suggest small { display: block; opacity: .85; }
 }
 
 /* ------------------------------------------------------------------
-   0.29.0: Brettspiel-Look. Tisch, Kartenkarton, Holzrahmen, Pappmarken
+   0.30.0: Brettspiel-Look. Tisch, Kartenkarton, Holzrahmen, Pappmarken
    und schwere Würfel statt glatter App-Flächen. Setting-neutral: alle
    Materialien sind Tönungen der Paketfarben; Pakete können sie mit
    --table, --paper, --wood, --grain und --felt nachstellen.
@@ -1140,3 +1140,10 @@ button.suggest small { display: block; opacity: .85; }
 :root:not([data-look="clean"]) h1 { text-shadow: 0 2px 0 rgba(0,0,0,.5), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { :root:not([data-look="clean"]) body::after { animation: none; } }
+/* 0.28.1: Hinweis, was an einer Aufgabe fehlt; Vibrations-Hinweis */
+.task small.missing { flex-basis: 100%; display: flex; align-items: center; gap: .35em; font-size: .8rem; color: #e8907a; }
+.task.cant { flex-wrap: wrap; }
+.task small.missing .conds { display: inline-flex; gap: .25em; }
+.task.cant { opacity: 1; }
+.task.cant > .conds, .task.cant > button { opacity: .6; }
+.haptics-hint { display: block; font-size: .75rem; opacity: .7; margin-top: .2rem; }

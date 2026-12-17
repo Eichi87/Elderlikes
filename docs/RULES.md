@@ -408,7 +408,7 @@ Die Erweiterungen bringen viele kleine Regeln mit, die mehrere von ihnen teilen.
 ### 22.1 Auswahl während eines Effekts
 
 - `{"type": "choose", "options": [[…], […]]}`: zwei oder drei Effektlisten, der Spieler wählt eine. Möglichkeiten, die gerade nicht abzuhandeln sind (z. B. einen Gegenstand abgeben ohne Gegenstand), sind nicht wählbar. Bleibt nur eine, gilt sie sofort. Geteilte Belohnungen und Strafen („A oder B“) werden so geschrieben.
-- `gain` mit `"target": "any"`: Eine Figur nach Wahl erhält den Gewinn. Vorgeschlagen ist die mit dem niedrigsten Wert.
+- `gain` mit `"target": "any"`: Eine Figur nach Wahl erhält den Gewinn. Vorgeschlagen ist die mit dem niedrigsten Wert. Ab 0.29.0 geht `target: "any"` auch bei `lose`, `loseMax`, `healFull`, `drawItem`, `loseItem`, `bless`, `curse`, `gainFragment` und `loseFragment` (nicht bei Siegeln und Verhängnis), etwa für Eingänge, an denen man „eine Figur wählt, die den Effekt ausführt“. Bei Verlusten ist die Figur mit dem höchsten Wert vorgeschlagen.
 - `loseItem` mit `deck`: Der Spieler gibt einen Gegenstand dieser Art ab und wählt, welchen.
 - `returnMonster`: Ein Monster nach Wahl verschwindet vom Tisch und geht zurück in den Pool (keine Trophäe).
 - Das Auswahlfenster markiert die erste Möglichkeit als Vorschlag; die KI nimmt sie.
@@ -503,7 +503,7 @@ Verfügbar, wenn das Paket je einen Würfel mit `role: "blessing"` und `role: "c
 - Wer gesegnet ist und erneut gesegnet wird, wählt stattdessen 1 Hinweis oder eine Karte (einfacher Gegenstand, besonderer Gegenstand, Zauber).
 - Der Segen verfällt, wenn die Figur an einem Abenteuer scheitert oder der Erzfeind erwacht. Wird eine gesegnete Figur verflucht, verliert sie nur den Segen.
 - **Verflucht:** Zu Beginn jedes Abenteuers kommt der Fluchwürfel dazu. Er wird mitgewürfelt, zählt aber für keine Aufgabe, kann nicht abgelegt, fokussiert, neu gewürfelt oder verändert werden und löst keinen Terror aus.
-- Nach jedem Wurf und Neuwurf: Zeigt der Fluchwürfel dasselbe Ergebnis (Symbol und Zahl) wie ein anderer Würfel, werden beide abgelegt. Die App nimmt den ersten passenden. Bleibt danach kein Würfel übrig, scheitert der Versuch.
+- Nach jedem Wurf und Neuwurf: Zeigt der Fluchwürfel dasselbe Ergebnis (Symbol und Zahl) wie ein anderer Würfel, werden beide abgelegt. Passen mehrere, wählt im Original der Spieler; da die Ergebnisse gleich sind, zählt nur die Würfelart, und die App legt wie beim Fehlwurf zuerst einen Standardwürfel ab, einen Zusatzwürfel zuletzt (ab 0.29.0). Bleibt danach kein Würfel übrig, scheitert der Versuch.
 - Der Fluch verfällt, wenn die Figur ein Abenteuer besteht oder der Erzfeind erwacht. Wird eine verfluchte Figur gesegnet, verliert sie nur den Fluch.
 - Ein zweiter Fluch kostet die Figur (sie geht verloren).
 
@@ -513,6 +513,7 @@ Verfügbar, wenn das Paket je einen Würfel mit `role: "blessing"` und `role: "c
 - **Verdeckt:** Mit `hidden` im Format liegen zu Beginn nur die ersten `faceUp` Abenteuer offen, alle anderen und alle später nachgelegten verdeckt (sofern sie eine Rückseite `back` haben). Von einer verdeckten Karte sieht man Name und Schwierigkeit der Rückseite, ihre Mitternachtseffekte und ihre Monster.
 - Wer auf eine verdeckte Karte zieht, handelt zuerst die Rückseite ab (`onReveal`), dann wird sie aufgedeckt, dann folgen „Beim Betreten“-Effekte, danach der Versuch wie gewohnt. Die Würfelsperre der Vorderseite gilt erst ab dem Aufdecken.
 - Zu Mitternacht wirkt eine verdeckte Karte mit der Rückseite (`back.midnight`), nicht mit der Vorderseite.
+- Portal-Abenteuer liegen auch bei verdeckten Abenteuern offen. Nur Tore (§27.1) bringen sie verdeckt ins Spiel (ab 0.29.0, vorher kamen alle Portale mit Rückseite verdeckt).
 - **Oberste Stapelkarte (ab 0.26.0):** Laut Regelheft ist die Rückseite der obersten Karte des Abenteuerstapels immer bekannt. Die Ortsübersicht zeigt daher Name und Schwierigkeit dieser Rückseite. Ist der Stapel leer, steht dort, dass er neu gemischt wird (die nächste Karte ist dann noch unbekannt).
 - Monster dürfen auf verdeckte Karten, aber nur angehängt. Beim Aufdecken kommen sie auf freie Monsterplätze.
 - **Etappen:** `nextStage` mit `advDeck` (und/oder `eventDeck`) wechselt den Stapel, aus dem nachgelegt wird. Ausliegende Karten und Trophäen bleiben; Trophäen aus einer anderen Etappe kommen nicht zurück in den Stapel.
@@ -525,7 +526,7 @@ Verfügbar über ein Spielformat (`modules.json` → `formats`). Ohne Format ble
 
 ### 27.1 Tore
 
-- Ein Format mit `gates: n` erlaubt höchstens `n` offene Tore gleichzeitig. In diesem Format öffnet jeder Effekt `openPortal` (und `openGate`) ein **Tor**: Ein Portal-Abenteuer kommt ins Spiel und wird mit einem zufälligen offenen normalen Abenteuer verbunden, das weder versiegelt noch schon gesperrt ist.
+- Ein Format mit `gates: n` erlaubt höchstens `n` offene Tore gleichzeitig. In diesem Format öffnet jeder Effekt `openPortal` (und `openGate`) ein **Tor**: Ein Portal-Abenteuer kommt ins Spiel (bei verdeckten Abenteuern verdeckt, wenn es eine Rückseite hat) und wird mit einem normalen Abenteuer verbunden, das weder versiegelt noch schon gesperrt ist. Welches, wählen die Spieler (ab 0.29.0): Das Tor liegt vorläufig auf einem zufälligen Abenteuer und lässt sich in der Auswahl versetzen; dabei vertriebene Figuren kehren zurück.
 - Das verbundene Abenteuer ist **gesperrt**: Niemand kann es betreten. Wer dort stand, geht zur Basis (zum ersten Eingang). Es wird nicht abgelegt und von Effekten wie `discardAdventure` übergangen.
 - Wird das Portal-Abenteuer bestanden, schließt das Tor: Die Sperre fällt, das verbundene Abenteuer wird **versiegelt** (dort öffnet sich kein Tor mehr).
 - Der Effekt `closeGate` schließt ein zufälliges offenes Tor sofort; das Portal-Abenteuer wird dabei ohne Effekt abgelegt.
@@ -593,7 +594,7 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 ### 29.4 Aufträge
 
 - Monster mit `contract` (`cost`, `reward`) sind Aufträge. Sie liegen im Monstervorrat und werden wie Monster gelöst, lassen sich aber nicht durch Gegenstände oder Effekte besiegen oder wegschicken.
-- Ein gelöster Auftrag ist keine Trophäe; die Figur behält ihn. Zu Beginn ihrer Bewegungsphase kann sie Trophäen im Wert von `cost` ausgeben und erhält `reward`. (Die Uhrphase läuft in der App automatisch, daher nur zu Beginn der Bewegung.)
+- Ein gelöster Auftrag ist keine Trophäe; die Figur behält ihn. Zu Beginn ihrer Bewegungs- oder Uhrphase kann sie Trophäen im Wert von `cost` ausgeben und erhält `reward`. Kann sie am Ende ihrer Aktionsphase einen Auftrag bezahlen, hält der Zug vor der Uhr an, bis sie einen erfüllt oder „Weiter zur Uhr“ wählt (ab 0.29.0).
 - Geht die Figur verloren, kommen ihre Aufträge zurück in den Vorrat.
 
 ## 30. Expedition, Spezialabenteuer-Gruppen, verborgene Kammern und Ausstellung (ab App 0.22.0)
@@ -633,3 +634,15 @@ Verfügbar über ein Spielformat. Die Tagesleiste ist eine Szenarioleiste (§24)
 - Die Texte laufen reihum (erster, zweiter, …) und nutzen nicht den Zufallsgenerator. Eine Partie mit demselben Startwert verläuft deshalb mit und ohne Stimmungstexte gleich.
 - Eingänge, Leisten und Stapel können ein `intro` haben. Es erscheint zu Spielbeginn nach der Einleitung, wenn der Baustein gewählt ist.
 - Anzeige: Die Einleitung kommt als erstes Fenster, der Rundentext mit der Uhr, Mitternacht und Erwachen in deren Meldung, Sieg und Niederlage auf dem Endbildschirm. Alles bleibt im Verlauf nachlesbar.
+
+## 32. Regelprüfung (2026-12-17, App 0.29.0)
+
+Grundregeln und Erweiterungsregelhefte erneut mit der Engine verglichen. Die Grundregeln stimmen (siehe §21). Behoben:
+
+- **Aufträge** (§29.4): auch zu Beginn der Uhrphase erfüllbar. Außerdem ließ sich ein Auftrag in der App nicht einlösen (Knopf ohne Wirkung).
+- **Tore** (§27.1): Die Spieler wählen das Abenteuer, das ein Tor sperrt; Portal-Abenteuer durch Tore kommen bei verdeckten Abenteuern verdeckt.
+- **Portal-Abenteuer** (§26): ohne Tore immer offen, auch bei verdeckten Abenteuern.
+- **Fluchwürfel** (§25): Passen mehrere Würfel, wird ein Standardwürfel abgelegt statt des ersten passenden.
+- **Figur nach Wahl** (§22): `target: "any"` für alle Effekte, die eine Figur betreffen.
+
+Unverändert bewusst vereinfacht: automatische Wahl des abgelegten Würfels und der bezahlten Trophäen, Fähigkeiten nur im eigenen Zug, Eingangsaktionen in der Aktionsphase statt zu Beginn der Uhrphase (gleiche Wirkung, da am Eingang nicht gewürfelt wird).

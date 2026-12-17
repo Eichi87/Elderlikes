@@ -4,17 +4,45 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.29.0] – 2026-12-17
+## [0.30.0] – 2026-12-17
 
 Brettspiel-Look und mehr Atmosphäre (Daniels Wunsch: „nicht mehr so clean und modern, sondern mehr Brettspiel“).
 
 ### Neu
 - **Darstellung „Brettspiel“ (Standard):** Die App liegt jetzt wie ein Spiel auf dem Tisch. Der Hintergrund ist eine Tischplatte mit Maserung und warmem Lampenlicht, Karten und Fenster sind aus Karton mit Papierstruktur, Innenrahmen und Schatten, die große Ortskarte liegt sichtbar auf ihrem Stapel. Aufgabenfelder sind eingeprägt, Belohnungen, Bedingungen und Trophäen sehen aus wie Pappmarken, Knöpfe haben eine Kante und senken sich beim Drücken. Die Würfel sind schwerer mit Glanzlicht und Schlagschatten und liegen leicht verdreht wie geworfen. Der Würfelbereich ist ein Holzkasten mit Filzboden, die aktive Figur ein Karteireiter aus Papier.
-- **Schalter „Darstellung“** im Hauptmenü und im Spielmenü: „Brettspiel“ oder „schlicht“ (die glatten Flächen wie bis 0.28.0).
+- **Schalter „Darstellung“** im Hauptmenü und im Spielmenü: „Brettspiel“ oder „schlicht“ (die glatten Flächen wie bis 0.29.0).
 - **Pakete:** Alle Materialien sind Tönungen der Paketfarben und damit setting-neutral. Optional lassen sie sich in `theme.css` mit `--table`, `--paper`, `--paper-edge`, `--wood` und `--felt` nachstellen.
 
 ### Geändert
+- Offline-Cache `elderlikes-0.30.0`.
+
+## [0.29.0] – 2026-12-17
+
+Regelprüfung: Grund- und Erweiterungsregelhefte erneut mit der Engine verglichen (docs/RULES.md §32).
+
+### Behoben
+- **Aufträge:** Der Knopf zum Erfüllen eines Auftrags hatte keine Wirkung. Aufträge lassen sich jetzt wie im Regelheft auch zu Beginn der Uhrphase erfüllen: Reichen die Trophäen, hält der Zug vor der Uhr an („Weiter zur Uhr“).
+- **Tore:** Die Spieler wählen, welches Abenteuer ein Tor sperrt (vorgeschlagen ist der zufällige Platz). Portal-Abenteuer durch Tore kommen bei verdeckten Abenteuern verdeckt.
+- **Portal-Abenteuer** liegen ohne Tore auch bei verdeckten Abenteuern offen, wie in allen Regelheften.
+- **Fluchwürfel:** Passen mehrere Würfel zum Fluchwürfel, geht ein Standardwürfel verloren statt des erstbesten (ein Zusatzwürfel zuletzt).
+
+### Neu
+- `target: "any"` (Figur nach Wahl) geht jetzt bei allen Effekten, die eine Figur betreffen, etwa Heilen, Karten ziehen oder Segen. So lassen sich Eingänge bauen, an denen man „eine Figur wählt, die den Effekt ausführt“.
+
+### Geändert
 - Offline-Cache `elderlikes-0.29.0`.
+
+## [0.28.1] – 2026-12-17
+
+Fehlerbehebungen nach Daniels Test am Handy.
+
+### Behoben
+- **Warum „Lösen“ grau bleibt:** Eine gerade nicht lösbare Aufgabe zeigt jetzt darunter, was fehlt (z. B. „Fehlt: 📖“ beim Leuchtturm, wenn nur Füße und Anker liegen), den Fehlbetrag bei Zählsymbolen, oder dass die Würfel nicht für alles zugleich reichen. Die Regeln waren richtig, nur war der Grund nicht zu sehen.
+- **Mehrere Würfel markiert:** Der Hinweis erklärt jetzt, dass Behalten nur mit genau 1 Würfel geht, mehrere markierte Würfel der Hinweis neu wirft und zum Lösen nichts markiert werden muss.
+- **Vibration kaum spürbar:** Alle Impulse dauern jetzt mindestens 35 ms (vorher Wurf 12 ms, Lösen 25 ms, die viele Android-Geräte gar nicht ausführen). Das Antippen eines Würfels vibriert jetzt auch. Unter dem Schalter steht, welche Handy-Einstellungen Vibration im Browser abschalten (Lautlos, Nicht stören, Energiesparmodus, Vibration bei Berührung).
+
+### Geändert
+- Offline-Cache `elderlikes-0.28.1`.
 
 ## [0.28.0] – 2026-12-15
 

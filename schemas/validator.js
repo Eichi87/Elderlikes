@@ -2,6 +2,9 @@
 // und führt zusätzliche Querverweis-Prüfungen durch. Läuft im Browser und in Node.
 // Unterstützt die Teilmenge von JSON Schema, die die Schemas hier verwenden.
 
+// Wie engine/game.js ANY_TARGET: Effekte, die mit target "any" einer Figur nach Wahl gelten.
+const ANY_TARGET = new Set(['gain', 'lose', 'loseMax', 'healFull', 'drawItem', 'loseItem', 'bless', 'curse', 'gainFragment', 'loseFragment']);
+
 export const PACK_FILES = Object.freeze({
   'pack.json': 'pack.schema.json',
   'terms.json': 'terms.schema.json',
@@ -191,7 +194,7 @@ function checkEffect(e, where, errors, ctx) {
   if (e.type === 'gain' && ['choice', 'res_victory'].includes(e.res)) errors.push(`${where}: "gain" mit ${e.res} nicht erlaubt`);
   if (e.type === 'loseMax' && !['res_health', 'res_sanity', 'choice'].includes(e.res)) errors.push(`${where}: "loseMax" nur für Ausdauer/Seele`);
   if (e.options && e.type !== 'choose') errors.push(`${where}: "options" nur bei "choose"`);
-  if (e.target === 'any' && e.type !== 'gain') errors.push(`${where}: target "any" nur bei "gain"`);
+  if (e.target === 'any' && !(ANY_TARGET.has(e.type) && !['res_key', 'res_doom'].includes(e.res))) errors.push(`${where}: target "any" nur bei Effekten, die eine Figur betreffen (nicht Siegel/Verhängnis)`);
   if (e.type === 'bless' && !ctx.roles.has('blessing')) errors.push(`${where}: "bless" braucht einen Würfel mit role "blessing"`);
   if (e.type === 'curse' && !ctx.roles.has('curse')) errors.push(`${where}: "curse" braucht einen Würfel mit role "curse"`);
   if (e.group && ctx.groups && !ctx.groups.has(e.group)) errors.push(`${where}: unbekannte Gruppe "${e.group}"`);

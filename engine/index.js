@@ -1,6 +1,6 @@
 // Öffentliche Schnittstelle der Engine.
 export { ENGINE_VERSION, PACK_FORMAT, SAVE_FORMAT } from './version.js';
-export { SYM, ALL_SYMBOLS, satisfies, minimalSubset, countValue, matchesSym, diceConds, costConds } from './dice.js';
+export { SYM, ALL_SYMBOLS, satisfies, missingConds, minimalSubset, countValue, matchesSym, diceConds, costConds } from './dice.js';
 export {
   createGame,
   apply,
@@ -45,5 +45,6 @@ export {
   MAX_PLAYERS,
   flavorList,
   nextAdventure,
+  contractReady,
 } from './game.js';
 export { chooseAction, suggestUses } from './ai.js';

@@ -22,7 +22,7 @@ test('Darstellung: Standard Brettspiel, umschaltbar und gespeichert', () => {
 
 test('Brettspiel-Look hängt nur an Paketfarben, nicht an festen Settings', async () => {
   const css = await readFile(new URL('../ui/style.css', import.meta.url), 'utf8');
-  const block = css.slice(css.indexOf('0.29.0: Brettspiel-Look'));
+  const block = css.slice(css.indexOf('0.30.0: Brettspiel-Look'));
   for (const v of ['--table', '--paper', '--wood', '--felt']) assert.ok(block.includes(`${v}:`), `${v} hat einen Standardwert`);
   assert.ok(!/url\(["']?https?:/.test(block), 'keine externen Bilder');
   assert.ok(block.includes('[data-look="clean"]'), 'schlichte Darstellung bleibt möglich');

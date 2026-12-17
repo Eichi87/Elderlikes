@@ -5,10 +5,13 @@
 const STORE_KEY = 'elderlikes.haptics';
 
 /** Muster je Anlass in Millisekunden (Vibration, Pause, Vibration …). */
+// Ab 0.28.1 mindestens 35 ms: kürzere Impulse spüren viele Android-Geräte nicht.
 export const PATTERNS = Object.freeze({
-  roll: [12],
-  solve: [25],
-  key: [30, 40, 30],
+  tap: [35],
+  select: [35],
+  roll: [40],
+  solve: [45],
+  key: [40, 40, 40],
   success: [40, 50, 40],
   failure: [180],
   monster: [60, 40, 60],
@@ -20,7 +23,7 @@ export const PATTERNS = Object.freeze({
 });
 
 // Reihenfolge, falls mehrere Anlässe zusammenfallen: das Wichtigste gewinnt.
-const ORDER = ['victory', 'defeat', 'boss', 'midnight', 'danger', 'monster', 'failure', 'success', 'key', 'solve', 'roll'];
+const ORDER = ['victory', 'defeat', 'boss', 'midnight', 'danger', 'monster', 'failure', 'success', 'key', 'solve', 'roll', 'select', 'tap'];
 
 export const isSupported = () => typeof globalThis.navigator?.vibrate === 'function';
 

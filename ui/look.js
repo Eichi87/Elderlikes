@@ -1,6 +1,6 @@
-// Darstellung (ab 0.29.0): „Brettspiel“ (Standard) legt Materialien über die Paketfarben –
+// Darstellung (ab 0.30.0): „Brettspiel“ (Standard) legt Materialien über die Paketfarben –
 // Tisch, Kartenkarton, Holzrahmen, Pappmarken, schwere Würfel. „Schlicht“ zeigt die glatten
-// Flächen wie bis 0.28.0. Die Wahl gilt für alle Pakete und steht am <html>-Element.
+// Flächen wie bis 0.29.0. Die Wahl gilt für alle Pakete und steht am <html>-Element.
 
 const STORE_KEY = 'elderlikes.look';
 export const LOOKS = Object.freeze(['board', 'clean']);
