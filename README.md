@@ -50,3 +50,4 @@ Version 0.3.1: spielbar, mit Animationen und Klängen; Pakete können Bilder, Sy
 
 - **Code:** MIT, siehe [LICENSE](LICENSE).
 - **Paketinhalte unter `packs/`:** CC BY 4.0, siehe [packs/LICENSE.md](packs/LICENSE.md).
+- **Schrift unter `ui/fonts/`:** Alegreya, SIL Open Font License 1.1, siehe [ui/fonts/OFL.txt](ui/fonts/OFL.txt).

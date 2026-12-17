@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.31.0] – 2026-12-17
+
+Brettspiel-Look konsequent durchgezogen (Daniels Rückmeldung zu 0.30.0: „sieht gut aus, ist aber noch nicht konsequent“).
+
+### Neu
+- **Buchschrift:** In der Darstellung „Brettspiel“ steht aller Text in einer mitgelieferten Buchschrift (Alegreya, SIL Open Font License, `ui/fonts/`) statt in der Systemschrift. Leistennamen und Rundenzähler in Kapitälchen, Hinweise kursiv. Pakete mit eigener Textschrift (`visuals.json` → `fonts.body`) behalten ihre.
+- **Uhr:** Rahmen aus Holz/Messing mit Papierzifferblatt und Schlagschatten, auch in der großen Uhr-Einblendung.
+- **Leisten:** Die Verhängnisleiste besteht aus eingelassenen Spielfeldern, belegte Felder tragen eine rote Marke. Fortschrittsleisten sind eingelassene Rillen.
+- **Ortsleiste** als kleine Ortskarten, die gewählte hebt sich ab. **Rund-Knöpfe** (Menü, Ton, Musik, Übersicht) als Holzmarken. **Zugphasen** als Papierschilder, die aktuelle ist schräg gestempelt.
+
+### Geändert
+- Offline-Cache `elderlikes-0.31.0` (enthält die Schrift).
+
 ## [0.30.1] – 2026-12-17
 
 Vibration: Diagnose, weil es auf Daniels Android-Handy auch nach 0.28.1 nicht vibriert.
