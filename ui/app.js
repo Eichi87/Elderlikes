@@ -2014,7 +2014,10 @@ function act(action, then = null) {
     const cues = next.result ? cuesForEntries(fresh) : ui.queue.length ? [] : cuesForEntries(small);
     if (ui.rolled.size) cues.unshift('roll');
     sound.playSequence(cues.slice(0, 4), 0.3);
-    haptics.buzz(cues);
+    // Vibration: Wurf und das erste Fenster danach (z. B. Fehlwurf) als ein Muster, sonst bricht das
+    // zweite Muster das Rattern ab.
+    const firstNews = !next.result && ui.queue[0]?.kind === 'news' ? cuesForEntries(ui.queue[0].entries) : [];
+    haptics.buzz([...cues, ...firstNews], { dice: ui.rolled.size });
     if (next.result && !prev.result) ui.recorded = recordGame(gameRecord(next, ui.pack));
     persist();
     if (deferred && !next.result) return askDice(deferred);
@@ -2055,7 +2058,7 @@ function startStep(first = false) {
   if (step.kind === 'news') {
     const cues = cuesForEntries(step.entries);
     sound.playSequence(cues.slice(0, 3), 0.3);
-    haptics.buzz(cues);
+    if (!first) haptics.buzz(cues);
   }
   else if (step.kind === 'clock') requestAnimationFrame(() => clockInterlude(step));
 }
@@ -2650,11 +2653,9 @@ const handlers = {
     if (ui.sel.has(key)) {
       ui.sel.delete(key);
       sound.play('tap');
-      haptics.buzz('tap');
     } else {
       ui.sel.add(key);
       sound.play('select');
-      haptics.buzz('select');
     }
     render();
   },
@@ -2811,7 +2812,7 @@ app.addEventListener('click', (e) => {
 });
 
 // Schnellinfo: langes Drücken oder Rechtsklick erklärt Symbole, Würfel, Marken und Leisten.
-const hideQuickInfo = installQuickInfo(document.body, { translate: (k) => t(k), esc, onShow: () => haptics.buzz('solve') });
+const hideQuickInfo = installQuickInfo(document.body, { translate: (k) => t(k), esc, });
 
 // Beim Drehen des Geräts zwischen Hoch- und Querformat neu zeichnen, wenn sich die Platzwahl ändert.
 let wasRoomy = roomy();
