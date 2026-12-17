@@ -45,5 +45,6 @@ export {
   MAX_PLAYERS,
   flavorList,
   nextAdventure,
+  contractReady,
 } from './game.js';
 export { chooseAction, suggestUses } from './ai.js';

@@ -1,13 +1,20 @@
 // Tore, Begegnungen, Gruppen und mehrfache Mitternacht (ab 0.19.0, RULES.md §27).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, apply, indexPack, applyEffects } from '../engine/game.js';
+import { createGame, apply as apply0, indexPack, applyEffects, pendingChoice } from '../engine/game.js';
 import { chooseAction } from '../engine/ai.js';
 import { fixturePack, setup } from './helpers.mjs';
 
+/** Vorläufig gelegte Tore (Wahl der Spieler, ab 0.29.0) bleiben in diesen Tests, wo sie liegen. */
+function keepGates(pack, s) {
+  for (let c = pendingChoice(s, pack); c && c.kind === 'gate'; c = pendingChoice(s, pack)) s = apply0(s, pack, { type: 'choose', index: 0 });
+  return s;
+}
+const apply = (s, pack, a) => keepGates(pack, apply0(s, pack, a));
+
 async function game(format = 'nebelstadt', seed = 3) {
   const pack = await fixturePack();
-  const s = createGame(pack, { seed, characters: [null], options: { ...setup(format) } });
+  const s = keepGates(pack, createGame(pack, { seed, characters: [null], options: { ...setup(format) } }));
   return { pack, s, ix: indexPack(pack) };
 }
 

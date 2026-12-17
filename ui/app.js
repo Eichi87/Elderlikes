@@ -1083,6 +1083,14 @@ function contractsHtml(s) {
       .join('')}</div></section>`;
 }
 
+/** Uhrphase mit erfüllbarem Auftrag (§29.4): Auftrag erfüllen oder weiter zur Uhr. */
+function clockContractHtml(s) {
+  if (s.turn.phase !== 'clock' || s.result) return '';
+  return `<div class="overlay"><div class="dialog clock-contract"><h2>${esc(t('contract.clockTitle'))}</h2><p>${esc(t('contract.clockText'))}</p>
+    ${contractsHtml(s)}
+    <button class="primary big" data-act="continueClock">${esc(t('contract.clockGo'))}</button></div></div>`;
+}
+
 function stealHtml(s) {
   const p = activePl();
   if (!mean() || p.perDay.steal) return '';
@@ -1586,6 +1594,15 @@ function pickHtml(s, c) {
         return btn(k, `<b>${artHtml(mon.id, 'art avatar', mon.name)}${esc(mon.name)}</b><small>${esc(ix().adventures[f.id].name)}</small><span class="conds">${condsHtml(mon.task)}</span>`);
       })
       .join('');
+  } else if (c.kind === 'gate') {
+    // Tor öffnen (§27.1): Die Spieler wählen das Abenteuer, das das Tor sperrt.
+    title = t('choice.pickGate');
+    opts = c.options
+      .map((o, k) => {
+        const f = E.findSlot(s, o.slot);
+        return btn(k, `<b>${esc(f ? locName(s, o.slot) : '')}</b>`);
+      })
+      .join('');
   } else if (c.kind === 'item') {
     title = t('choice.pickItem', { name });
     opts = c.options
@@ -1835,7 +1852,7 @@ function fameHtml(s) {
 /** Zugzeile über dem Würfelbereich: Runde, Schritt des Zugs, Zurück und Aufgeben. */
 function turnRowHtml(s) {
   const p = activePl();
-  const step = s.turn.phase === 'move' ? 0 : 1;
+  const step = s.turn.phase === 'move' ? 0 : s.turn.phase === 'clock' ? 2 : 1;
   const steps = s.boss.awake ? ['action', 'clock'] : ['move', 'action', 'clock'];
   const cur = s.boss.awake ? 0 : step;
   const hint = s.turn.phase === 'move' ? t('game.hint.move') : !s.turn.attempt && E.isEntranceLoc(p.location) ? t('game.hint.base') : '';
@@ -1867,7 +1884,7 @@ function renderGame() {
     <main class="stage phase">${messageHtml()}${toastNewsHtml()}${stage}</main>
     ${s.turn.phase === 'move' ? locbarHtml(s) : ''}
     <footer class="tray-dock">${turnRowHtml(s)}${tray}</footer>
-    ${overlayHtml(s) || doomSheetHtml(s) || rulesSheetHtml(s) || sheetHtml(s)}
+    ${overlayHtml(s) || clockContractHtml(s) || doomSheetHtml(s) || rulesSheetHtml(s) || sheetHtml(s)}
   </div>`;
 }
 
@@ -2475,7 +2492,10 @@ const handlers = {
     act({ type: 'steal', from: d.pid });
   },
   contract(d) {
-    act({ type: 'contract', uid: Number(d.uid) });
+    act({ type: 'contract', uid: d.uid });
+  },
+  continueClock() {
+    act({ type: 'continueClock' });
   },
   unlock(d) {
     act({ type: 'unlock', to: d.uid });

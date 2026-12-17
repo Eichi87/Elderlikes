@@ -759,10 +759,40 @@ function openGate(s, ix) {
   const list = free();
   const target = list[randInt(s, list.length)];
   const portal = findSlot(s, portalUid).slot;
+  const moved = connectGate(s, portal, target);
+  // Welches Abenteuer das Tor bekommt, entscheiden die Spieler (§27.1, ab 0.29.0). Wie bei Monstern liegt es
+  // vorläufig auf einem zufälligen Platz; die Wahl kann es auf ein anderes freies Abenteuer legen.
+  if (list.length > 1 && s.turn) {
+    const options = [target, ...list.filter((x) => x !== target)].map((sl) => ({ slot: sl.uid }));
+    pushPick(s, { kind: 'gate', pid: activePlayer(s).id, portal: portalUid, options, moved });
+  }
+}
+
+/** Tor zwischen Portal und Abenteuer; wer dort stand, geht zum Eingang. Liefert die versetzten Figuren. */
+function connectGate(s, portal, target) {
   target.gate = portal.uid;
   portal.gateFor = target.uid;
+  const moved = s.players.filter((p) => p.location === target.uid).map((p) => p.id);
   for (const p of s.players) if (p.location === target.uid) p.location = 'base';
   log(s, 'gateOpened', { adventure: target.id, portal: portal.id });
+  return moved;
+}
+
+/** Vorläufig gelegtes Tor auf ein anderes Abenteuer versetzen; versetzte Figuren kehren zurück. */
+function moveGate(s, c, to) {
+  const portal = findSlot(s, c.portal);
+  const target = findSlot(s, to);
+  if (!portal || !target) return;
+  const old = portal.slot.gateFor && findSlot(s, portal.slot.gateFor);
+  if (old && old.slot.uid === to) return;
+  if (old) {
+    delete old.slot.gate;
+    for (const pid of c.moved || []) {
+      const p = playerById(s, pid);
+      if (p && !p.eliminated && isEntranceLoc(p.location)) p.location = old.slot.uid;
+    }
+  }
+  connectGate(s, portal.slot, target.slot);
 }
 
 /** Tor schließen: Siegel auf das verbundene Abenteuer; `discard` legt das Portal-Abenteuer ohne Effekt ab. */
@@ -921,7 +951,9 @@ function openPortal(s, ix, asGate = false) {
     return null;
   }
   const slot = { uid: newUid(s), id, portal: true, monsters: [] };
-  if (s.hiddenNew && ix.adventures[id].back) slot.hidden = true;
+  // Portal-Abenteuer liegen auch bei verdeckten Abenteuern offen. Nur mit der Mechanik Tore kommen sie
+  // verdeckt ins Spiel, wenn sie eine Rückseite haben (§26/§27.1, ab 0.29.0).
+  if (s.hiddenNew && asGate && ix.adventures[id].back) slot.hidden = true;
   s.board.push(slot);
   log(s, 'portalOpened', { adventure: id });
   const card = ix.adventures[id];
@@ -1367,17 +1399,22 @@ function restoreDice(s, ix, dieId, n) {
   return got;
 }
 
+// Effekte, die eine Figur betreffen und mit `target: "any"` einer Figur nach Wahl gelten (§22, erweitert ab 0.29.0):
+// Erweiterungs-Eingänge lassen eine Figur wählen, die den Effekt ausführt.
+const ANY_TARGET = new Set(['gain', 'lose', 'loseMax', 'healFull', 'drawItem', 'loseItem', 'bless', 'curse', 'gainFragment', 'loseFragment']);
+export const anyTargetAllowed = (e) => ANY_TARGET.has(e.type) && !['res_key', 'res_doom'].includes(e.res);
+
 export function applyEffects(s, ix, effects, ctx) {
   for (const e of effects || []) {
     if (s.result) return;
+    if (e.target === 'any' && anyTargetAllowed(e)) {
+      offerPlayer(s, ix, { ...e, target: undefined }, ctx.pid);
+      continue;
+    }
     const targets =
       e.target === 'all' ? living(s) : [playerById(s, ctx.pid)].filter((p) => p && !p.eliminated);
     switch (e.type) {
       case 'gain':
-        if (e.target === 'any' && !['res_key', 'res_doom'].includes(e.res)) {
-          offerPlayer(s, ix, { ...e, target: undefined }, ctx.pid);
-          break;
-        }
         if (e.res === 'res_key') gainKeys(s, e.amount, ctx.pid);
         else if (e.res === 'res_doom') addDoom(s, ix, e.amount, e.noMonster);
         else
@@ -1651,9 +1688,10 @@ function offerPlayer(s, ix, effect, pid) {
   const alive = living(s);
   if (!alive.length) return;
   if (alive.length === 1) return applyEffects(s, ix, [effect], { pid: alive[0].id });
-  // Vorschlag: wer am wenigsten von der Ressource hat.
-  const key = effect.res === 'res_sanity' ? 'sanity' : effect.res === 'res_health' ? 'health' : 'clues';
-  const sorted = [...alive].sort((a, b) => a[key] - b[key]);
+  // Vorschlag: Gewinn an die Figur mit dem wenigsten, Verlust an die mit dem meisten davon.
+  const key = effect.res === 'res_sanity' ? 'sanity' : effect.res === 'res_health' ? 'health' : effect.res === 'res_clue' ? 'clues' : null;
+  const bad = ['lose', 'loseMax', 'loseItem', 'curse', 'loseFragment'].includes(effect.type);
+  const sorted = key ? [...alive].sort((a, b) => (bad ? b[key] - a[key] : a[key] - b[key])) : [...alive];
   pushPick(s, { kind: 'player', pid, effect, options: sorted.map((q) => ({ target: q.id })) });
 }
 
@@ -1697,6 +1735,12 @@ function pickOptions(s, ix, c) {
     return p ? c.options.filter((o) => p.items.some((i) => i.uid === o.uid)) : [];
   }
   if (c.kind === 'player') return c.options.filter((o) => { const q = playerById(s, o.target); return q && !q.eliminated; });
+  if (c.kind === 'gate') {
+    const portal = findSlot(s, c.portal);
+    if (!portal || !portal.slot.gateFor || s.boss.awake) return [];
+    const ok = c.options.filter((o) => { const f = findSlot(s, o.slot); return f && !f.slot.sealed && (!f.slot.gate || f.slot.gate === c.portal); });
+    return ok.length > 1 ? ok : [];
+  }
   return c.options.filter((o) => effectsFeasible(s, ix, o.effects, c.pid));
 }
 
@@ -1707,6 +1751,7 @@ function resolvePick(s, ix, c, index) {
   if (c.kind === 'monster') returnMonster(s, ix, o.muid);
   else if (c.kind === 'item') loseItemInst(s, ix, playerById(s, c.pid), o.uid);
   else if (c.kind === 'player') applyEffects(s, ix, [c.effect], { pid: o.target });
+  else if (c.kind === 'gate') moveGate(s, c, o.slot);
   else applyEffects(s, ix, o.effects, { pid: c.pid });
 }
 
@@ -2368,8 +2413,11 @@ function curseMatch(s, ix) {
   const at = s.turn.attempt;
   if (!at || !at.curse || !at.curse.face) return;
   const f = at.curse.face;
-  const same = at.dice.find((d) => d.st === 'pool' && d.face && d.face.sym === f.sym && (d.face.value || 0) === (f.value || 0));
-  if (!same) return;
+  const matches = at.dice.filter((d) => d.st === 'pool' && d.face && d.face.sym === f.sym && (d.face.value || 0) === (f.value || 0));
+  if (!matches.length) return;
+  // Passen mehrere, wählt im Original der Spieler. Da die Ergebnisse gleich sind, zählt nur die Würfelart:
+  // Die App legt wie beim Fehlwurf zuerst einen Standardwürfel ab, einen Zusatzwürfel zuletzt (§25, ab 0.29.0).
+  const same = autoDiscard(ix, matches, null);
   same.st = 'gone';
   if (ix.dice[same.die].role === 'bonus') s.turn.usedBonus.push(same.inst);
   log(s, 'curseMatched', { die: same.die, face: f });
@@ -2431,8 +2479,27 @@ function post(s, ix) {
       return;
     }
   }
-  if (s.turn.mustEnd || (at && at.done) || s.turn.baseDone) endTurn(s, ix);
+  if (s.turn.phase === 'clock' || s.turn.phase === 'clockGo') {
+    if (s.turn.phase === 'clockGo' || !contractReady(s, ix)) endTurn(s, ix);
+  } else if (s.turn.mustEnd || (at && at.done) || s.turn.baseDone) {
+    // Aufträge (§29.4) dürfen auch zu Beginn der Uhrphase erfüllt werden: dann hält der Zug hier an.
+    if (!s.turn.mustEnd && !s.boss.awake) collectDefeated(s, ix);
+    if (!s.turn.mustEnd && !s.turn.clockOffered && contractReady(s, ix)) {
+      s.turn.clockOffered = true;
+      s.turn.attempt = null;
+      s.turn.phase = 'clock';
+    } else endTurn(s, ix);
+  }
   prunePending(s, ix);
+}
+
+/** Kann die aktive Figur jetzt einen Auftrag erfüllen (§29.4)? */
+export function contractReady(s, ix) {
+  if (s.boss.awake || s.result || !s.turn) return false;
+  const p = activePlayer(s);
+  if (!p || p.eliminated) return false;
+  const have = trophyTotal(p);
+  return (p.contracts || []).some((c) => ix.monsters[c.id] && ix.monsters[c.id].contract && have >= ix.monsters[c.id].contract.cost);
 }
 
 // ---------------------------------------------------------------- Aktionen
@@ -2534,7 +2601,7 @@ const HANDLERS = {
 
   /** Auftrag erfüllen (§29.4): zu Beginn der Bewegungsphase Trophäen im angegebenen Wert ausgeben. */
   contract(s, ix, a) {
-    if (s.turn.phase !== 'move' || s.boss.awake) fail('wrongPhase');
+    if (!['move', 'clock'].includes(s.turn.phase) || s.boss.awake) fail('wrongPhase');
     const p = activePlayer(s);
     const c = (p.contracts || []).find((x) => x.uid === a.uid);
     if (!c) fail('badTarget');
@@ -2543,6 +2610,12 @@ const HANDLERS = {
     p.contracts = p.contracts.filter((x) => x !== c);
     log(s, 'contractDone', { pid: p.id, monster: c.id });
     applyEffects(s, ix, def.reward || [], { pid: p.id });
+  },
+
+  /** Uhrphase ohne (weiteren) Auftrag fortsetzen (§29.4). */
+  continueClock(s) {
+    if (s.turn.phase !== 'clock') fail('wrongPhase');
+    s.turn.phase = 'clockGo';
   },
 
   /** Verborgene Kammer aufschließen (§30.3): einmal pro Zug vor dem Ziehen; gelingt es, zieht die Figur hin. */
