@@ -182,7 +182,7 @@ function hapticsDiagHtml() {
   if (!d.supported) tips.push(t(d.browser === 'ios' ? 'haptics.tip.ios' : 'haptics.tip.unsupported'));
   else if (!d.test) tips.push(t('haptics.tip.refused'));
   if (d.supported && !d.enabled) tips.push(t('haptics.tip.off'));
-  if (d.browser === 'firefox') tips.push(t('haptics.tip.firefox'));
+  if (d.browser === 'firefox' && d.supported) tips.push(t('haptics.tip.firefox'));
   if (d.supported && d.test && d.android) tips.push(t('haptics.tip.android'));
   return `<div class="haptics-diag" role="status"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${tips.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`;
 }
