@@ -12,6 +12,7 @@ import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsH
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
 import * as haptics from './haptics.js';
+import * as look from './look.js';
 import { installQuickInfo } from './quickinfo.js';
 import { newSlotId, displayName, cleanName, sortSaves, shortDate } from './saves.js';
 
@@ -163,6 +164,12 @@ function hapticsToggleHtml(cls) {
   return `<button class="${cls} haptics-toggle ${on ? '' : 'off'}" data-act="toggleHaptics" aria-pressed="${on}">📳 ${esc(t(on ? 'haptics.on' : 'haptics.off'))}</button>${on ? `<small class="haptics-hint">${esc(t('haptics.hint'))}</small>` : ''}`;
 }
 
+/** Schalter für die Darstellung: Brettspiel-Materialien oder schlichte Flächen. */
+function lookToggleHtml(cls) {
+  const board = look.getLook() === 'board';
+  return `<button class="${cls} look-toggle" data-act="toggleLook" aria-pressed="${board}">🎲 ${esc(t(board ? 'look.board' : 'look.clean'))}</button>`;
+}
+
 function soundToggleHtml(cls = 'icon') {
   const on = sound.isEnabled();
   return `<button class="${cls} sound-toggle" data-act="toggleSound" aria-pressed="${on}" aria-label="${t(on ? 'sound.turnOff' : 'sound.turnOn')}" title="${t(on ? 'sound.turnOff' : 'sound.turnOn')}">${on ? '🔊' : '🔇'}${cls === 'icon' ? '' : ` ${t(on ? 'sound.on' : 'sound.off')}`}</button>`;
@@ -215,7 +222,7 @@ function renderStart() {
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
-    ${soundToggleHtml('ghost')}${hapticsToggleHtml('ghost')}
+    ${soundToggleHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}
     ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
@@ -1737,7 +1744,7 @@ function menuHtml() {
     <button data-act="showTutorial">${t('menu.tutorial')}</button>
     <button data-act="showStats">${t('menu.stats')}</button>
     <label class="save-name"><small>${esc(t('saves.name'))}</small><input type="text" maxlength="60" value="${esc(currentSaveName())}" data-change="renameCurrent" aria-label="${esc(t('saves.name'))}"></label>
-    ${hapticsToggleHtml('')}
+    ${hapticsToggleHtml('')}${lookToggleHtml('')}
     <button data-act="quit">${t('menu.toMain')}</button>
     <small>${esc(t('menu.toMainHint'))}</small></div></div>`;
 }
@@ -2320,6 +2327,10 @@ const handlers = {
     if (!ui.saves.length) ui.screen = 'start';
     render();
   },
+  toggleLook() {
+    look.toggleLook();
+    render();
+  },
   toggleHaptics() {
     haptics.setEnabled(!haptics.isEnabled());
     haptics.buzz('success');
@@ -2900,6 +2911,7 @@ function registerSW() {
 }
 
 async function main() {
+  look.applyLook();
   try {
     await loadStrings('de');
     await refreshPacks();

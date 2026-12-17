@@ -720,6 +720,8 @@
   "saves.keep": "Behalten",
   "haptics.on": "Vibration an",
   "haptics.off": "Vibration aus",
+  "look.board": "Darstellung: Brettspiel",
+  "look.clean": "Darstellung: schlicht",
   "haptics.hint": "Nichts gespürt? Am Handy Lautlos, Nicht stören, Energiesparmodus und „Vibration bei Berührung“ prüfen.",
   "tip.sym_a": "Zählsymbol. Die Zahl zählt; für eine Aufgabe werden mehrere Würfel mit diesem Symbol zusammengezählt.",
   "tip.sym_b": "Bildsymbol. Eine Aufgabe braucht für jedes abgebildete Symbol einen Würfel mit genau dieser Seite.",

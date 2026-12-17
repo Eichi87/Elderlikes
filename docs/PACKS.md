@@ -39,7 +39,7 @@ Alles außer `terms.json` und `dice.json` ist optional. Fehlt etwas, gilt das Au
 
 ## Farben (`theme.css`, optional)
 
-Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--text`, `--text-dim`, `--accent`, `--danger`, `--good`, `--font-head`, `--font-body`, `--font-flavor` (Stimmungstexte, Standard: wie `--font-head`), `--radius`, optional `--clock-face`, `--clock-rim`, `--clock-tick`, `--clock-hand` (Zifferblatt, ab 0.8.0), `--clock-sand`, `--clock-frame` (Sanduhr, ab 0.9.0). Externe Adressen (`url(https://…)`) sind nicht vorgesehen; Bilder und Schriften kommen über `visuals.json`.
+Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--text`, `--text-dim`, `--accent`, `--danger`, `--good`, `--font-head`, `--font-body`, `--font-flavor` (Stimmungstexte, Standard: wie `--font-head`), `--radius`, optional `--clock-face`, `--clock-rim`, `--clock-tick`, `--clock-hand` (Zifferblatt, ab 0.8.0), `--clock-sand`, `--clock-frame` (Sanduhr, ab 0.9.0). Ab 0.30.0 optional für die Darstellung „Brettspiel“: `--table` (Tischplatte), `--paper` und `--paper-edge` (Kartenkarton und Kante), `--wood` (Holzrand des Würfelbereichs), `--felt` (Filzboden der Würfelschale). Ohne Angabe werden sie aus den übrigen Farben gemischt. Externe Adressen (`url(https://…)`) sind nicht vorgesehen; Bilder und Schriften kommen über `visuals.json`.
 
 ## Abstrakte IDs
 
