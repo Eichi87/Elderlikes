@@ -474,10 +474,19 @@ export function nextAdventure(s) {
 }
 
 function fillSlot(s, ix, i, hidden = !!s.hiddenNew) {
+  drawIntoSlot(s, ix, i, vacateSlot(s, i), hidden);
+}
+
+/** Platz räumen (Sturmmarken zurück in den Vorrat, §28.1); liefert die Karte, die nicht sofort wiederkommen soll. */
+function vacateSlot(s, i) {
   const avoid = s.board[i] ? s.board[i].id : null;
-  // Sturmmarken eines abgelösten Abenteuers gehen zurück in den Vorrat (§28.1).
   if (s.board[i] && (s.board[i].storms || []).length && s.stormPool) s.stormPool = shuffle(s, [...s.stormPool, ...s.board[i].storms]);
   s.board[i] = null;
+  return avoid;
+}
+
+/** Leeren Platz mit der nächsten Stapelkarte füllen; trägt sie ein Sperrsymbol, wird der Würfel jetzt gesperrt (§3). */
+function drawIntoSlot(s, ix, i, avoid, hidden = !!s.hiddenNew) {
   const id = drawAdventure(s, ix, 'adventure', avoid);
   if (!id) {
     s.board[i] = null;
@@ -488,7 +497,11 @@ function fillSlot(s, ix, i, hidden = !!s.hiddenNew) {
   if (hidden && ix.adventures[id].back) slot.hidden = true;
   s.board[i] = slot;
   const card = ix.adventures[id];
-  if (card.lock && !slot.hidden) lockDie(s, card.lock, slot.uid);
+  if (card.lock && !slot.hidden) {
+    // Eigener Verlaufseintrag, damit die Sperre als Folge der neuen Karte erscheint, nicht des alten Abenteuers.
+    log(s, 'adventureDrawn', { adventure: id });
+    lockDie(s, card.lock, slot.uid);
+  }
 }
 
 // ---------------------------------------------------------------- Verdeckte Abenteuer, Etappen, Spezialabenteuer (§26, ab 0.18.0)
@@ -2165,8 +2178,10 @@ function attemptSucceeded(s, ix) {
   } else p.trophies.push({ kind: 'adventure', id: slot.id, value: card.trophy, portal: !!slot.portal, ...(card.deck ? { deck: card.deck } : {}), ...(card.special ? { special: true } : {}) });
   shareFame(s, p, at.assisters, card.trophy);
   for (const q of s.players) if (q.location === slot.uid) q.location = 'base';
-  if (slot.portal || slot.special) s.board.splice(index, 1);
-  else fillSlot(s, ix, index);
+  // §6.6: erst die Belohnung, dann wird ein normales Abenteuer ersetzt. Der Platz bleibt bis dahin leer.
+  const replace = !(slot.portal || slot.special);
+  const avoid = replace ? vacateSlot(s, index) : null;
+  if (!replace) s.board.splice(index, 1);
   log(s, 'adventureWon', { pid: p.id, adventure: slot.id });
   at.done = 'success';
   if (slot.gateFor) sealGate(s, ix, slot, false);
@@ -2180,6 +2195,7 @@ function attemptSucceeded(s, ix) {
   }
   applyEffects(s, ix, card.reward, { pid: p.id });
   fireTriggers(s, ix, p, 'adventureWon');
+  if (replace && !s.board[index]) drawIntoSlot(s, ix, index, avoid);
 }
 
 /** Ellenbogen-Modus: Wer geholfen hat, erhält die Hälfte des Ruhms (aufgerundet), der Rest geht an den Spieler. */

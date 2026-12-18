@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, apply, chooseAction } from '../engine/index.js';
-import { sectionize, rowsOf, splitAtClock, newsKind, turnsOf } from '../ui/news.js';
+import { sectionize, rowsOf, splitAtClock, splitAfterOutcome, newsKind, turnsOf } from '../ui/news.js';
 import { cuesForEntries } from '../ui/fx.js';
 import { loadBuiltin } from './helpers.mjs';
 
@@ -57,4 +57,36 @@ test('Verlauf: Einträge tragen Zug, Runde und Spieler und lassen sich nach Züg
   // Alte Spielstände ohne Zugnummer: ein gemeinsamer Block.
   assert.equal(turnsOf([E('event'), E('doom')]).length, 1);
   assert.equal(turnsOf([E('event'), E('doom')])[0].t, null);
+});
+
+test('Neue Karte mit Sperre: erst Belohnung (§6.6), dann eigene Meldung „Neue Karte“ (0.32.1)', async () => {
+  const { fixturePack, setFaces, A } = await import('./helpers.mjs');
+  const pk = await fixturePack();
+  const locked = pk.adventures.find((a) => a.id !== 'archiv' && !a.portal && !a.special && !a.deck);
+  pk.adventures = pk.adventures.map((a) => (a.id === 'archiv' ? { ...a, tasks: [{ conds: [{ sym: 'sym_b' }] }], midnight: [] } : a.id === locked.id ? { ...a, lock: 'die_bonus_1' } : a));
+  let s = createGame(pk, { seed: 7, characters: ['ilsa', 'odran'] });
+  Object.assign(s, { event: null, locks: {}, pending: [] });
+  s.turn.index = 0;
+  s.turn.phase = 'move';
+  s.board[0] = { uid: 'slotA', id: 'archiv', portal: false, monsters: [] };
+  s.board = s.board.map((sl, i) => (i > 0 && sl && sl.id === locked.id ? null : sl));
+  s.decks.adventure = [locked.id, ...s.decks.adventure.filter((x) => x !== locked.id)];
+  for (const p of s.players) p.location = 'base';
+  s = apply(s, pk, { type: 'move', to: 'slotA' });
+  s = apply(s, pk, { type: 'roll' });
+  setFaces(s, ['sym_b', A(1), A(1), A(1), A(1), A(1)]);
+  const n0 = s.log.length;
+  const d = s.turn.attempt.dice.find((x) => x.st === 'pool');
+  s = apply(s, pk, { type: 'solve', task: 't0', dice: [d.inst] });
+  const keys = s.log.slice(n0).map((e) => e.key);
+  const won = keys.indexOf('adventureWon');
+  const drawn = keys.indexOf('adventureDrawn');
+  assert.ok(won >= 0 && drawn > won, `neue Karte nach dem Sieg: ${keys.join(',')}`);
+  assert.equal(keys[drawn + 1], 'dieLocked');
+  assert.equal(s.board[0].id, locked.id);
+  const { before } = splitAtClock(s.log.slice(n0));
+  const { outcome, later } = splitAfterOutcome(before);
+  assert.ok(!outcome.some((e) => e.key === 'dieLocked'), 'Sperre nicht im Ergebnisfenster');
+  assert.deepEqual(later.map((e) => e.key).slice(0, 2), ['adventureDrawn', 'dieLocked']);
+  assert.equal(sectionize(later)[0].tone, 'bad');
 });

@@ -866,7 +866,7 @@
     "flavor": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Stimmungstexte ohne Spielwirkung (§31): Einleitung, Rundenstart, Mitternacht, Erwachen, Endkampf-Runden, Sieg, Niederlage.",
+      "description": "Stimmungstexte ohne Spielwirkung (§31): Einleitung, Rundenstart, Mitternacht, Erwachen, Endkampf-Runden, Sieg, Niederlage, Basis (Bild der Basis-Seite, ab 0.32.1).",
       "properties": {
         "intro": {
           "type": "array",
@@ -1025,6 +1025,32 @@
           }
         },
         "defeat": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/text"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "common.schema.json#/$defs/text"
+                  },
+                  "boss": {
+                    "$ref": "common.schema.json#/$defs/id"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "base": {
           "type": "array",
           "maxItems": 40,
           "items": {

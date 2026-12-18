@@ -3,6 +3,7 @@
  "background": "images/hintergrund.svg",
  "backgroundOpacity": 0.3,
  "cards": {
+  "base": "images/orte/seemannsheim.svg",
   "bootsschuppen": "images/orte/bootsschuppen.svg",
   "raeucherei": "images/orte/raeucherei.svg",
   "seefahrerbibliothek": "images/orte/seefahrerbibliothek.svg",

@@ -4,6 +4,22 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.33.0] – 2026-12-18
+
+Daniels Rückmeldung: Reihenfolge in der Übersicht nicht erkennbar, Sperrhinweis zu früh, Seemannsheim zu karg.
+
+### Neu
+- **Aufgaben der Reihe nach:** Muss ein Abenteuer in Reihenfolge gelöst werden (auch durch ein Monster mit Reihenfolge), zeigen die Kacheln der Übersicht nummerierte Schritte 1, 2, 3 mit gepunkteter Linie und das Schild „⇣ Reihenfolge einhalten“. Auf der großen Karte sind die Aufgaben ebenfalls nummeriert, darüber steht kurz „Der Reihe nach lösen: immer nur die oberste noch offene Aufgabe.“ Gelöste Schritte werden grün.
+- **Seemannsheim mit Leben:** Die Basis hat ein eigenes Bild (Seemannsheim am Kai bei Nacht), einen wechselnden Stimmungstext und statt der nackten Liste drei Stationen mit Symbol und Erklärung: was der Hafenarzt heilt, was beim Treibgut welches Würfelsymbol bringt, was der Trödler gegen Trophäen anbietet (mit eigenem Trophäenstand). Dazu das Schild „Sicherer Hafen“, ein Satz zur Regel und die Figuren vor Ort mit Bild. Die Aktionsseite der Basis zeigt Bild, Stimmungstext, Stationssymbole und die aktuellen Werte beim Hafenarzt.
+- Für Pakete: `visuals.json` → `cards.base` (Bild der Basis) und `modules.json` → `flavor.base` (Stimmungstexte der Basis, wechseln mit jedem Zug).
+- Kingsport 1.5.0: Bild und sechs Stimmungstexte fürs Seemannsheim (braucht App 0.33.0).
+
+### Behoben
+- **Würfelsperre einer neuen Karte kam zu früh:** Wurde nach einem bestandenen Abenteuer eine Karte mit Sperrsymbol nachgezogen, stand „Ein … wird gesperrt“ schon im Ergebnisfenster des alten Abenteuers, noch vor der Belohnung. Jetzt gilt die Reihenfolge aus den Regeln (§6.6): erst Belohnung, dann wird die Karte ersetzt. Die Sperre erscheint danach in einer eigenen Meldung „Neue Karte: …“.
+
+### Geändert
+- Offline-Cache `elderlikes-0.33.0`.
+
 ## [0.32.0] – 2026-12-18
 
 Mehr Haptik im Spiel (Daniels Wahl aus den Vorschlägen).

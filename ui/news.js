@@ -26,6 +26,7 @@ const STARTERS = {
   clockTick: 'clock',
   searched: 'search',
   stole: 'good',
+  adventureDrawn: 'bad',
 };
 
 /** Ressourcenänderung eines Eintrags als Effekt (wie in Paketdaten), sonst null. */
@@ -119,6 +120,18 @@ export function splitAtClock(entries) {
     round: round ? round.round : null,
     flavor: fl ? fl.text : null,
   };
+}
+
+/**
+ * Teilt die Einträge eines Zugs hinter dem Ausgang eines Versuchs an der ersten neu gezogenen Karte
+ * (`adventureDrawn`, ab 0.32.1): Was die neue Karte auslöst (z. B. eine Würfelsperre), gehört nicht mehr
+ * zur Belohnung des alten Abenteuers, sondern erscheint als eigene Meldung danach.
+ */
+export function splitAfterOutcome(entries) {
+  const o = entries.findLastIndex((e) => OUTCOME.has(e.key));
+  const d = o < 0 ? -1 : entries.findIndex((e, i) => i > o && e.key === 'adventureDrawn');
+  if (d < 0) return { outcome: entries, later: [] };
+  return { outcome: entries.slice(0, d), later: entries.slice(d) };
 }
 
 /** Art der Meldung für eine Gruppe von Einträgen: 'outcome', 'big', 'small' oder null (nichts zu melden). */
