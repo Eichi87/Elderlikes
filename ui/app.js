@@ -884,7 +884,8 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
     .join('') + (extraFree ? `<li class="task slot-extra"><span class="mslot">${esc(t('game.slotExtra'))}</span></li>` : '');
   const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
   const expanded = focus || ui.expanded === slot.uid || attempt;
-  return `<article class="card ${slot.portal ? 'portal' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
+  const fitArt = attempt ? artHtml(slot.id, 'art banner fit', card.name) : '';
+  return `${fitArt ? `<div class="art-fit" aria-hidden="true">${fitArt}</div>` : ''}<article class="card ${slot.portal ? 'portal' : ''} ${fitArt ? 'has-fit' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${attempt ? '' : artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}" data-tip="trophy">${card.trophy}</span></header>
     ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}

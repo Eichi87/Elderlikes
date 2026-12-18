@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.31.3] – 2026-12-17
+## [0.31.4] – 2026-12-17
 
 Klänge: Daniel hört am Android-Handy (Chrome) nur die Musik, keine Klänge. Die Klänge selbst wurden seit 0.11 nicht verändert; die Musik läuft über ein Audio-Element, die Klänge über Web Audio.
 
@@ -15,6 +15,17 @@ Klänge: Daniel hört am Android-Handy (Chrome) nur die Musik, keine Klänge. Di
 ### Behoben
 - Die Klangausgabe wird jetzt schon bei der ersten Berührung irgendwo (nicht nur auf Knöpfen) und beim Zurückkehren in die App freigeschaltet.
 - Paket-Klänge werden dekodiert, ohne vor der ersten Berührung eine Klangausgabe anzulegen (die Browser sonst angehalten lassen können).
+
+### Geändert
+- Offline-Cache `elderlikes-0.31.4`.
+
+## [0.31.3] – 2026-12-17
+
+### Behoben
+- **Illustration beim Würfeln:** Seit 0.26.0 verschwand das Kartenbild, sobald gewürfelt wurde, damit die Karte ganz sichtbar bleibt. Jetzt steht das Bild über der Karte und nimmt genau den freien Platz ein (höchstens 200 px). Wird es eng, wird nur das Bild kleiner, die Karte selbst bleibt vollständig; unter etwa 44 px entfällt das Bild ganz statt als schmaler Streifen. Gilt in beiden Darstellungen. (Daniels Rückmeldung: „keine Illustration mehr“.)
+- Zahlen in der Buchschrift stehen überall als Versalziffern.
+
+### Geändert
 - Offline-Cache `elderlikes-0.31.3`.
 
 ## [0.31.2] – 2026-12-17
