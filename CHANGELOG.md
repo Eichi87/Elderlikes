@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.32.0] – 2026-12-18
+
+Mehr Haptik im Spiel (Daniels Wahl aus den Vorschlägen).
+
+### Neu
+- **Karten drehen sich um:** Wird an einem Platz eine neue Karte aufgedeckt (neues Abenteuer, verdeckte Karte wird offen), hebt sie sich, zeigt kurz die dunkle Rückseite und klappt herum, mit Kartengeräusch. Auch die Kacheln der Übersicht drehen sich. Beim Blättern zur nächsten Karte schlägt sie leise wie eine Seite um.
+- **Würfel auf Holz:** Der Wurfklang ist neu: kurzes Schütteln, dann schlägt jeder Würfel auf der Tischplatte auf, springt zwei-, dreimal nach, stößt an andere und rollt aus, passend zur Landung der Würfel. Die Würfel stauchen sich beim Aufschlag und wackeln kurz aus. Antippen und Würfel wählen klingen nach Holz statt nach Piepton.
+- **Marken fallen:** Steigt die Verhängnisleiste, fällt die neue Marke von oben auf ihr Feld und federt nach.
+- Neuer Klang-Anlass `flip` für Pakete (`sounds.json`).
+- Die Bewegungen gibt es nur in der Darstellung „Brettspiel“ und nicht bei „Bewegung reduzieren“. Die Klänge gelten in beiden Darstellungen, das leise Umblättern nur im Brettspiel-Look.
+
+### Geändert
+- Offline-Cache `elderlikes-0.32.0`.
+
 ## [0.31.5] – 2026-12-18
 
 Daniels Rückmeldung: „In der Ausrüstung muss ich oben meine Stats sehen“ und „beim Auswählen der Würfel darf das Panel nicht so rumjerken“.

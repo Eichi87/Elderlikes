@@ -134,6 +134,40 @@ function render() {
   ui.solvedNow = new Set();
   ui.shake = false;
   if (rolled) animateRolls(app, randomFaceHtml);
+  rememberCards();
+}
+
+// ---------------------------------------------------------------- Karten umdrehen (ab 0.32.0)
+// Neu aufgedeckte Karten (anderes Abenteuer im selben Platz, verdeckt → offen) drehen sich um und machen
+// das Kartengeräusch. Im Brettspiel-Look blättert auch der Wechsel zur nächsten Karte leise um.
+const seen = { on: false, focus: null, slots: new Map(), reveal: false, turn: false };
+const slotKey = (slot) => `${slot.id}${slot.hidden ? ':h' : ''}`;
+
+function flipClass(slot, focus) {
+  if (!seen.on) return '';
+  const was = seen.slots.get(slot.uid);
+  if (was !== undefined && was !== slotKey(slot)) {
+    seen.reveal = true;
+    return 'flip-reveal';
+  }
+  if (focus && seen.focus !== null && seen.focus !== slot.uid) {
+    seen.turn = true;
+    return 'flip-in';
+  }
+  return '';
+}
+
+function rememberCards() {
+  if (ui.screen !== 'game' || !ui.state) {
+    Object.assign(seen, { on: false, focus: null, slots: new Map(), reveal: false, turn: false });
+    return;
+  }
+  if (seen.reveal) sound.play('flip', 0.05);
+  else if (seen.turn && look.getLook() === 'board') sound.play('flip', 0, 0.3);
+  seen.reveal = seen.turn = false;
+  seen.slots = new Map(ui.state.board.filter(Boolean).map((sl) => [sl.uid, slotKey(sl)]));
+  seen.focus = ui.map ? '#map' : focusUid(ui.state);
+  seen.on = true;
 }
 
 /** Musik-Szene passend zum Bildschirm und zur Spiellage. */
@@ -894,7 +928,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
   const here = s.players.filter((p) => p.location === slot.uid).map(playerLabel);
   const expanded = focus || ui.expanded === slot.uid || attempt;
   const fitArt = attempt ? artHtml(slot.id, 'art banner fit', card.name) : '';
-  return `${fitArt ? `<div class="art-fit" aria-hidden="true">${fitArt}</div>` : ''}<article class="card ${slot.portal ? 'portal' : ''} ${fitArt ? 'has-fit' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
+  return `${fitArt ? `<div class="art-fit" aria-hidden="true">${fitArt}</div>` : ''}<article class="card ${flipClass(slot, focus || !!attempt)} ${slot.portal ? 'portal' : ''} ${fitArt ? 'has-fit' : ''} ${attempt ? 'current' : ''} ${focus ? 'focus' : ''}" ${interactive ? `data-act="expand" data-uid="${slot.uid}"` : ''}>
     ${attempt ? '' : artHtml(slot.id, `art banner ${expanded ? '' : 'slim'}`, card.name)}
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}" data-tip="trophy">${card.trophy}</span></header>
     ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
@@ -1051,14 +1085,14 @@ function mapHtml(s) {
     if (slot.hidden) {
       const back = card.back || {};
       const mons = slot.monsters.filter((m) => !m.defeated);
-      return `<button class="tile hidden-card ${slot.uid === sel ? 'sel' : ''}" data-act="focus" data-uid="${slot.uid}">
+      return `<button class="tile hidden-card ${flipClass(slot, false)} ${slot.uid === sel ? 'sel' : ''}" data-act="focus" data-uid="${slot.uid}">
       <span class="tile-head"><b>${esc(back.name || t('card.hidden'))}</b>${back.difficulty ? `<span class="badge diff ${back.difficulty}">${esc(t('diff.' + back.difficulty))}</span>` : ''}</span>
       <span class="tile-foot"><small>${esc(t('card.hidden'))}</small>${gateBadges(s, slot)}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${who(slot.uid)}</span></button>`;
     }
     const tasks = E.tasksOf(s, ui.pack, slot);
     const free = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
     const mons = slot.monsters.filter((m) => !m.defeated);
-    return `<button class="tile ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''} ${slot.gate ? 'gated' : ''}" data-act="focus" data-uid="${slot.uid}">
+    return `<button class="tile ${flipClass(slot, false)} ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''} ${slot.gate ? 'gated' : ''}" data-act="focus" data-uid="${slot.uid}">
       <span class="tile-head"><b>${esc(card.name)}</b>${lockMarkHtml(card.lock)}<span class="trophy">${card.trophy}</span></span>
       <span class="tile-tasks">${tasks.map((tk) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
       <span class="tile-fx"><span class="fx-row good" title="${esc(t('fx.onWin'))}"><span class="fx-mark" aria-label="${esc(t('fx.onWin'))}">✓</span>${effectChips(card.reward, { short: true })}</span><span class="fx-row bad" title="${esc(t('fx.onLose'))}"><span class="fx-mark" aria-label="${esc(t('fx.onLose'))}">✗</span>${effectChips(card.penalty, { short: true })}</span></span>

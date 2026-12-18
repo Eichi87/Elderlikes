@@ -5,7 +5,7 @@
 /** Alle Anlässe, für die es einen Klang gibt. Pakete verwenden dieselben Namen. */
 export const CUES = Object.freeze([
   'tap', 'select', 'roll', 'solve', 'success', 'failure', 'monster', 'doom', 'key',
-  'midnight', 'event', 'gain', 'hurt', 'danger', 'boss', 'turn', 'victory', 'defeat', 'tick', 'tock',
+  'midnight', 'event', 'gain', 'hurt', 'danger', 'boss', 'turn', 'victory', 'defeat', 'tick', 'tock', 'flip',
 ]);
 
 const STORE_KEY = 'elderlikes.sound';
@@ -124,18 +124,50 @@ function noise(out, t, { dur = 0.05, filter = 'bandpass', f = 2500, q = 1, to, .
 
 const N = (semi) => 440 * Math.pow(2, semi / 12); // Halbtöne relativ zu A4
 
+/**
+ * Holzanschlag (ab 0.32.0): dumpfer Körper der Tischplatte, kurzes Klopfen und ein heller Klick der Würfelkante.
+ * `size` 0–1 verschiebt den Klang von klein/hell zu groß/dumpf.
+ */
+function knock(o, t, { peak = 0.5, size = 0.5 } = {}) {
+  const body = 150 + (1 - size) * 140 + Math.random() * 30;
+  tone(o, t, { freq: body, to: body * 0.82, slide: 0.08, type: 'sine', a: 0.001, peak: peak * 0.7, d: 0.07 + size * 0.05 });
+  noise(o, t, { filter: 'bandpass', f: 700 + Math.random() * 400, q: 1.4, dur: 0.035, a: 0.001, peak: peak * 0.6 });
+  noise(o, t, { filter: 'bandpass', f: 3200 + Math.random() * 1800, q: 3, dur: 0.008, a: 0.0005, peak: peak * 0.45 });
+}
+
 /** Eingebaute Klänge. Jeder erhält Ausgang und Startzeit. */
 const SYNTH = {
-  tap: (o, t) => tone(o, t, { freq: 1200, type: 'sine', peak: 0.08, d: 0.04 }),
-  select: (o, t) => tone(o, t, { freq: 900, to: 1300, slide: 0.05, type: 'triangle', peak: 0.14, d: 0.07 }),
+  // Antippen und Würfel wählen (ab 0.32.0): Holz statt Piepton.
+  tap: (o, t) => knock(o, t, { peak: 0.22, size: 0.2 }),
+  select: (o, t) => {
+    knock(o, t, { peak: 0.35, size: 0.3 });
+    noise(o, t + 0.045, { filter: 'bandpass', f: 4800, q: 4, dur: 0.008, a: 0.0005, peak: 0.2 });
+  },
+  // Karte umdrehen (ab 0.32.0): Karton wischt durch die Luft und klappt auf den Tisch.
+  flip: (o, t) => {
+    noise(o, t, { filter: 'bandpass', f: 1400, to: 4200, q: 0.9, dur: 0.16, a: 0.05, peak: 0.22 });
+    noise(o, t + 0.17, { filter: 'lowpass', f: 1600, to: 500, dur: 0.05, a: 0.002, peak: 0.45 });
+    tone(o, t + 0.17, { freq: 140, to: 110, slide: 0.05, type: 'sine', a: 0.002, peak: 0.18, d: 0.06 });
+  },
   roll: (o, t) => {
-    // Rasseln: viele kurze, unregelmäßige Klicks, die leiser werden.
-    let x = t;
-    for (let i = 0; i < 11; i++) {
-      x += 0.025 + Math.random() * 0.045;
-      noise(o, x, { f: 1800 + Math.random() * 2200, q: 2.5, dur: 0.03, peak: 0.9 * (1 - i / 14) });
-      if (i % 3 === 0) tone(o, x, { freq: 200 + Math.random() * 120, type: 'triangle', peak: 0.12, d: 0.04 });
+    // Würfel auf Holz (ab 0.32.0): kurzes Schütteln in der Hand, dann schlägt jeder Würfel auf der
+    // Tischplatte auf, springt zwei-, dreimal immer flacher nach, stößt an andere und rollt aus.
+    // Die Aufschläge liegen auf der Wurf-Animation (Landung ab etwa 0,3 s, je Würfel 70 ms später).
+    for (let i = 0; i < 5; i++) noise(o, t + i * 0.03 + Math.random() * 0.01, { f: 2400 + Math.random() * 1500, q: 3, dur: 0.012, a: 0.001, peak: 0.12 });
+    const dice = 5;
+    for (let i = 0; i < dice; i++) {
+      let x = t + 0.24 + i * 0.07 + Math.random() * 0.025;
+      let gap = 0.075 + Math.random() * 0.03;
+      let p = 0.75 - i * 0.05;
+      for (let b = 0; b < 3; b++) {
+        knock(o, x, { peak: p, size: 0.45 + Math.random() * 0.2 });
+        x += gap;
+        gap *= 0.62;
+        p *= 0.45;
+      }
+      if (Math.random() < 0.5) noise(o, x + 0.02, { f: 4200 + Math.random() * 1500, q: 4, dur: 0.01, a: 0.001, peak: 0.18 });
     }
+    noise(o, t + 0.3, { filter: 'lowpass', f: 520, to: 180, dur: 0.45, a: 0.05, peak: 0.16 });
   },
   solve: (o, t) => {
     tone(o, t, { freq: N(7), type: 'triangle', peak: 0.25, d: 0.25 });
