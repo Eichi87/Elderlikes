@@ -244,6 +244,26 @@ def spiegelwelt(s):
     s.station(60, 110, .5, AMBER)
 
 # ---------------- Crew ----------------
+@adv
+def base(s):
+    """Basis: Kommandodeck mit Panoramafenster zum Gasriesen, Konsolen, Krankenstation und Frachtdepot."""
+    fy = s.wall('#1e2633', '#10151d', 116)
+    s.window(70, 10, 220, 74, 14, planet=(230, 90, 60), stars=30)
+    s.add(f'<path d="M180 10 v74" stroke="{HULL3}" stroke-width="4"/>')
+    s.station(110, 40, .35, AMBER)
+    s.console(60, 96, 80, 22, CYAN)
+    s.console(220, 96, 80, 22, AMBER)
+    s.add(f'<ellipse cx="180" cy="126" rx="44" ry="8" fill="{HULL3}"/><ellipse cx="180" cy="124" rx="36" ry="5" fill="{CYAN}" opacity=".25"/>')
+    s.glow(180, 112, 30, CYAN, .35)
+    s.add(f'<g opacity=".8"><circle cx="180" cy="108" r="12" fill="none" stroke="{CYAN}" stroke-width="1"/><ellipse cx="180" cy="108" rx="12" ry="4" fill="none" stroke="{CYAN}" stroke-width="1"/></g>')
+    s.door(8, 34, 44, 82, light=GREEN)
+    s.add(f'<path d="M24 52 h12 M30 46 v12" stroke="{GREEN}" stroke-width="3"/>')
+    s.crates(308, 116, 2, .7)
+    s.add(f'<path d="M300 40 h50" stroke="{AMBER}" stroke-width="2" opacity=".6"/>')
+    s.beacon(330, 28, AMBER)
+    s.person(150, 134, 1.1, HULL2, CYAN)
+    s.person(212, 134, 1.05, HULL2, AMBER)
+
 def bust(s, bg, suit, stripe, skin='#c8936a', hair=None, hair_c='#2a1a12', extra=None, back=None, visor=False):
     S = SQ
     s.add(f'<rect width="{S}" height="{S}" fill="{s.rad([(0, bg), (1, SPACE)], cx=.6, cy=.35, r=.8)}"/>')

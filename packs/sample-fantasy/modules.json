@@ -1337,6 +1337,14 @@
     "defeat": [
       "Die Burg steht noch. Aber niemand wohnt mehr darin.",
       "Im Tal erzählt man sich bald, auf dem Pass habe es nie eine Feste gegeben."
+    ],
+    "base": [
+      "Im Burghof brennt das Wachfeuer die ganze Nacht. Wer hereinkommt, bekommt einen Becher Würzwein und keine Fragen.",
+      "Der Feldscher hat sein Zelt neben dem Brunnen aufgeschlagen. Die Leinen sind frisch gewaschen, die Messer auch.",
+      "Der Quartiermeister zählt Pfeile, Brot und Lampenöl. Für eine Trophäe aus den Bergen rückt er auch das gute Schwert heraus.",
+      "In der Waffenkammer riecht es nach Öl und kaltem Eisen. Irgendwo unter den alten Schilden liegt noch etwas Brauchbares.",
+      "Auf dem Wehrgang zählen die Wachen die Feuer im Tal. Es waren schon mehr.",
+      "Die Burgkatze schläft auf den Mehlsäcken. Solange sie ruhig liegt, ist der Nebel noch draußen."
     ]
   }
 }

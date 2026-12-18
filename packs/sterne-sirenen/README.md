@@ -4,7 +4,7 @@ Generisches Sci-Fi-Paket: Raumstation Nadir kreist hinter dem letzten Sprungtor 
 
 | Datei/Ordner | Inhalt |
 |---|---|
-| `*.json`, `theme.css` | Paketdaten (Paketformat 1, eingebaut ab App 0.33.0) |
+| `*.json`, `theme.css` | Paketdaten (Paketformat 1, eingebaut ab App 0.34.0) |
 | `visuals.json`, `images/` | Titelbild, Hintergrund, 47 Kartenbilder (Crew, Sektoren, Anomalien, Eindringlinge, Katastrophen, Funksprüche), Ressourcen- und Bordzeit-Symbole, Uhr als Segmentring |
 | `sounds.json`, `music/`, `sounds/` | 5 Musikstücke (Kommandodeck, Bordzeit, Rotalarm, Entwarnung, Funkstille), 10 Klänge inkl. Relais-Ticken |
 | `modules.json` | Stimmungstexte (Einleitung je Katastrophe, Runde, Schichtende, Erwachen, Endkampf, Sieg, Niederlage) |

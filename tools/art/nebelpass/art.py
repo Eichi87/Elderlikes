@@ -332,6 +332,39 @@ def unter_dem_nebel(s):
     s.glow(180, 40, 30, SILVER, .4)
 
 # ---------------- Helden ----------------
+@adv
+def base(s):
+    """Basis: Burghof bei Nacht mit Wachfeuer, Feldscherzelt, Waffenkammertor und Wagen des Quartiermeisters."""
+    s.sky('#0a1214', '#1a2826', '#34463f')
+    s.stars(22, 0, 50)
+    s.moon_(318, 24, 9)
+    s.mountains(70, 5, '#1c2a28', False, 1.0, hmax=50)
+    s.add(f'<rect y="40" width="360" height="62" fill="#2a302b"/>')
+    for x in range(0, 360, 24):
+        s.add(f'<rect x="{x}" y="32" width="14" height="10" fill="#2a302b"/>')
+    for y in range(52, 100, 14):
+        off = 0 if (y // 14) % 2 else 18
+        s.add(f'<path d="M{off} {y} h360" stroke="#1c211d" stroke-width="1" stroke-dasharray="30 6"/>')
+    s.tower(30, 102, 40, 92, roof=True, c='#353b36', lit=True)
+    s.arch(150, 60, 40, 42, fill='#0a0d0c', frame=STONE)
+    s.add(f'<g stroke="#5a4a32" stroke-width="2"><path d="M152 70 h36 M152 82 h36 M152 94 h36"/></g>')
+    s.add(f'<path d="M162 78 l16 -12 M162 66 l16 12" stroke="{SILVER}" stroke-width="2" opacity=".6"/>')
+    s.banner(196, 46, 30)
+    s.torch(126, 62); s.torch(236, 62)
+    s.add(f'<rect y="100" width="360" height="40" fill="{s.lin([(0, "#2a2620"), (1, "#141210")])}"/>')
+    s.add(f'<path d="M62 120 L92 84 L122 120Z" fill="#d8ccb0"/><path d="M92 84 L92 120" stroke="#8a7a5a"/><path d="M84 120 L92 102 L100 120Z" fill="#2a2018"/>')
+    s.add(f'<path d="M82 92 h20 M92 86 v12" stroke="{BLOOD}" stroke-width="3"/>')
+    s.add(f'<g transform="translate(262 104)"><rect x="-34" y="0" width="68" height="18" fill="#5a3e24"/>'
+          f'<path d="M-34 0 Q0 -30 34 0Z" fill="#7a6a4a"/><circle cx="-22" cy="20" r="8" fill="none" stroke="#3a2818" stroke-width="3"/>'
+          f'<circle cx="22" cy="20" r="8" fill="none" stroke="#3a2818" stroke-width="3"/><path d="M34 12 l18 4" stroke="#3a2818" stroke-width="3"/></g>')
+    s.add(f'<rect x="234" y="96" width="10" height="8" fill="{GOLD}" opacity=".8"/><rect x="246" y="98" width="8" height="6" fill="#8a6a4a"/>')
+    s.glow(180, 120, 46, EMBER, .45)
+    s.add(f'<path d="M166 132 l28 -6 M166 126 l28 6" stroke="#3a2818" stroke-width="4"/>')
+    s.add(f'<path d="M180 128 q8 -10 2 -22 q-2 8 -8 10 q-6 -6 -2 -14 q-10 10 -4 26z" fill="{EMBER}"/><path d="M180 128 q4 -6 0 -12 q-4 6 -2 12z" fill="{TORCH}"/>')
+    s.cloaked(146, 136, .7, '#120c08', True, TORCH)
+    s.cloaked(214, 136, .72, '#120c08', False, TORCH, sword=True)
+    s.mist(110, .15)
+
 def bust(s, bg, cloak, trim, skin='#d8a882', hair=None, hair_c='#3a2a1a', extra=None, back=None, hood=False, beard=None):
     s.add(f'<rect width="{SQ}" height="{SQ}" fill="{s.rad([(0, bg), (1, NIGHT)], cx=.6, cy=.35, r=.8)}"/>')
     if back: back(s)
