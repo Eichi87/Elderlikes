@@ -1304,3 +1304,45 @@ button.suggest small { display: block; opacity: .85; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-look="clean"]) :is(.flip-in, .flip-reveal, .die.rolling.landed, .doomcells .dc.on.now) { animation: none; }
 }
+
+/* 0.32.1: Aufgaben in Reihenfolge – nummerierte Schritte mit Verbindungslinie, auch in der Übersicht. */
+.tnum { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--bg); font-style: normal; font-weight: 700; font-size: .72rem; font-family: var(--font-body); line-height: 1; position: relative; z-index: 1; }
+.tasks.ordered { position: relative; }
+.tasks.ordered > .task { align-items: center; }
+.tasks.ordered > .task { position: relative; }
+.tasks.ordered > .task.solved .tnum { background: var(--good); }
+.ordered-hint { margin: 0; font-size: .8rem; }
+.tile-tasks.ordered { position: relative; gap: 5px; }
+.tile-tasks.ordered .ttask { align-items: center; }
+.tile-tasks.ordered .tnum { width: 17px; height: 17px; font-size: .66rem; }
+.tile-tasks.ordered::before { content: ''; position: absolute; left: 8px; top: 10px; bottom: 10px; border-left: 2px dotted var(--accent); opacity: .7; }
+.badge.ordered { border-color: var(--accent); color: var(--accent); }
+
+/* 0.32.1: Basis mit Bild, Stimmungstext und Stationen statt nackter Liste. */
+.card.base.rich { gap: 8px; }
+.card.base.rich header { display: flex; align-items: center; gap: 8px; }
+.card.base.rich header h3 { flex: 1; }
+.badge.safe { border-color: var(--good); color: var(--good); }
+.base-flavor { margin: 0; font-family: var(--font-flavor, var(--font-head)); font-style: italic; color: var(--text-dim); font-size: .86rem; line-height: 1.35; }
+.stations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.station { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: calc(var(--radius) - 2px); background: color-mix(in srgb, var(--bg-elev) 70%, transparent); border: 1px solid var(--card-edge); }
+.st-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: .95rem; line-height: 1; color: var(--accent); border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.station.heal .st-ico, .st-ico.heal { color: #e07a6a; border-color: #e07a6a; background: color-mix(in srgb, #e07a6a 12%, transparent); }
+.station.shop .st-ico, .st-ico.shop { color: #d9b26a; border-color: #d9b26a; background: color-mix(in srgb, #d9b26a 12%, transparent); }
+.st-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.st-body b { font-family: var(--font-head); font-size: .98rem; }
+.st-body small { font-size: .8rem; }
+.st-body small { color: var(--text-dim); line-height: 1.35; }
+.st-body small .icon, .base-res .icon { width: 1em; height: 1em; vertical-align: -.12em; }
+.stable { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.srow { display: inline-flex; align-items: center; gap: 4px; }
+.srow .sym { width: 18px; height: 18px; display: inline-flex; }
+.base-rule { margin: 0; font-size: .8rem; }
+.here-avs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.here-av { display: inline-flex; align-items: center; gap: 4px; }
+.base-head { display: flex; flex-direction: column; gap: 6px; }
+.base-head .art.banner { margin-top: 0; width: 100%; margin-inline: 0; border-radius: var(--radius); }
+.station-blocks h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.station-blocks h3 .st-ico { width: 28px; height: 28px; font-size: .95rem; }
+.base-now { display: inline-flex; gap: 10px; font-family: var(--font-body); font-weight: 400; color: var(--text-dim); }
+:root:not([data-look="clean"]) .station { background: color-mix(in srgb, var(--paper, var(--bg-elev)) 55%, transparent); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }

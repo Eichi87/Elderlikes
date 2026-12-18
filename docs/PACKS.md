@@ -206,7 +206,7 @@ Leisten optional: `back` (`name`, `flavor`, `spaces`); `push`-Felder auf Feld 0 
 
 ### Stimmungstexte (ab App 0.26.0)
 
-`modules.json` optional: `flavor` mit den Listen `intro`, `round`, `midnight`, `awaken`, `battle`, `victory`, `defeat` (je höchstens 40 Einträge). Ein Eintrag ist ein Text (bis 600 Zeichen) oder `{ "text": "…", "boss": "<erzfeind-id>" }`. Eingänge, Leisten und Stapel optional: `intro` (ein Satz zu Spielbeginn). Keine Spielwirkung. Regeln: RULES.md §31.
+`modules.json` optional: `flavor` mit den Listen `intro`, `round`, `midnight`, `awaken`, `battle`, `victory`, `defeat` und ab App 0.33.0 `base` (Stimmungstext auf der Basis-Seite, wechselt mit jedem Zug) (je höchstens 40 Einträge). Ein Eintrag ist ein Text (bis 600 Zeichen) oder `{ "text": "…", "boss": "<erzfeind-id>" }`. Eingänge, Leisten und Stapel optional: `intro` (ein Satz zu Spielbeginn). Keine Spielwirkung. Regeln: RULES.md §31.
 
 ```json
 "flavor": {
@@ -279,7 +279,7 @@ Die App bringt für jeden Anlass einen selbst erzeugten Klang mit. Ein Paket kan
 ```
 
 - `cover`: Titelbild in der Spielvorbereitung. `background`: Bild hinter der ganzen Oberfläche, `backgroundOpacity` 0 bis 1 (Standard 0,22).
-- `cards`: Bild je Karten-ID aus `characters`, `adventures`, `monsters`, `bosses`, `events`, `items`. Unbekannte IDs meldet der Validator. Die App zeigt sie als Porträt (Figuren), Kopfbild (Abenteuer), Rundbild (Monster, Gegenstände, Figurenleiste) und Breitbild (Erzfeind, Ereignis, Endbildschirm).
+- `cards`: Bild je Karten-ID aus `characters`, `adventures`, `monsters`, `bosses`, `events`, `items`, ab App 0.33.0 zusätzlich `base` (Kopfbild der Basis, Format wie Abenteuer). Unbekannte IDs meldet der Validator. Die App zeigt sie als Porträt (Figuren), Kopfbild (Abenteuer), Rundbild (Monster, Gegenstände, Figurenleiste) und Breitbild (Erzfeind, Ereignis, Endbildschirm).
 - `icons`: Symbole für `res_health`, `res_sanity`, `res_clue`, `res_victory`, `res_key`, `res_doom` und `clock`, je genau eines von `svg` (wie in `dice.json`, `currentColor` übernimmt die Textfarbe) oder `file`.
 - `clockFace` (ab App 0.8.0): Darstellung der Uhr oben links. `style` ist `dial` (Standard: Zifferblatt, der Zeiger springt pro Zug ein Viertel weiter und erreicht oben Mitternacht) `ring` (Segmentring mit der Zahl der Züge bis Mitternacht, für Settings, in denen eine Uhr nicht passt) oder ab App 0.9.0 `hourglass` (Sanduhr: oben der Sand für die Züge bis Mitternacht, pro Zug rinnt ein Viertel durch; Sandfarbe `--clock-sand`, Gestell `--clock-frame`). Pakete mit `hourglass` sollten `minEngine` 0.9.0 setzen. `image` ersetzt das gezeichnete Zifferblatt durch ein eigenes Bild (quadratisch, wird rund beschnitten), der Zeiger kommt weiter von der App. Farben des gezeichneten Zifferblatts lassen sich in `theme.css` mit `--clock-face`, `--clock-rim`, `--clock-tick` und `--clock-hand` anpassen.
 - `fonts`: `head` für Überschriften, `body` für Text (`woff2`, `woff`, `ttf`, `otf`). Sie werden vor die Schriftliste aus `theme.css` gesetzt.

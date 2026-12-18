@@ -133,7 +133,8 @@ export function assetList(pack) {
 }
 
 function checkVisuals(def, ids, errors) {
-  const known = new Set(Object.values(ids).flatMap((s) => [...s]));
+  // `base`: Bild der Basis (Seemannsheim o. Ä.), ab App 0.32.1.
+  const known = new Set(['base', ...Object.values(ids).flatMap((s) => [...s])]);
   for (const id of Object.keys(def.cards || {})) {
     if (!known.has(id)) errors.push(`visuals.json.cards: unbekannte Karte "${id}"`);
   }

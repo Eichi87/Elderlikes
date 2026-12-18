@@ -376,6 +376,44 @@ def leng(s):
     s.fog(100, .14, '#cfd8e0')
 
 
+@adv
+def seemannsheim(s):
+    """Basis: warmes Licht im Seemannsheim am Kai, Hafenarzt-Laterne, Trödlerkarren, Treibgut am Ufer."""
+    s.sky('#071419', '#10282d', '#22403f')
+    s.stars(22, 50)
+    s.moon(60, 26, 9)
+    s.fog(84, .12)
+    s.sea(104, 60)
+    s.town(104, 250, 360, 10, 22, lit=.25)
+    s.lighthouse(338, 104, .45, beam=True, beam_dir=-1)
+    # Haus mit Giebel, Fachwerk und vielen warmen Fenstern
+    s.add(f'<path d="M96 110 V54 L150 22 L204 54 V110Z" fill="#0b1416"/>')
+    s.add(f'<path d="M90 56 L150 18 L210 56" stroke="{INK}" stroke-width="6" fill="none" stroke-linejoin="round"/>')
+    s.add(f'<rect x="176" y="22" width="10" height="22" fill="{INK}"/>')
+    s.add(f'<path d="M181 20 q-6 -8 2 -14 q8 -6 2 -14" stroke="#a9bdb5" stroke-width="2" fill="none" opacity=".25"/>')
+    for (x, y) in [(110, 62), (138, 62), (166, 62), (110, 86), (166, 86), (144, 34)]:
+        s.glow(x + 7, y + 8, 16, LAMP, .28)
+        s.add(f'<rect x="{x}" y="{y}" width="14" height="16" fill="{LAMP}" opacity=".85"/>')
+        s.add(f'<path d="M{x+7} {y} v16 M{x} {y+8} h14" stroke="{INK}" stroke-width="1.6"/>')
+    # Tür mit Laterne des Hafenarztes (rotes Kreuz)
+    s.add(f'<path d="M138 110 V90 q8 -8 16 0 V110Z" fill="#2a1a10"/>')
+    s.glow(146, 100, 14, LAMP, .35)
+    s.lamp(128, 84, .55, hang=False)
+    # Wirtshausschild mit Anker
+    s.add(f'<path d="M204 66 h22" stroke="{INK}" stroke-width="2.5"/><rect x="208" y="68" width="16" height="16" rx="2" fill="#3a2c1c" stroke="#c9a45c" stroke-width="1"/>')
+    s.add(f'<path d="M216 71 v10 m-4 -2 q4 4 8 0 m-6 -8 h4" stroke="#c9a45c" stroke-width="1.3" fill="none"/>')
+    # Kai, Poller, Trödlerkarren und Treibgut
+    s.add(f'<rect y="110" width="360" height="30" fill="{INK}"/>')
+    s.add(f'<path d="M0 110 h360" stroke="#1d3133" stroke-width="1.5"/>')
+    s.add(f'<path d="M232 110 h46 v-14 h-46z" fill="#1a1410"/><circle cx="242" cy="114" r="6" fill="{INK}" stroke="#3a2c1c" stroke-width="2"/><circle cx="268" cy="114" r="6" fill="{INK}" stroke="#3a2c1c" stroke-width="2"/>')
+    s.add(f'<path d="M236 96 l6 -8 h8 l-2 8z M254 96 l2 -10 h8 l2 10z" fill="#3a2c1c"/>')
+    s.lamp(272, 90, .45, hang=False)
+    s.crates(40, 110, n=3, s=.7)
+    s.add(f'<path d="M14 118 q20 -6 40 0" stroke="#3a2c1c" stroke-width="3" fill="none"/>')
+    s.add(f'<rect x="82" y="104" width="5" height="8" fill="#1d2a2c"/>')
+    s.person(120, 110, .55, lantern=True, facing=1)
+
+
 # ---------------- Ermittler ----------------
 def bust(s, bg, rim, hair=None, hat=None, collar=None, glasses=False, props=None, beard=False, scarf=None):
     S = SQ

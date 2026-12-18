@@ -122,6 +122,14 @@
       { "text": "Bei Ebbe sieht man jetzt die Dächer einer zweiten Stadt unter dem Hafen. Sie ist bewohnt.", "boss": "dagon" },
       { "text": "Die Stadt ist noch da. Nur die Zeit fließt jetzt in alle Richtungen zugleich.", "boss": "yog-sothoth" },
       "Die Lichter von Kingsport gehen eins nach dem anderen aus."
+    ],
+    "base": [
+      "Im Seemannsheim brennt die ganze Nacht Licht. Mutter Hallorans Suppe ist dünn, aber heiß, und niemand fragt, was draußen gewesen ist.",
+      "Der Hafenarzt schläft im Sessel neben dem Ofen, die Tasche schon gepackt. Er wird gebraucht, jede Nacht öfter.",
+      "Am Kai hat der Trödler seinen Karren aufgebaut: Messingkompasse, Rosenkränze, ein Revolver ohne Seriennummer. Er nimmt nur Dinge, die man nicht mehr haben möchte.",
+      "Die Flut hat wieder Treibgut an die Mauer gespült. Zwischen Tang und Planken glänzt etwas, das nicht aus dieser Gegend stammt.",
+      "Über dem Kamin hängt ein Anker, den niemand je auf einem Schiff gesehen hat. Die alten Matrosen grüßen ihn, wenn sie hereinkommen.",
+      "Durch die beschlagenen Fenster sieht man die Hafenglocke. Hier drinnen klingt sie fast freundlich."
     ]
   }
 }

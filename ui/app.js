@@ -7,7 +7,7 @@ import * as music from './music.js';
 import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesForEntries, shakeFor, animateRolls, reducedMotion } from './fx.js';
-import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles } from './news.js';
+import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, splitAfterOutcome, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles } from './news.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
@@ -905,8 +905,9 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
     return d ? d.covers : null;
   };
   const extraFree = freeDefs.filter((d) => d.type === 'extra').length;
+  const ordered = E.isOrdered(ix(), slot);
   const taskRows = tasks
-    .map((tk) => {
+    .map((tk, ti) => {
       const solved = attempt && attempt.solved.includes(tk.key);
       const mon = tk.monster ? slot.monsters.find((m) => m.uid === tk.monster) : null;
       const canSolve = attempt && attempt.rolled && open.includes(tk.key);
@@ -918,7 +919,7 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
         ? tk.conds.map((c, ci) => (covers.includes(ci) ? `<span class="mslot-cover">${condsHtml([c])}</span>` : condsHtml([c]))).join('')
         : condsHtml(tk.conds);
       return `<li class="task ${state} ${ui.solvedNow.has(tk.key) ? 'just-solved' : ''} ${mon ? 'has-monster' : ''} ${mark && !covers ? 'slot-free' : ''}">
-        <span class="conds">${condsMarked}</span>${mark}${taskGroup(card, tk)}
+        ${ordered ? `<i class="tnum" aria-label="${esc(t('game.step', { n: ti + 1 }))}">${ti + 1}</i>` : ''}<span class="conds">${condsMarked}</span>${mark}${taskGroup(card, tk)}
         ${mon ? `<small class="mon">${esc(ix().monsters[mon.id].name)}${monsterSlotNote(card, mon)}</small>` : ''}
         ${solved ? '<span class="ok">✓</span>' : canSolve ? `<button class="small ${possible ? 'primary' : ''}" data-act="solve" data-task="${tk.key}" ${possible ? '' : 'disabled'}>${t('game.solve')}</button>` : ''}
         ${canSolve && !possible ? missingHtml(tk) : ''}
@@ -933,7 +934,8 @@ function cardHtml(slot, { interactive = true, attempt = null, focus = false } = 
     <header><h3>${esc(card.name)}</h3><span class="trophy" title="${esc(t('game.trophyValue', { n: card.trophy }))}" data-tip="trophy">${card.trophy}</span></header>
     ${slot.portal || slot.special || slot.gate || slot.sealed || (slot.storms || []).length || E.isOrdered(ix(), slot) ? `<div class="badges">${slot.special ? `<span class="badge special">${esc(t('card.special'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${E.isOrdered(ix(), slot) ? `<span class="badge">⇣ ${t('game.ordered')}</span>` : ''}</div>` : ''}
     ${slot.gate ? `<p class="hint gate-hint">${esc(t('gate.openHint'))}</p>` : ''}
-    <ol class="tasks">${taskRows}</ol>
+    ${ordered && !attempt ? `<p class="hint ordered-hint">⇣ ${esc(t('game.orderedHint'))}</p>` : ''}
+    <ol class="tasks ${ordered ? 'ordered' : ''}">${taskRows}</ol>
     <dl class="fx">
       <dt class="good"><span class="fx-mark" aria-hidden="true">✓</span>${t('game.reward')}</dt><dd class="chips">${effectChips(card.reward)}</dd>
       <dt class="bad"><span class="fx-mark" aria-hidden="true">✗</span>${t('game.penalty')}</dt><dd class="chips">${effectChips(card.penalty)}</dd>
@@ -1012,12 +1014,52 @@ function hereHtml(s, uid) {
   return here.length ? `<small class="here">${t('game.here')}: ${esc(here.join(', '))}</small>` : '';
 }
 
+/** Stimmungstext der Basis (modules.flavor.base, ab 0.32.1): wechselt mit jedem Zug, ohne Zufall. */
+function baseFlavor(s) {
+  const list = E.flavorList(ix(), s, 'base');
+  return list.length ? list[((s.turn && s.turn.number) || 0) % list.length].text : '';
+}
+
+/** Stimmungstext der Basis als Absatz oder leer. */
+function baseFlavorHtml(s) {
+  const fl = baseFlavor(s);
+  return fl ? `<p class="flavor base-flavor">${esc(fl)}</p>` : '';
+}
+
+/** Die drei Stationen der Basis mit Symbol und kurzer Erklärung, was man dort bekommt. */
+function baseStationsHtml(s, p = null) {
+  const r = E.activeRules(s, ix());
+  const own = p ? E.trophyTotal(p) : null;
+  const res = (k) => `${iconHtml(k)}${esc(term(k))}`;
+  const heal = r.noFreeHeal
+    ? esc(t('base.healNoFree', { n: E.HEAL_FULL_ONE }))
+    : `${t('base.healFree', { res: res('res_health'), res2: res('res_sanity') })} · ${esc(t('base.healFull', { n: E.HEAL_FULL_ONE }))}`;
+  const search = [['sym_a', `−1 ${term('res_health')}/${term('res_sanity')}`], ['sym_b', `+1 ${term('res_clue')}`], ['sym_c', term('item_common')], ['sym_d', term('spell')]]
+    .map(([sym, txt]) => `<span class="srow">${symIcon(sym)}<span>${esc(txt)}</span></span>`)
+    .join('');
+  const shop = r.shopClosed ? esc(t('rule.shopClosed')) : esc(t('base.shopInfo'));
+  const st = (cls, ico, name, body) => `<li class="station ${cls}"><span class="st-ico" aria-hidden="true">${ico}</span><span class="st-body"><b>${esc(name)}</b><small>${body}</small></span></li>`;
+  return `<ul class="stations">
+    ${st('heal', '✚', term('base_heal'), heal)}
+    ${st('search', '⚓', term('base_search'), `${esc(t('base.searchInfo', { die: term(s.diceSet.find((d) => d.role === 'standard').die) }))}<span class="stable">${search}</span>`)}
+    ${st('shop', '⚖', term('base_shop'), `${shop}${own !== null ? ` · ${esc(t('base.youHave', { n: own }))}` : ''}`)}
+  </ul>`;
+}
+
+/** Figuren an einem Ort mit Bild statt nur als Text. */
+function hereAvatarsHtml(s, uid) {
+  const here = s.players.filter((p) => p.location === uid);
+  return here.length ? `<div class="here-avs"><small>${t('game.here')}:</small>${here.map((p) => `<span class="here-av">${avatarHtml(p, 'av sm')}<small>${esc(playerLabel(p))}</small></span>`).join('')}</div>` : '';
+}
+
 function baseCardHtml(s, uid = 'base') {
   const v = entView(s, uid);
   if (!v) {
-    return `<article class="card base focus"><header><h3>${esc(term('base'))}</h3></header>
-    <ul class="base-list"><li>${esc(term('base_heal'))}</li><li>${esc(term('base_search'))}</li><li>${esc(term('base_shop'))}</li></ul>
-    ${hereHtml(s, 'base')}</article>`;
+    return `<article class="card base focus rich">${artHtml('base', 'art banner', term('base'))}<header><h3>${esc(term('base'))}</h3><span class="badge safe">${esc(t('base.safe'))}</span></header>
+    ${baseFlavorHtml(s)}
+    ${baseStationsHtml(s, activePl())}
+    <p class="hint base-rule">${esc(t('base.rule'))}</p>
+    ${hereAvatarsHtml(s, 'base')}</article>`;
   }
   const list = [...(v.base ? [term('base_heal'), term('base_search'), term('base_shop')] : []), ...v.actions.map(entranceActionText)];
   return `<article class="card base focus ${v.closed ? 'closed' : ''}"><header><h3>${esc(v.name || term('base'))}</h3>${v.closed ? `<span class="badge">${esc(t('ent.closed'))}</span>` : ''}</header>
@@ -1090,13 +1132,14 @@ function mapHtml(s) {
       <span class="tile-foot"><small>${esc(t('card.hidden'))}</small>${gateBadges(s, slot)}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${who(slot.uid)}</span></button>`;
     }
     const tasks = E.tasksOf(s, ui.pack, slot);
+    const ordered = E.isOrdered(ix(), slot);
     const free = (card.monsterSlots || []).filter((_, i) => !slot.monsters.some((m) => m.slot === i)).length;
     const mons = slot.monsters.filter((m) => !m.defeated);
     return `<button class="tile ${flipClass(slot, false)} ${slot.uid === sel ? 'sel' : ''} ${slot.portal ? 'portal' : ''} ${slot.gate ? 'gated' : ''}" data-act="focus" data-uid="${slot.uid}">
       <span class="tile-head"><b>${esc(card.name)}</b>${lockMarkHtml(card.lock)}<span class="trophy">${card.trophy}</span></span>
-      <span class="tile-tasks">${tasks.map((tk) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${condsHtml(tk.conds)}</span>`).join('')}</span>
+      <span class="tile-tasks ${ordered ? 'ordered' : ''}">${tasks.map((tk, i) => `<span class="ttask ${tk.monster ? 'mon' : ''}">${ordered ? `<i class="tnum" aria-label="${esc(t('game.step', { n: i + 1 }))}">${i + 1}</i>` : ''}${condsHtml(tk.conds)}</span>`).join('')}</span>
       <span class="tile-fx"><span class="fx-row good" title="${esc(t('fx.onWin'))}"><span class="fx-mark" aria-label="${esc(t('fx.onWin'))}">✓</span>${effectChips(card.reward, { short: true })}</span><span class="fx-row bad" title="${esc(t('fx.onLose'))}"><span class="fx-mark" aria-label="${esc(t('fx.onLose'))}">✗</span>${effectChips(card.penalty, { short: true })}</span></span>
-      <span class="tile-foot">${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
+      <span class="tile-foot">${ordered ? `<span class="badge ordered">⇣ ${esc(t('game.ordered'))}</span>` : ''}${slot.portal ? `<span class="badge portal">${esc(term('portal'))}</span>` : ''}${gateBadges(s, slot)}${mons.map((m) => `<span class="tmon">☠ ${esc(ix().monsters[m.id].name)}</span>`).join('')}${free ? `<span class="tslot">☠ ${esc(t('game.slotFree'))}${free > 1 ? ` ×${free}` : ''}</span>` : ''}${who(slot.uid)}</span>
     </button>`;
   });
   if (s.entrances && s.entrances.length) {
@@ -1228,9 +1271,11 @@ function baseHtml(s) {
   ]
     .map(([k, label]) => `<button data-act="shop" data-item="${k}" ${r.shopClosed || trophies < price(k) ? 'disabled' : ''}>${esc(label)} <small>${price(k)}</small></button>`)
     .join('');
-  return `${v ? entranceHtml(s, v).replace(/<button class="ghost" data-act="rest"[^>]*>[^<]*<\/button>/, '') : `<h2>${esc(term('base'))}</h2>`}
-  <section class="base-actions">
-    <h3>${esc(term('base_heal'))}</h3>
+  const top = v ? entranceHtml(s, v).replace(/<button class="ghost" data-act="rest"[^>]*>[^<]*<\/button>/, '') : `<div class="base-head">${artHtml('base', 'art banner', term('base'))}<h2>${esc(term('base'))}</h2>${baseFlavorHtml(s)}</div>`;
+  const res = (k) => `<span class="base-res">${iconHtml(k)}${esc(term(k))} <b>${Math.max(0, k === 'res_health' ? p.health : p.sanity)}</b>/${k === 'res_health' ? p.maxHealth : p.maxSanity}</span>`;
+  return `${top}
+  <section class="base-actions station-blocks">
+    <h3><span class="st-ico heal" aria-hidden="true">✚</span>${esc(term('base_heal'))} <small class="base-now">${res('res_health')} ${res('res_sanity')}</small></h3>
     <div class="grid2">
       <button data-act="heal" data-option="free" data-res="res_health" ${r.noFreeHeal ? 'disabled' : ''}>${esc(t('game.healFree', { res: term('res_health') }))}</button>
       <button data-act="heal" data-option="free" data-res="res_sanity" ${r.noFreeHeal ? 'disabled' : ''}>${esc(t('game.healFree', { res: term('res_sanity') }))}</button>
@@ -1238,10 +1283,10 @@ function baseHtml(s) {
       <button data-act="heal" data-option="full" data-res="res_sanity" ${trophies < E.HEAL_FULL_ONE ? 'disabled' : ''}>${esc(t('game.healFull', { res: term('res_sanity'), n: E.HEAL_FULL_ONE }))}</button>
       <button data-act="heal" data-option="both" ${trophies < E.HEAL_FULL_BOTH ? 'disabled' : ''}>${esc(t('game.healBoth', { n: E.HEAL_FULL_BOTH }))}</button>
     </div>
-    <h3>${esc(term('base_search'))}</h3>
+    <h3><span class="st-ico" aria-hidden="true">⚓</span>${esc(term('base_search'))}</h3>
     <p><small>${esc(t('game.searchTable'))}</small></p>
     <button data-act="search">${esc(t('game.search', { die: term(s.diceSet.find((d) => d.role === 'standard').die) }))}</button>
-    <h3>${esc(term('base_shop'))} <small>(${trophies} ${esc(term('trophies'))})</small></h3>
+    <h3><span class="st-ico shop" aria-hidden="true">⚖</span>${esc(term('base_shop'))} <small>(${trophies} ${esc(term('trophies'))})</small></h3>
     <div class="grid3">${shopItems}</div>
     <button class="ghost" data-act="rest">${t('game.nothingToDo')}</button>
   </section>`;
@@ -1475,12 +1520,12 @@ function logText(e) {
 // Schwere: bestimmt Farbe und Symbol.
 const NEWS_KIND = {
   devoured: 'bad', eliminated: 'bad', awakened: 'bad', doomSpace: 'bad', bossAttack: 'bad', monsterSpawned: 'bad', terror: 'bad', doom: 'bad',
-  adventureFailed: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad', poolThreshold: 'bad', monsterRespawns: 'bad', fragmentLost: 'bad', amuletActive: 'bad', specialsExhausted: 'bad', expeditionRemoved: 'bad',
+  adventureFailed: 'bad', adventureDrawn: 'bad', cursed: 'bad', blessingLost: 'bad', curseDevours: 'bad', curseMatched: 'bad', phobiaDrawn: 'bad', phobiaTrigger: 'bad', epitaph: 'bad', battleCard: 'bad', lose: 'bad', loseMax: 'bad', itemLost: 'bad', keyLost: 'bad', lossChosen: 'bad', dieLocked: 'bad', portalOpened: 'bad', monsterPlaced: 'bad', gateOpened: 'bad', gatesExhausted: 'bad', sealsBroken: 'bad', extraMidnight: 'bad', stormsPlaced: 'bad', storm: 'bad', stormDoom: 'bad', supplyLost: 'bad', poolThreshold: 'bad', monsterRespawns: 'bad', fragmentLost: 'bad', amuletActive: 'bad', specialsExhausted: 'bad', expeditionRemoved: 'bad',
   adventureWon: 'good', adventurePlaced: 'good', stageChanged: 'good', blessed: 'good', curseLifted: 'good', monsterDefeated: 'good', monsterBanished: 'good', monsterReturned: 'good', skipClock: 'good', keyGained: 'good', gain: 'good', healFull: 'good',
   itemGained: 'good', doomRemoved: 'good', characterChosen: 'good', fameShare: 'good', stole: 'good', looted: 'good', bossHit: 'good', newCharacter: 'good', dieUnlocked: 'good', won: 'good', gateSealed: 'good', stormsRemoved: 'good', stormCalm: 'good', contractTaken: 'good', contractDone: 'good', fragmentGained: 'good', expeditionPlaced: 'good', chamberOpened: 'good', supplyGained: 'good', joinedGroup: 'good', groupTask: 'good', groupReward: 'good',
 };
 const NEWS_ICON = { bad: '⚠', good: '✦', neutral: '•' };
-const HEAD_ICON = { adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', storm: '🌨', stormDoom: '🌨', searched: '🔎', stole: '✋' };
+const HEAD_ICON = { adventureDrawn: '🂠', adventureWon: '✓', monsterDefeated: '✓', bossHit: '✓', adventureFailed: '✗', terror: '⚠', bossAttack: '⚠', awakened: '☠', doomSpace: '✶', phobiaDrawn: '😱', epitaph: '✝', battleCard: '⚔', event: '✉', encounter: '❖', gateOpened: '⛩', storm: '🌨', stormDoom: '🌨', searched: '🔎', stole: '✋' };
 
 /** Text eines Eintrags; bei verlorenen Figuren der Name der verlorenen, nicht der neuen Figur. */
 function newsText(e) {
@@ -2118,7 +2163,12 @@ function buildQueue(prev, next, fresh) {
   const q = [];
   const { before, after, round, flavor } = splitAtClock(fresh);
   const kb = newsKind(before);
-  if (kb === 'outcome' || kb === 'big') q.push({ kind: 'news', mode: kb, entries: before });
+  if (kb === 'outcome') {
+    // Folgen einer neu gezogenen Karte (z. B. Würfelsperre) erst nach dem Ergebnisfenster zeigen.
+    const { outcome, later } = splitAfterOutcome(before);
+    q.push({ kind: 'news', mode: 'outcome', entries: outcome });
+    if (newsKind(later)) q.push({ kind: 'news', mode: 'big', entries: later });
+  } else if (kb === 'big') q.push({ kind: 'news', mode: kb, entries: before });
   const cs = clockStep(prev, next, fresh, E.CLOCK_STEPS);
   if (cs) q.push({ kind: 'clock', ...cs, round, flavor });
   if (newsKind(after)) q.push({ kind: 'news', mode: 'big', entries: after });
