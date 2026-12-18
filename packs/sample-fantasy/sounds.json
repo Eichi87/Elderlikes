@@ -1,8 +1,24 @@
 {
   "volume": 0.9,
+  "music": {
+    "volume": 0.45,
+    "tracks": {
+      "setup": { "file": "music/burghof.ogg" },
+      "game": { "file": "music/wachfeuer.ogg" },
+      "boss": { "file": "music/schattenfuerst.ogg", "volume": 0.85 },
+      "victory": { "file": "music/morgenrot.ogg" },
+      "defeat": { "file": "music/verlassene-feste.ogg" }
+    }
+  },
   "cues": {
-    "key": { "file": "sounds/glocke.wav", "volume": 0.8 },
-    "midnight": { "synth": "key" },
+    "success": { "file": "sounds/gelungen.ogg", "volume": 0.8 },
+    "failure": { "file": "sounds/misslungen.ogg", "volume": 0.8 },
+    "key": { "file": "sounds/runenstein.ogg", "volume": 0.8 },
+    "monster": { "file": "sounds/ungeheuer.ogg", "volume": 0.8 },
+    "midnight": { "file": "sounds/turmglocke.ogg", "volume": 0.7 },
+    "event": { "file": "sounds/omen.ogg", "volume": 0.7 },
+    "doom": { "file": "sounds/finsternis.ogg", "volume": 0.7 },
+    "boss": { "file": "sounds/erwachen.ogg", "volume": 0.85 },
     "tap": { "off": true }
   }
 }

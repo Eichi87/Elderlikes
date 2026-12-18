@@ -1,0 +1,153 @@
+[
+  {
+    "id": "varos",
+    "name": "Ilka Varos",
+    "title": "Kommandantin mit Notfallplan B bis F",
+    "flavor": "Hat drei Stationen gerettet und eine aus Versehen gesprengt. Erzählt nur von den dreien.",
+    "health": 6,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "extraDie",
+      "per": "day",
+      "die": "die_bonus_1",
+      "name": "Befehl ist Befehl",
+      "text": "Einmal pro Tag darf sie in einem Sektor den Plasmawürfel dazunehmen, ohne etwas abzugeben."
+    }
+  },
+  {
+    "id": "reuss",
+    "name": "Tamo Reuss",
+    "title": "Chefingenieur, spricht fließend Reaktor",
+    "flavor": "Redet mit Maschinen in einem Ton, den er bei Menschen nie benutzt. Die Maschinen hören zu.",
+    "health": 7,
+    "sanity": 4,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "freeReroll",
+      "per": "roll",
+      "n": 1,
+      "name": "Kurz mal draufklopfen",
+      "text": "Einmal pro Wurf darf er einen Würfel kostenlos neu werfen."
+    }
+  },
+  {
+    "id": "monteiro",
+    "name": "Dr. Saia Monteiro",
+    "title": "Xenobiologin, unerschrocken neugierig",
+    "flavor": "Hat für jedes Lebewesen an Bord einen Namen und eine Probe. Die meisten wissen nur vom Namen.",
+    "health": 5,
+    "sanity": 6,
+    "start": [
+      {
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "deck": "spell",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "clueBonus",
+      "amount": 1,
+      "name": "Faszinierend!",
+      "text": "Immer wenn sie Daten erhält, bekommt sie 1 zusätzlich."
+    }
+  },
+  {
+    "id": "falk",
+    "name": "Juna Falk",
+    "title": "Pilotin mit Abkürzungen",
+    "flavor": "Fliegt durch Asteroidenfelder, um Treibstoff zu sparen. Spart dabei nie an Nerven, nur an denen der anderen.",
+    "health": 6,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "rerollDice",
+      "per": "day",
+      "n": 2,
+      "name": "Ausweichmanöver",
+      "text": "Einmal pro Tag darf sie bis zu 2 Würfel kostenlos neu werfen."
+    }
+  },
+  {
+    "id": "lind",
+    "name": "Dr. Mattis Lind",
+    "title": "Bordarzt mit ruhiger Stimme",
+    "flavor": "Hat schon Knochen im freien Fall gerichtet. Seine Lieblingsmedizin: zwanzig Minuten Ruhe und ein Keks.",
+    "health": 4,
+    "sanity": 7,
+    "start": [
+      {
+        "res": "res_clue",
+        "amount": 2
+      }
+    ],
+    "ability": {
+      "type": "healStart",
+      "per": "day",
+      "res": "res_health",
+      "amount": 1,
+      "name": "Visite",
+      "text": "Einmal pro Tag, zu Beginn seines Zugs, erhält ein beliebiges Crewmitglied 1 Vitalität zurück."
+    }
+  },
+  {
+    "id": "kettel",
+    "name": "K-7 „Kettel“",
+    "title": "Wartungsdroide, leicht verbeult",
+    "flavor": "Wurde für Lüftungsschächte gebaut und hat sich selbst befördert. Niemand hatte den Mut, zu widersprechen.",
+    "health": 7,
+    "sanity": 3,
+    "start": [
+      {
+        "deck": "item_rare",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "changeFace",
+      "per": "roll",
+      "from": "sym_d",
+      "to": "sym_c",
+      "name": "Kein Fehler, ein Merkmal",
+      "text": "Einmal pro Wurf darf er einen Würfel mit Störung auf Technik drehen."
+    }
+  },
+  {
+    "id": "brenn",
+    "name": "Oda Brenn",
+    "title": "Quartiermeisterin, kennt jede Kiste",
+    "flavor": "Führt Buch über jede Schraube an Bord. Die drei, die fehlen, findet sie auch noch.",
+    "health": 6,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "ally",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "shopDiscount",
+      "amount": 1,
+      "name": "Das steht noch auf meiner Liste",
+      "text": "Im Frachtdepot kostet sie jeder Kauf 1 Missionspunkt weniger (mindestens 1)."
+    }
+  }
+]

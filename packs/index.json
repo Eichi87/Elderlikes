@@ -1,6 +1,7 @@
 {
   "packs": [
     {"id": "kingsport", "name": "Die Flut von Kingsport", "version": "1.5.0", "description": "Hafenstadt in Neuengland, Herbst 1926. Die Stadt träumt von einer versunkenen Stadt, und die Flut steigt."},
-    {"id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "1.15.0", "description": "Kleines Testpaket in einer generischen Fantasywelt."}
+    {"id": "sample-fantasy", "name": "Die Feste am Nebelpass", "version": "2.0.0", "description": "Grenzfeste im Gebirge, im letzten Herbst vor dem langen Winter. Aus dem Nebel kommen Ungeheuer, und hinter ihnen ein Schattenfürst."},
+    {"id": "sterne-sirenen", "name": "Sterne & Sirenen", "version": "1.0.0", "description": "Raumstation Nadir am Gasriesen Tessaron, weit hinter dem letzten Sprungtor. Sieben Leute Crew und ein Alarm, der nicht mehr aufhört."}
   ]
 }

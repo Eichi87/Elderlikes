@@ -1,10 +1,300 @@
 [
-  { "id": "ruhige-nacht", "name": "Eine ruhige Nacht", "flavor": "Nur der Wind singt in den Schießscharten.", "immediate": [{ "type": "gain", "res": "res_health", "amount": 1, "target": "all" }] },
-  { "id": "kraehenschwarm", "name": "Krähenschwarm", "flavor": "Hunderte Augen beobachten jeden Schritt im Hof.", "immediate": [{ "type": "spawnMonster" }] },
-  { "id": "nebel-steigt", "name": "Der Nebel steigt", "flavor": "Die Fackeln werden kleiner, ohne zu flackern.", "immediate": [{ "type": "addDoom", "n": 1 }], "terror": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] },
-  { "id": "verschlossene-kammer", "name": "Verschlossene Kammer", "flavor": "Der Quartiermeister ist nicht aufzufinden.", "rules": { "shopClosed": true } },
-  { "id": "kalte-schmiede", "name": "Kalte Schmiede", "flavor": "Das Feuer in der Esse ist über Nacht erloschen.", "lock": "die_bonus_1", "nextMidnight": [{ "type": "lose", "res": "res_health", "amount": 1, "target": "all" }] },
-  { "id": "ferner-horn", "name": "Ein fernes Horn", "flavor": "Verbündete kommen – oder etwas, das ihre Stimme trägt.", "immediate": [{ "type": "gain", "res": "res_clue", "amount": 1 }] },
-  { "id": "verrat-am-tor", "name": "Verrat am Tor", "flavor": "Ein Wächter bietet an, das Nebentor zu öffnen, und will dafür bezahlt werden.", "expert": true, "options": [[{ "type": "lose", "res": "res_sanity", "amount": 1, "target": "all" }], [{ "type": "addDoom", "n": 1 }]] },
-  { "id": "fluch-der-nebelhexe", "name": "Der Fluch der Nebelhexe", "flavor": "Ein Lachen im Nebel, und plötzlich wird jeder Wurf schwer.", "expert": true, "immediate": [{ "type": "curse" }] }
+  {
+    "id": "ruhige-nacht",
+    "name": "Eine ruhige Nacht",
+    "flavor": "Nur der Wind singt in den Schießscharten.",
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "kraehenschwarm",
+    "name": "Krähenschwarm",
+    "flavor": "Hunderte Augen beobachten jeden Schritt im Hof.",
+    "immediate": [
+      {
+        "type": "spawnMonster"
+      }
+    ]
+  },
+  {
+    "id": "nebel-steigt",
+    "name": "Der Nebel steigt",
+    "flavor": "Die Fackeln werden kleiner, ohne zu flackern.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "verschlossene-kammer",
+    "name": "Verschlossene Kammer",
+    "flavor": "Der Quartiermeister ist nicht aufzufinden.",
+    "rules": {
+      "shopClosed": true
+    }
+  },
+  {
+    "id": "kalte-schmiede",
+    "name": "Kalte Schmiede",
+    "flavor": "Das Feuer in der Esse ist über Nacht erloschen.",
+    "lock": "die_bonus_1",
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "ferner-horn",
+    "name": "Ein fernes Horn",
+    "flavor": "Verbündete kommen – oder etwas, das ihre Stimme trägt.",
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "verrat-am-tor",
+    "name": "Verrat am Tor",
+    "flavor": "Ein Wächter bietet an, das Nebentor zu öffnen, und will dafür bezahlt werden.",
+    "expert": true,
+    "options": [
+      [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ],
+      [
+        {
+          "type": "addDoom",
+          "n": 1
+        }
+      ]
+    ]
+  },
+  {
+    "id": "fluch-der-nebelhexe",
+    "name": "Der Fluch der Nebelhexe",
+    "flavor": "Ein Lachen im Nebel, und plötzlich wird jeder Wurf schwer.",
+    "expert": true,
+    "immediate": [
+      {
+        "type": "curse"
+      }
+    ]
+  },
+  {
+    "id": "pilger",
+    "name": "Pilger am Tor",
+    "flavor": "Sie bringen Brot, Lieder und Neuigkeiten aus dem Tal. Die Neuigkeiten sind schlecht, das Brot ist gut.",
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "lawine",
+    "name": "Lawine am Pass",
+    "flavor": "Ein Donnern, dann Stille. Der Weg ins Tal ist für Tage verschüttet.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      },
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "blutmond",
+    "name": "Blutmond",
+    "flavor": "Der Mond steht rot über den Zinnen. Die Hunde der Feste weigern sich, hinauszugehen.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "markttag",
+    "name": "Markttag im Tal",
+    "flavor": "Ein Händlerzug schafft es noch über den Pass, mit Salz, Pfeilen und Gerüchten.",
+    "immediate": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  },
+  {
+    "id": "bote-ohne-pferd",
+    "name": "Ein Bote ohne Pferd",
+    "flavor": "Er stolpert durchs Tor, sagt „Sie kommen“ und schläft drei Tage.",
+    "immediate": [
+      {
+        "type": "spawnMonster"
+      },
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "schneesturm",
+    "name": "Schneesturm",
+    "flavor": "Man sieht die eigene Hand nicht mehr. Wer jetzt nach jemandem ruft, ruft ins Leere.",
+    "rules": {
+      "noAssist": true
+    },
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "wachfeuer-erloeschen",
+    "name": "Die Wachfeuer erlöschen",
+    "flavor": "Eins nach dem anderen, von Westen nach Osten, als ginge jemand mit einem Eimer die Mauer entlang.",
+    "lock": "die_bonus_2",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "geisterzug",
+    "name": "Der Geisterzug",
+    "flavor": "Ein Heer aus Nebel zieht lautlos den Pass hinauf. Wer hinsieht, erkennt Gesichter.",
+    "rules": {
+      "noFocus": true
+    },
+    "nextMidnight": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "soeldner",
+    "name": "Söldner am Tor",
+    "flavor": "Zwölf Klingen, ein Hauptmann mit Augenklappe und ein Preis, über den man reden muss.",
+    "options": [
+      [
+        {
+          "type": "drawItem",
+          "deck": "ally"
+        },
+        {
+          "type": "addDoom",
+          "n": 1
+        }
+      ],
+      [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "segen-der-schwestern",
+    "name": "Der Segen der Schwestern",
+    "flavor": "Die Schwestern vom Tal schicken einen Korb mit Kerzen und ein Gebet für jeden auf der Mauer.",
+    "immediate": [
+      {
+        "type": "bless"
+      },
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "wolfsgeheul",
+    "name": "Wolfsgeheul",
+    "flavor": "Erst einer, dann zehn, dann so viele, dass man aufhört zu zählen.",
+    "immediate": [
+      {
+        "type": "spawnMonster"
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "sternschnuppe",
+    "name": "Eine fallende Sternschnuppe",
+    "flavor": "Sie fällt nicht ins Tal, sondern in die Berge. Und dort, wo sie aufschlägt, öffnet sich etwas.",
+    "immediate": [
+      {
+        "type": "openPortal"
+      },
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  }
 ]

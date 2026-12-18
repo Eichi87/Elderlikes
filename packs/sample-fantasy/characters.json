@@ -6,8 +6,23 @@
     "flavor": "Sie kennt jeden Ziegenpfad am Pass und vertraut keinem davon.",
     "health": 5,
     "sanity": 6,
-    "start": [{ "res": "res_clue", "amount": 1 }, { "deck": "item_common", "n": 1 }],
-    "ability": { "type": "freeReroll", "per": "roll", "n": 1, "name": "Scharfer Blick", "text": "Einmal pro Wurf darf sie einen Würfel kostenlos neu werfen." }
+    "start": [
+      {
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "freeReroll",
+      "per": "roll",
+      "n": 1,
+      "name": "Scharfer Blick",
+      "text": "Einmal pro Wurf darf sie einen Würfel kostenlos neu werfen."
+    }
   },
   {
     "id": "odran",
@@ -16,7 +31,146 @@
     "flavor": "Seine Kräuter riechen nach Sommer, auch mitten im Winter.",
     "health": 6,
     "sanity": 5,
-    "start": [{ "deck": "spell", "n": 1 }],
-    "ability": { "type": "healStart", "per": "day", "res": "res_health", "amount": 1, "name": "Handauflegen", "text": "Einmal pro Tag, zu Beginn seines Zugs, erhält ein beliebiger Held 1 Lebenskraft zurück." }
+    "start": [
+      {
+        "deck": "spell",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "healStart",
+      "per": "day",
+      "res": "res_health",
+      "amount": 1,
+      "name": "Handauflegen",
+      "text": "Einmal pro Tag, zu Beginn seines Zugs, erhält ein beliebiger Held 1 Lebenskraft zurück."
+    }
+  },
+  {
+    "id": "hagen",
+    "name": "Hagen Eisenhut",
+    "title": "Hauptmann der Burgwache",
+    "flavor": "Hat die Feste zweimal gehalten, als alle anderen schon die Pferde sattelten. Sein Helm hat mehr Dellen als Erinnerungen.",
+    "health": 7,
+    "sanity": 4,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "extraDie",
+      "per": "day",
+      "die": "die_bonus_1",
+      "name": "Schildwall",
+      "text": "Einmal pro Tag darf er bei einem Auftrag den Bronzewürfel dazunehmen, ohne Ausrüstung abzulegen."
+    }
+  },
+  {
+    "id": "merle",
+    "name": "Merle Funkenhand",
+    "title": "Feuermagierin auf Wanderschaft",
+    "flavor": "Kam wegen eines Briefes, blieb wegen des Nebels. Wo sie schläft, schmilzt der Reif von den Fenstern.",
+    "health": 4,
+    "sanity": 7,
+    "start": [
+      {
+        "deck": "spell",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "changeFace",
+      "per": "roll",
+      "from": "sym_d",
+      "to": "sym_c",
+      "name": "Flammenzunge",
+      "text": "Einmal pro Wurf darf sie einen Würfel mit Furcht auf Kampf drehen."
+    }
+  },
+  {
+    "id": "torvin",
+    "name": "Torvin Steinbart",
+    "title": "Zwergenschmied aus dem Grauen Stollen",
+    "flavor": "Schmiedet nur, wenn er dabei singen darf. Die Klingen werden davon besser. Die Lieder nicht.",
+    "health": 7,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "item_rare",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "shopDiscount",
+      "amount": 1,
+      "name": "Zunftpreis",
+      "text": "Beim Quartiermeister kostet ihn jeder Kauf 1 Beute weniger (mindestens 1)."
+    }
+  },
+  {
+    "id": "aelis",
+    "name": "Aelis vom Silberhain",
+    "title": "Bogenschützin aus dem Elfenwald",
+    "flavor": "Trifft eine Kerze auf hundert Schritt. Würde aber lieber wissen, wer sie angezündet hat.",
+    "health": 5,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "rerollDice",
+      "per": "day",
+      "n": 2,
+      "name": "Zweiter Pfeil",
+      "text": "Einmal pro Tag darf sie bis zu 2 Würfel kostenlos neu werfen."
+    }
+  },
+  {
+    "id": "ysolde",
+    "name": "Ysolde Sternfeder",
+    "title": "Gelehrte der alten Sternwarte",
+    "flavor": "Liest Sterne wie andere Leute Briefe. Seit dem Nebel bekommt sie keine Post mehr.",
+    "health": 4,
+    "sanity": 6,
+    "start": [
+      {
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "deck": "spell",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "clueBonus",
+      "amount": 1,
+      "name": "Randnotiz",
+      "text": "Immer wenn sie Spuren erhält, bekommt sie 1 zusätzliche."
+    }
+  },
+  {
+    "id": "grimm",
+    "name": "Grimm der Säumer",
+    "title": "Packeselführer und Schmuggler",
+    "flavor": "Kennt jeden Weg über den Pass, auch die, die es offiziell nicht gibt. Sein Esel Kordula kennt noch zwei mehr.",
+    "health": 6,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "ally",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "focusExtra",
+      "name": "Eselsgeduld",
+      "text": "Er darf in jedem Zug zweimal Würfel sammeln statt einmal."
+    }
   }
 ]

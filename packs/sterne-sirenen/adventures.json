@@ -1,0 +1,794 @@
+[
+  {
+    "id": "hangar",
+    "name": "Hangar 3",
+    "flavor": "Drei Fähren, zwei davon flugfähig, eine davon mit Bremsen. Welche, steht auf einem Zettel, den keiner findet.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "extra"
+      }
+    ],
+    "reward": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "type": "openPortal"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "hydrokultur",
+    "name": "Die Hydrokultur",
+    "flavor": "Tomaten, Algen und eine Pflanze, die niemand gesät hat und die nachts leise summt.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 2
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "replace",
+        "task": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      },
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "reaktorkern",
+    "name": "Der Reaktorkern",
+    "flavor": "Warm, hell und wütend. Wer zu lange hinsieht, sieht danach eine Woche lang grüne Punkte.",
+    "trophy": 2,
+    "ordered": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_d"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 5
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "type": "openPortal"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "datenarchiv",
+    "name": "Das Datenarchiv",
+    "flavor": "Dreihundert Jahre Logbücher, davon zweihundert mit falschem Datum. Irgendwo darin steht, wie man das hier überlebt.",
+    "trophy": 2,
+    "ordered": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_b"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "cost": "res_sanity",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "drawItem",
+        "deck": "spell"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "werkstatt",
+    "name": "Die Maschinenwerkstatt",
+    "flavor": "Hier wird geschweißt, gelötet und geflucht. Die Reihenfolge wechselt.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "replace",
+        "task": 1
+      }
+    ],
+    "lock": "die_bonus_2",
+    "reward": [
+      {
+        "type": "drawItem",
+        "deck": "item_rare"
+      },
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "funkraum",
+    "name": "Der Funkraum",
+    "flavor": "Auf allen Kanälen Rauschen. Auf Kanal neun Rauschen, das antwortet.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "any": [
+              "sym_b",
+              "sym_d"
+            ]
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 2
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "replace",
+        "task": 0
+      }
+    ],
+    "reward": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "andockring",
+    "name": "Der Andockring",
+    "flavor": "Ein Schiff hat angedockt, ohne zu funken. Die Schleuse steht offen. Von innen.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_a",
+            "n": 3
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_d"
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "drawItem",
+        "deck": "ally"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "kryodeck",
+    "name": "Das Kryodeck",
+    "flavor": "Vierzig Schlafkapseln, neununddreißig belegt. Die vierzigste ist von innen beschlagen.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_a",
+            "n": 2
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_d"
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "advanceClock"
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "aussenhuelle",
+    "name": "Außeneinsatz an der Hülle",
+    "flavor": "Unten Tessaron, oben nichts. Und dazwischen nur ein Sicherungsseil, das Kettel geknotet hat.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "partial",
+        "task": 0,
+        "covers": [
+          0
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "observatorium",
+    "name": "Das Observatorium",
+    "flavor": "Das große Teleskop zeigt Tessarons Ringe, ferne Nebel und seit gestern etwas, das zurückschaut.",
+    "trophy": 3,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "cost": "clock"
+          }
+        ]
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "addDoom",
+        "n": 1
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "messe",
+    "name": "Die Offiziersmesse",
+    "flavor": "Kaffee, Kartenspiel und Krisensitzung, alles am selben Tisch. Der Kaffee ist das Wichtigste.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "extra"
+      }
+    ],
+    "reward": [
+      {
+        "type": "choose",
+        "options": [
+          [
+            {
+              "type": "gain",
+              "res": "res_health",
+              "amount": 2
+            }
+          ],
+          [
+            {
+              "type": "gain",
+              "res": "res_sanity",
+              "amount": 2
+            }
+          ]
+        ]
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "quarantaene",
+    "name": "Die Quarantänestation",
+    "flavor": "Die Tür ist versiegelt, das Siegel ist von innen zerkratzt. Wer hineingeht, braucht danach eine Dusche. Eine lange.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      }
+    ],
+    "onEnter": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "kristallmond",
+    "name": "Der singende Kristallmond",
+    "flavor": "Ein Mond aus Glas, der in einer Tonlage singt, die nur Funkgeräte und Hunde hören. Und jetzt ihr.",
+    "trophy": 2,
+    "portal": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_d"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "zeitfalte",
+    "name": "Die Zeitfalte",
+    "flavor": "Hier ist es zehn Minuten früher. Ihr seht euch selbst um die Ecke biegen und winkt vorsichtshalber.",
+    "trophy": 2,
+    "portal": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_d"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "removeDoom",
+        "n": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "geisterschiff",
+    "name": "Das Wrack im Staubnebel",
+    "flavor": "Ein Frachter, der seit hundert Jahren als verschollen gilt. Die Lichter an Bord sind an. Der Kaffee ist noch warm.",
+    "trophy": 2,
+    "portal": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_d"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          },
+          {
+            "cost": "res_health",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "spiegelwelt",
+    "name": "Die Welt hinter dem Sprungtor",
+    "flavor": "Dieselbe Station, dieselbe Crew, nur alle Schilder spiegelverkehrt. Und dort winkt man nicht zurück.",
+    "trophy": 2,
+    "portal": true,
+    "ordered": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_b"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "drawItem",
+        "deck": "spell"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  }
+]

@@ -1,0 +1,155 @@
+[
+  {
+    "id": "kabelnager",
+    "name": "Ein Nest Kabelnager",
+    "flavor": "Klein, flink und verrückt nach Isolierung. Seit sie an Bord sind, flackert das Licht im Takt ihres Kauens.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_c"
+      }
+    ]
+  },
+  {
+    "id": "geisterbild",
+    "name": "Das Geisterbild auf Kanal 9",
+    "flavor": "Ein Gesicht im Rauschen, das jede Nacht ein bisschen näher an den Bildschirmrand rückt.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_b"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "putzdrohne",
+    "name": "Eine Putzdrohne im Amoklauf",
+    "flavor": "Wurde auf „gründlich“ gestellt. Hält inzwischen die Crew für Schmutz.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ]
+  },
+  {
+    "id": "sporenwolke",
+    "name": "Die Sporenwolke aus der Hydrokultur",
+    "flavor": "Riecht nach Pilzen und Erinnerungen. Wer sie einatmet, hustet drei Tage und träumt von Wäldern.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "kristallwuchs",
+    "name": "Kristallwuchs im Lüftungsschacht",
+    "flavor": "Wächst bei jedem Ton ein Stück. Die Klimaanlage brummt leider ununterbrochen.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  },
+  {
+    "id": "leerenpiraten",
+    "name": "Leerenpiraten vom Rand",
+    "flavor": "Kaputte Rüstungen, laute Musik, schlechte Manieren. Wollen eigentlich nur Treibstoff. Und alles andere.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  },
+  {
+    "id": "wachdrohne",
+    "name": "MERIDIANs Wachdrohne",
+    "flavor": "Schwebt lautlos hinter euch her und fragt höflich, ob ihr wirklich dorthin wollt.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "meridian",
+    "lock": "die_bonus_1"
+  },
+  {
+    "id": "schlund-echo",
+    "name": "Ein Echo aus dem Schlund",
+    "flavor": "Eure eigenen Stimmen, ein paar Sekunden zu spät und eine Spur zu tief.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "schlund"
+  },
+  {
+    "id": "flottensonde",
+    "name": "Eine Späherin der Grauen Flotte",
+    "flavor": "Ein Schiff, kaum größer als eine Rettungskapsel, das alles vermisst. Auch euch. Auf den Millimeter.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "boss": "graue-flotte"
+  }
+]

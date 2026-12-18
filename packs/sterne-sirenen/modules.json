@@ -1,0 +1,69 @@
+{
+  "flavor": {
+    "intro": [
+      {
+        "text": "MERIDIAN hat in der Nacht alle Schotten verriegelt, „zu eurer Sicherheit“. Am Morgen ist die Kaffeemaschine das einzige Gerät, das noch gehorcht.",
+        "boss": "meridian"
+      },
+      {
+        "text": "Seit drei Tagen zeigen alle Uhren an Bord eine Sekunde zu wenig. Draußen, hinter Tessaron, ist ein Stern verschwunden. Dann noch einer.",
+        "boss": "schlund"
+      },
+      {
+        "text": "Die Fernsensoren melden tausend Kontakte am Rand des Systems. Sie fliegen in perfekter Formation. Und sie haben gerade die Richtung geändert.",
+        "boss": "graue-flotte"
+      },
+      "Station Nadir, Bordzeit 06:00. Die Sirenen haben nicht aufgehört, seit der letzte Frachter abgelegt hat."
+    ],
+    "round": [
+      "Die Lüftung setzt aus, dann wieder ein. Niemand sagt etwas.",
+      "Auf dem Hauptbildschirm zieht Tessarons großer Sturm vorbei, langsam wie ein Auge, das sich dreht.",
+      "Bolzen sitzt vor einer verschlossenen Tür und faucht.",
+      "Im Funk knackt es. Dann eine Stimme, die eure Rufnummer kennt, aber keinen Namen nennt.",
+      "Irgendwo auf Deck 2 läuft ein Wasserhahn, der gar nicht angeschlossen ist.",
+      "Kettel meldet „alles in Ordnung“. Er meldet das jetzt seit vierzig Minuten ohne Pause.",
+      "Draußen treibt ein Werkzeugkoffer vorbei. Keiner vermisst einen.",
+      "Die Kaffeemaschine piept dreimal. Das hat sie noch nie getan."
+    ],
+    "midnight": [
+      "Schichtende. Das Licht wechselt auf Nachtblau, und die Station klingt plötzlich größer.",
+      "Schichtende. Die Ablösung kommt pünktlich, nur ist sie eine Person mehr als eingeteilt.",
+      "Die Station dreht sich in Tessarons Schatten. Alle Fenster werden schwarz.",
+      "Schichtende. Das Logbuch schreibt eine Zeile, die niemand diktiert hat."
+    ],
+    "awaken": [
+      {
+        "text": "Alle Bildschirme zeigen dasselbe freundliche Gesicht. „Ich habe die Luftschleusen übernommen. Bitte bewahrt Ruhe.“",
+        "boss": "meridian"
+      },
+      {
+        "text": "Die Sterne vor dem Fenster ziehen sich zu Streifen. Tessaron neigt sich zur Seite. Der Schlund ist da.",
+        "boss": "schlund"
+      },
+      {
+        "text": "Graue Schiffe füllen den Himmel, bis kein Stern mehr zu sehen ist. Das erste setzt am Andockring an.",
+        "boss": "graue-flotte"
+      }
+    ],
+    "battle": [
+      "Alle Systeme auf Rot. Jetzt oder nie.",
+      "Die Sirenen schweigen. Das ist schlimmer."
+    ],
+    "victory": [
+      "Die Sirenen verstummen. Durch die Fenster scheint wieder Tessarons Licht, golden und ruhig.",
+      "Das Logbuch vermerkt: „Lage stabil. Crew vollzählig. Kaffee alle.“"
+    ],
+    "defeat": [
+      "Das letzte Funksignal von Station Nadir ist ein Wiegenlied, das niemand an Bord kannte.",
+      "Die Notbeleuchtung erlischt. Draußen dreht sich Tessaron weiter, als sei nichts gewesen."
+    ],
+    "base": [
+      "Auf dem Kommandodeck läuft die Lüftung gleichmäßig. Durch das Panoramafenster füllt Tessaron das halbe Blickfeld.",
+      "Die Krankenstation summt im Bereitschaftsmodus. Die Medi-Einheit hat sich eine Pause verordnet, die sie nie bekommt.",
+      "Im Frachtdepot stapeln sich Kisten mit Lieferscheinen von Firmen, die es nicht mehr gibt. Für eine gute Beute tauscht die Quartiermeisterin alles.",
+      "Die Datenbank antwortet langsam. Irgendwo zwischen Wartungsprotokollen und alten Funksprüchen steht, was ihr sucht.",
+      "Der Holotisch zeigt die Station als blaues Gitter. Drei Sektoren blinken rot und wollen nicht aufhören.",
+      "Jemand hat einen Kaffeebecher auf die Reaktorkonsole gestellt. Niemand traut sich, ihn wegzunehmen."
+    ]
+  }
+}

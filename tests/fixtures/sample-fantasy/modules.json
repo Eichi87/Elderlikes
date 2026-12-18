@@ -1,0 +1,1159 @@
+{
+  "phobias": [
+    {
+      "id": "angst-vor-dunkelheit",
+      "name": "Angst vor der Dunkelheit",
+      "flavor": "Ohne Fackel geht er keinen Schritt mehr.",
+      "triggers": [
+        {
+          "on": "midnight",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_health",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zittrige-haende",
+      "name": "Zittrige Hände",
+      "flavor": "Die Würfel rutschen ihm immer wieder aus der Hand.",
+      "rules": {
+        "noFocus": true
+      }
+    },
+    {
+      "id": "verfolgungswahn",
+      "name": "Verfolgungswahn",
+      "flavor": "Jemand folgt ihm. Ganz sicher.",
+      "triggers": [
+        {
+          "on": "move",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schreckhaft",
+      "name": "Schreckhaft",
+      "flavor": "Ein Rabe, und schon liegt er am Boden.",
+      "triggers": [
+        {
+          "on": "terror",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_health",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "epitaphs": [
+    {
+      "id": "letzte-worte",
+      "name": "Letzte Worte",
+      "flavor": "Er flüsterte einen Namen. Er war wichtig.",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "stilles-grab",
+      "name": "Ein stilles Grab",
+      "flavor": "Niemand weiß, wer hier liegt.",
+      "effects": [
+        {
+          "type": "addDoom",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "id": "ehrenwache",
+      "name": "Ehrenwache",
+      "flavor": "Die Wache salutiert, als der Sarg vorbeigetragen wird.",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    }
+  ],
+  "battles": [
+    {
+      "id": "sturmangriff",
+      "name": "Sturmangriff",
+      "flavor": "Die Helden stürmen vor, bevor der Schatten sich sammelt.",
+      "first": "players"
+    },
+    {
+      "id": "schattenwelle",
+      "name": "Schattenwelle",
+      "flavor": "Eine Welle aus Finsternis rollt über den Hof.",
+      "first": "boss",
+      "bossAttack": [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "letzte-bastion",
+      "name": "Letzte Bastion",
+      "flavor": "Rücken an Rücken stehen sie auf der Mauer.",
+      "first": "players",
+      "onTurn": [
+        {
+          "type": "gain",
+          "res": "res_health",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "atempause",
+      "name": "Atempause",
+      "flavor": "Für einen Herzschlag weicht der Schatten zurück.",
+      "start": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    }
+  ],
+  "entrances": [
+    {
+      "id": "burgtor",
+      "name": "Das Burgtor",
+      "flavor": "Hier sammeln sich alle, die noch stehen.",
+      "base": true,
+      "actions": [
+        {
+          "label": "Späher aussenden",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "retreatTrack",
+              "track": "belagerung"
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Das gebrochene Tor",
+        "flavor": "Die Flügel hängen schief in den Angeln.",
+        "actions": [
+          {
+            "cost": {
+              "trophies": 3
+            },
+            "effects": [
+              {
+                "type": "flipEntrance"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "wehrgang",
+      "name": "Der Wehrgang",
+      "flavor": "Von hier aus sieht man das Lager des Feindes.",
+      "actions": [
+        {
+          "cost": {
+            "trophies": 1
+          },
+          "effects": [
+            {
+              "type": "gain",
+              "res": "res_clue",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "cost": {
+            "trophies": 4
+          },
+          "effects": [
+            {
+              "type": "drawItem",
+              "deck": "relic"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kapelle-der-wache",
+      "name": "Die Wachkapelle",
+      "flavor": "Kerzen für die Gefallenen, Gebete für die Lebenden.",
+      "mandatory": true,
+      "actions": [
+        {
+          "effects": [
+            {
+              "type": "gain",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "label": "Segen erbitten",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "bless"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "winterlager",
+      "name": "Das Winterlager",
+      "flavor": "Zelte im Windschatten der Feste, ein Feuer, das nie ganz ausgeht.",
+      "base": true,
+      "actions": [
+        {
+          "label": "Vorräte tauschen",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "gainSupply",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "label": "Schnee räumen",
+          "cost": {
+            "trophies": 1
+          },
+          "effects": [
+            {
+              "type": "removeStorms",
+              "n": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "faehre",
+      "name": "Die Fähre",
+      "flavor": "Ein breites Boot mit einem Kapitän, der nie schläft.",
+      "base": true,
+      "actions": [
+        {
+          "label": "Lotsen bezahlen",
+          "cost": {
+            "trophies": 2
+          },
+          "effects": [
+            {
+              "type": "retreatTrack",
+              "track": "dunkles-wasser"
+            }
+          ]
+        },
+        {
+          "label": "Nach Splittern tauchen",
+          "cost": {
+            "trophies": 4
+          },
+          "effects": [
+            {
+              "type": "gainFragment"
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Das Wrack der Fähre",
+        "flavor": "Was vom Boot übrig ist, liegt halb im Schilf.",
+        "actions": [
+          {
+            "label": "Wrack durchsuchen",
+            "cost": {
+              "trophies": 3
+            },
+            "effects": [
+              {
+                "type": "drawItem",
+                "deck": "item_common"
+              }
+            ]
+          }
+        ]
+      },
+      "specials": [
+        "ruf-des-flusses"
+      ],
+      "poolThresholds": [
+        {
+          "pool": "flussvolk",
+          "n": 4,
+          "effects": [
+            {
+              "type": "flipEntrance",
+              "entrance": "faehre"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oase",
+      "name": "Die Oase",
+      "flavor": "Palmen, ein Brunnen und Händler, die Fragen stellen.",
+      "base": true,
+      "advDeck": "main",
+      "actions": [
+        {
+          "label": "Ins Totental aufbrechen",
+          "effects": [
+            {
+              "type": "advanceClock"
+            },
+            {
+              "type": "flipEntrance",
+              "entrance": "oase"
+            }
+          ]
+        },
+        {
+          "label": "Träger anheuern",
+          "cost": {
+            "trophies": 3
+          },
+          "effects": [
+            {
+              "type": "gainExpedition"
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Das Totental",
+        "flavor": "Hier wächst nichts, und der Wind trägt Stimmen.",
+        "base": true,
+        "advDeck": "gruft",
+        "actions": [
+          {
+            "label": "Zur Oase zurück",
+            "effects": [
+              {
+                "type": "advanceClock"
+              },
+              {
+                "type": "flipEntrance",
+                "entrance": "oase"
+              }
+            ]
+          },
+          {
+            "label": "Grabräuber bezahlen",
+            "cost": {
+              "trophies": 4
+            },
+            "effects": [
+              {
+                "type": "drawItem",
+                "deck": "relic"
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "type": "placeSpecial",
+          "specialGroup": "schattenkoenig"
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "belagerung",
+      "name": "Belagerung",
+      "flavor": "Wie nah das Heer des Schattenfürsten schon ist.",
+      "length": 5,
+      "start": 1,
+      "spaces": [
+        {
+          "at": 3,
+          "label": "Sturmleitern",
+          "effects": [
+            {
+              "type": "closeEntrance",
+              "entrance": "wehrgang"
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "label": "Bresche",
+          "effects": [
+            {
+              "type": "flipEntrance"
+            },
+            {
+              "type": "addDoom",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "push": true,
+          "label": "Ansturm",
+          "effects": [
+            {
+              "type": "addDoom",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "setup": [
+        {
+          "type": "drawItem",
+          "deck": "skill"
+        }
+      ]
+    },
+    {
+      "id": "tage-sommer",
+      "name": "Tage (Sommer)",
+      "flavor": "Der kurze Sommer am Pass. Danach wird es nicht besser, nur länger.",
+      "length": 8,
+      "start": 1,
+      "spaces": [
+        {
+          "at": 2,
+          "label": "Tag 2",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "at": 3,
+          "label": "Tag 3",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 4,
+          "label": "Tag 4",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "label": "Tag 5",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 6,
+          "label": "Tag 6",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 7,
+          "label": "Tag 7",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "at": 8,
+          "label": "Ende",
+          "effects": [
+            {
+              "type": "addDoom",
+              "n": 2
+            },
+            {
+              "type": "retreatTrack",
+              "track": "tage-sommer"
+            }
+          ]
+        }
+      ],
+      "midnightFirst": true
+    },
+    {
+      "id": "tage-winter",
+      "name": "Tage (Winter)",
+      "flavor": "Im Winter zählt jeder Tag. Am achten ist es vorbei.",
+      "length": 8,
+      "start": 1,
+      "spaces": [
+        {
+          "at": 2,
+          "label": "Tag 2",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "at": 3,
+          "label": "Tag 3",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 4,
+          "label": "Tag 4",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "label": "Tag 5",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 6,
+          "label": "Tag 6",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 3
+            }
+          ]
+        },
+        {
+          "at": 7,
+          "label": "Tag 7",
+          "effects": [
+            {
+              "type": "placeStorms",
+              "n": 4
+            }
+          ]
+        },
+        {
+          "at": 8,
+          "label": "Ende",
+          "effects": [
+            {
+              "type": "loseGame"
+            }
+          ]
+        }
+      ],
+      "midnightFirst": true
+    },
+    {
+      "id": "dunkles-wasser",
+      "name": "Dunkles Wasser",
+      "flavor": "Wie unruhig der Fluss ist.",
+      "length": 6,
+      "start": 3,
+      "spaces": [
+        {
+          "at": 6,
+          "push": true,
+          "label": "Das Flussvolk steigt",
+          "effects": [
+            {
+              "type": "spawnMonster",
+              "pool": "flussvolk",
+              "n": 2
+            }
+          ]
+        },
+        {
+          "at": 0,
+          "push": true,
+          "label": "Ruhiges Wasser",
+          "effects": [
+            {
+              "type": "removeDoom",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "back": {
+        "name": "Dunkles Wasser (Tiefe)",
+        "flavor": "Jetzt zieht der Fluss nach unten.",
+        "spaces": [
+          {
+            "at": 6,
+            "push": true,
+            "label": "Sog",
+            "effects": [
+              {
+                "type": "addDoom",
+                "n": 1
+              },
+              {
+                "type": "spawnMonster",
+                "pool": "flussvolk"
+              }
+            ]
+          },
+          {
+            "at": 0,
+            "push": true,
+            "label": "Glitzern am Grund",
+            "effects": [
+              {
+                "type": "gainFragment"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "decks": [
+    {
+      "id": "pass",
+      "name": "Über den Pass",
+      "text": "Die normalen Aufträge, dazu der Aufbruch: Wer ihn besteht, führt die Gruppe in die zweite Etappe hinauf zur Passhöhe.",
+      "adventures": "main",
+      "specials": [
+        "aufbruch"
+      ]
+    },
+    {
+      "id": "stadt",
+      "name": "Die Nebelstadt",
+      "text": "Eine Stadt im Tal mit Begegnungen und zwei Gruppen, die um Mitglieder werben."
+    }
+  ],
+  "mechanics": {
+    "gates": {
+      "n": 2,
+      "setup": [
+        {
+          "type": "openGate"
+        }
+      ]
+    },
+    "extraMidnightDoom": {},
+    "storms": {
+      "max": 4,
+      "setup": [
+        {
+          "type": "placeStorms",
+          "n": 2
+        }
+      ]
+    },
+    "supplies": {
+      "start": 5,
+      "noSupply": [
+        {
+          "type": "lose",
+          "res": "res_health",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    "fragments": {
+      "setup": [
+        {
+          "type": "gainFragment"
+        }
+      ]
+    },
+    "expedition": {
+      "n": 6,
+      "setup": [
+        {
+          "type": "gainExpedition"
+        }
+      ]
+    },
+    "allBossMonsters": {}
+  },
+  "presets": [
+    {
+      "id": "belagerung",
+      "name": "Die Belagerung",
+      "text": "Statt des Burghofs drei Eingänge. Die Belagerungsleiste rückt zu jedem Wachwechsel vor.",
+      "entrances": [
+        "burgtor",
+        "wehrgang",
+        "kapelle-der-wache"
+      ],
+      "tracks": [
+        "belagerung"
+      ]
+    },
+    {
+      "id": "ueber-den-pass",
+      "name": "Über den Pass",
+      "text": "Verdeckte Aufträge; wer den Aufbruch besteht, führt die Gruppe in die zweite Etappe.",
+      "entrances": [
+        "burgtor"
+      ],
+      "deck": "pass",
+      "hidden": true
+    },
+    {
+      "id": "nebelstadt",
+      "name": "Die Nebelstadt",
+      "text": "Eine Stadt voller Tore, Begegnungen und Gruppen; mehrfache Mitternacht kostet Verhängnis.",
+      "entrances": [
+        "burgtor"
+      ],
+      "deck": "stadt",
+      "mech": {
+        "gates": true,
+        "extraMidnightDoom": true
+      }
+    },
+    {
+      "id": "schneesturm-sommer",
+      "name": "Schneesturm (Sommer)",
+      "text": "Tagesleiste mit Stürmen und Vorrat; am Ende der Leiste steigt das Verhängnis.",
+      "entrances": [
+        "winterlager"
+      ],
+      "tracks": [
+        "tage-sommer"
+      ],
+      "hidden": true,
+      "mech": {
+        "storms": true,
+        "supplies": true
+      }
+    },
+    {
+      "id": "schneesturm-winter",
+      "name": "Schneesturm (Winter)",
+      "text": "Wie im Sommer, nur härter: Wer den achten Tag erreicht, hat verloren.",
+      "entrances": [
+        "winterlager"
+      ],
+      "tracks": [
+        "tage-winter"
+      ],
+      "hidden": true,
+      "mech": {
+        "storms": true,
+        "supplies": true
+      }
+    },
+    {
+      "id": "flussfahrt",
+      "name": "Die Flussfahrt",
+      "text": "Mit der Fähre flussabwärts: Flussvolk, Splitter und Aufträge.",
+      "entrances": [
+        "faehre"
+      ],
+      "tracks": [
+        "dunkles-wasser"
+      ],
+      "hidden": true,
+      "mech": {
+        "fragments": true
+      }
+    },
+    {
+      "id": "gruft",
+      "name": "Die Gruft des Schattenkönigs",
+      "text": "Von der Oase ins Totental: Expedition, verborgene Kammern und die Abenteuer des Schattenkönigs.",
+      "entrances": [
+        "oase"
+      ],
+      "hidden": true,
+      "mech": {
+        "expedition": true,
+        "allBossMonsters": true
+      }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "strassenhaendler",
+      "name": "Ein Straßenhändler",
+      "flavor": "Er bietet dir ein Fläschchen an. Es ist warm.",
+      "options": [
+        [
+          {
+            "type": "lose",
+            "res": "res_clue",
+            "amount": 1
+          },
+          {
+            "type": "gain",
+            "res": "res_health",
+            "amount": 2
+          }
+        ],
+        [
+          {
+            "type": "gain",
+            "res": "res_sanity",
+            "amount": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "laternentraeger",
+      "name": "Ein Laternenträger",
+      "flavor": "„Der Orden sucht Leute mit ruhiger Hand.“",
+      "options": [
+        [
+          {
+            "type": "joinGroup",
+            "group": "laternenorden"
+          }
+        ],
+        [
+          {
+            "type": "gain",
+            "res": "res_clue",
+            "amount": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "taschendieb",
+      "name": "Ein Taschendieb",
+      "flavor": "Erst als er weg ist, merkst du die leichtere Tasche.",
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_clue",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "fluesterer",
+      "name": "Ein Flüsterer im Nebel",
+      "flavor": "Er kennt deinen Namen, aber nicht deinen alten.",
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1
+        },
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "gildenbote",
+      "name": "Ein Bote der Gilde",
+      "flavor": "„Die Schatten zahlen gut. Und pünktlich.“",
+      "options": [
+        [
+          {
+            "type": "joinGroup",
+            "group": "schattengilde"
+          }
+        ],
+        [
+          {
+            "type": "gain",
+            "res": "res_health",
+            "amount": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "offenes-tor",
+      "name": "Ein flackerndes Licht",
+      "flavor": "Zwischen zwei Häusern steht ein Spalt in der Luft.",
+      "effects": [
+        {
+          "type": "openGate"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "laternenorden",
+      "name": "Laternenorden",
+      "flavor": "Wer eine Laterne trägt, wird im Nebel nicht vergessen."
+    },
+    {
+      "id": "schattengilde",
+      "name": "Schattengilde",
+      "flavor": "Sie wissen, wo jede Tür ist. Auch die, die es nicht gibt."
+    }
+  ],
+  "storms": [
+    {
+      "id": "ruhe",
+      "name": "Windstille",
+      "count": 5,
+      "effects": []
+    },
+    {
+      "id": "eiswind",
+      "name": "Eisiger Wind",
+      "count": 3,
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_health",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "schneeblind",
+      "name": "Schneeblindheit",
+      "count": 3,
+      "effects": [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "verschuettet",
+      "name": "Verschüttete Vorräte",
+      "count": 3,
+      "effects": [
+        {
+          "type": "loseSupply",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "id": "lawine",
+      "name": "Lawinendonner",
+      "count": 2,
+      "effects": [
+        {
+          "type": "advanceClock"
+        }
+      ]
+    },
+    {
+      "id": "wolfsspur",
+      "name": "Wolfsspuren",
+      "count": 2,
+      "effects": [
+        {
+          "type": "spawnMonster"
+        }
+      ]
+    }
+  ],
+  "fragments": [
+    {
+      "id": "splitter-gold",
+      "name": "Goldener Splitter",
+      "die": "die_bonus_1"
+    },
+    {
+      "id": "splitter-rot",
+      "name": "Roter Splitter",
+      "die": "die_bonus_2"
+    },
+    {
+      "id": "splitter-grau",
+      "name": "Grauer Splitter",
+      "die": "die_base"
+    }
+  ],
+  "expeditions": [
+    {
+      "id": "kamele",
+      "name": "Kamele",
+      "effects": [
+        {
+          "type": "skipClock"
+        }
+      ]
+    },
+    {
+      "id": "arzt",
+      "name": "Expeditionsarzt",
+      "effects": [
+        {
+          "type": "healFull",
+          "res": "res_health"
+        }
+      ]
+    },
+    {
+      "id": "dolmetscher",
+      "name": "Dolmetscher",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "lager",
+      "name": "Festes Lager",
+      "keep": true,
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "wachen",
+      "name": "Wachen",
+      "effects": [
+        {
+          "type": "returnMonster"
+        }
+      ]
+    },
+    {
+      "id": "karte",
+      "name": "Alte Karte",
+      "when": "move",
+      "effects": [
+        {
+          "type": "revealAdventure"
+        }
+      ]
+    }
+  ],
+  "exhibit": {
+    "name": "Die Ausstellung",
+    "text": "Fundstücke aus der Gruft des Schattenkönigs, gegen Beute zu haben. Wer zu viel nimmt, weckt ihn.",
+    "actions": [
+      {
+        "label": "Fundstück erwerben",
+        "cost": {
+          "trophies": 4
+        },
+        "effects": [
+          {
+            "type": "drawItem",
+            "deck": "relic"
+          },
+          {
+            "type": "placeSpecial",
+            "specialGroup": "schattenkoenig"
+          }
+        ]
+      }
+    ]
+  },
+  "flavor": {
+    "intro": [
+      "Seit Morvhal in den Bergen erwacht ist, ziehen die Krähen nicht mehr nach Süden. Die Burg schließt ihre Tore."
+    ],
+    "round": [
+      "Auf dem Wehrgang wechseln die Wachen. Niemand redet.",
+      "Der Wind trägt den Geruch von Asche von den Gipfeln herab.",
+      "In der Schmiede glüht das Eisen, aber der Schmied ist nicht zu sehen."
+    ],
+    "midnight": [
+      "Mitternacht. Im Burghof brennen die Fackeln blau."
+    ],
+    "awaken": [
+      "Der Berg öffnet sein Auge."
+    ],
+    "battle": [
+      "Nur noch ihr steht zwischen Morvhal und dem Tal."
+    ],
+    "victory": [
+      "Im Tal läuten die Glocken. Morvhal schläft wieder, tiefer als zuvor."
+    ],
+    "defeat": [
+      "Die Burg steht noch. Aber niemand wohnt mehr darin."
+    ]
+  }
+}

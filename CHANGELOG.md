@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.34.0] – 2026-12-18
+
+Daniels Wunsch: drei Settings fest in der App, Cthulhu, Fantasy und Sci-Fi, unabhängig vom Paketimport.
+
+### Neu
+- **Sterne & Sirenen ist eingebaut** (Sci-Fi, Paket `sterne-sirenen` 1.0.0): Raumstation Nadir am Gasriesen Tessaron. 7 Crewmitglieder, 12 Sektoren und 4 Anomalien, 9 Eindringlinge, 3 Katastrophen (MERIDIAN, Der Schlund, Die Graue Flotte), 12 Funksprüche, 13 Ausrüstungsteile, eigene Bilder, Musik, Klänge und Schriften. Neu dazu: Bild und Stimmungstexte für das Kommandodeck (Basis). Die Generatoren liegen unter `tools/art/sterne-sirenen/`.
+- **Die Feste am Nebelpass 2.0.0** ist jetzt ein vollwertiges Fantasy-Setting statt Testpaket: 8 Helden, 24 Aufträge und 4 Anderswelten (alle mit Rückseite), 20 Ungeheuer, 3 Schattenfürsten (Morvhal, die Knochenkönigin, Vargrim der Glutwurm) mit Sonderfeldern, 20 Omen, 26 Gegenstände inkl. Fertigkeiten und Relikte, Phobien, Epitaphe, Epische Schlachten, Stimmungstexte. Alle Bilder neu gezeichnet, Musik und Klänge neu, Schrift Cinzel, Materialfarben für den Brettspiel-Look, Bild des Burghofs. Generatoren unter `tools/art/nebelpass/`. Paket-ID bleibt `sample-fantasy`, Spielstände und Statistik bleiben gültig.
+- Paketliste in der App: Kingsport (Cthulhu), Nebelpass (Fantasy), Sterne & Sirenen (Sci-Fi). Eigene Pakete lassen sich weiter importieren.
+
+### Geändert
+- Das alte kleine Testpaket liegt eingefroren unter `tests/fixtures/sample-fantasy/`; die Tests hängen nicht mehr am ausgelieferten Fantasy-Paket.
+- Offline-Cache `elderlikes-0.34.0`, alle drei eingebauten Pakete werden vorgeladen.
+
 ## [0.33.0] – 2026-12-18
 
 Daniels Rückmeldung: Reihenfolge in der Übersicht nicht erkennbar, Sperrhinweis zu früh, Seemannsheim zu karg.

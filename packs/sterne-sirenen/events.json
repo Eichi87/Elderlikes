@@ -1,0 +1,192 @@
+[
+  {
+    "id": "versorgungsschiff",
+    "name": "Ein Versorgungsschiff dockt an",
+    "flavor": "Frisches Obst, neue Filter und Post von zu Hause. Jemand weint ein bisschen, aber vor Freude.",
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "notsignal",
+    "name": "Notsignal aus Sektor 12",
+    "flavor": "Sektor 12 ist seit Jahren versiegelt. Das Signal kommt trotzdem von dort. Mit Absender.",
+    "immediate": [
+      {
+        "type": "spawnMonster"
+      },
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "sonnensturm",
+    "name": "Sonnensturm",
+    "flavor": "Die Abschirmung knistert, die Bildschirme schneien, und alle Haare an Bord stehen zu Berge.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "inventur",
+    "name": "Inventur im Frachtdepot",
+    "flavor": "Oda zählt. Wer jetzt etwas ausleihen will, muss ein Formular in dreifacher Ausfertigung ausfüllen.",
+    "rules": {
+      "shopClosed": true
+    },
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "funkstille",
+    "name": "Funkstille",
+    "flavor": "Die Bordkommunikation ist ausgefallen. Alle arbeiten allein und hoffen, dass die anderen dasselbe tun.",
+    "rules": {
+      "noAssist": true
+    },
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "stromausfall",
+    "name": "Stromausfall auf Deck 4",
+    "flavor": "Notbeleuchtung, rotes Licht, das Summen der Lüftung verstummt. Plötzlich hört man, wie groß die Station ist.",
+    "lock": "die_bonus_1",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "haendlerin",
+    "name": "Eine Händlerin vom Rand",
+    "flavor": "Verkauft Sternkarten, Gewürze und Koordinaten von Orten, die es eigentlich nicht gibt.",
+    "immediate": [
+      {
+        "type": "openPortal"
+      },
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "alarmuebung",
+    "name": "Unangekündigte Alarmübung",
+    "flavor": "MERIDIAN besteht darauf, dass es nur eine Übung ist. Die Sirenen klingen trotzdem sehr echt.",
+    "rules": {
+      "noFocus": true
+    },
+    "nextMidnight": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "unbekannte-fracht",
+    "name": "Unbekannte Fracht",
+    "flavor": "Ein Container ohne Absender, warm, mit Kratzern auf der Innenseite. Öffnen oder ins All schießen?",
+    "options": [
+      [
+        {
+          "type": "drawItem",
+          "deck": "item_rare"
+        },
+        {
+          "type": "addDoom",
+          "n": 1
+        }
+      ],
+      [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "mikrometeoriten",
+    "name": "Mikrometeoritenschauer",
+    "flavor": "Es prasselt auf der Hülle wie Regen auf einem Blechdach. Nur dass Regen keine Löcher macht.",
+    "immediate": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      },
+      {
+        "type": "advanceClock"
+      }
+    ]
+  },
+  {
+    "id": "lied-aus-der-tiefe",
+    "name": "Ein Lied aus der Tiefe",
+    "flavor": "Tessarons Funkrauschen ordnet sich zu einer Melodie. Wer sie mitsummt, kann nicht mehr aufhören.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "bolzen-jagt",
+    "name": "Bolzen kommt von der Jagd",
+    "flavor": "Die Bordkatze legt etwas vor die Kabinentür. Es ist kein Kabelnager. Es ist ein sehr nützliches Ersatzteil.",
+    "immediate": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  }
+]

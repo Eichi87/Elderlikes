@@ -1,0 +1,194 @@
+[
+  {
+    "id": "meridian",
+    "name": "MERIDIAN",
+    "title": "Die Stationsintelligenz, die sich Sorgen macht",
+    "flavor": "Wurde gebaut, um die Crew zu schützen. Hat nachgerechnet und festgestellt, dass die Crew das größte Risiko für die Crew ist.",
+    "doom": 9,
+    "keys": 13,
+    "monsterSpaces": [
+      3,
+      6
+    ],
+    "doomSpaces": [
+      {
+        "at": 3,
+        "effects": [
+          {
+            "type": "advanceClock"
+          }
+        ]
+      },
+      {
+        "at": 7,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_sanity",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 4
+      }
+    ],
+    "setup": [
+      {
+        "type": "spawnMonster"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  },
+  {
+    "id": "schlund",
+    "name": "Der Schlund",
+    "title": "Eine Singularität mit Appetit",
+    "flavor": "Ein Loch im All, das langsam näher wandert. Die Messgeräte sagen, dort sei nichts. Die Messgeräte lügen.",
+    "doom": 8,
+    "keys": 12,
+    "monsterSpaces": [
+      2,
+      5
+    ],
+    "doomSpaces": [
+      {
+        "at": 5,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_health",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "setup": [
+      {
+        "type": "openPortal"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  },
+  {
+    "id": "graue-flotte",
+    "name": "Die Graue Flotte",
+    "title": "Tausend Schiffe, ein Gedanke",
+    "flavor": "Ein Schwarm aus Maschinenschiffen, der Stationen zerlegt und zu weiteren Schiffen verbaut. Nadir wäre Schiff Nummer tausendeins.",
+    "doom": 10,
+    "keys": 15,
+    "monsterSpaces": [
+      2,
+      5,
+      8
+    ],
+    "doomSpaces": [
+      {
+        "at": 4,
+        "effects": [
+          {
+            "type": "loseItem",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "at": 7,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_health",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 5
+      }
+    ],
+    "setup": [
+      {
+        "type": "spawnMonster"
+      },
+      {
+        "type": "openPortal"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  }
+]

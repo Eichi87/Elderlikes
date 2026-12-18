@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260">
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a36"/><stop offset="1" stop-color="#6b8f71"/></linearGradient>
+    <linearGradient id="nebel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecefe7" stop-opacity="0"/><stop offset="1" stop-color="#ecefe7" stop-opacity=".55"/></linearGradient>
+  </defs>
+  <rect width="640" height="260" fill="url(#himmel)"/>
+  <circle cx="520" cy="60" r="26" fill="#ecefe7" opacity=".8"/>
+  <path d="M0 200 L90 90 L160 170 L250 60 L340 180 L420 110 L520 190 L640 100 V260 H0Z" fill="#1d2321"/>
+  <g fill="#28302c">
+    <rect x="250" y="120" width="120" height="90"/>
+    <rect x="240" y="95" width="30" height="115"/><rect x="350" y="95" width="30" height="115"/>
+    <path d="M240 95 h6v-8h6v8h6v-8h6v8h6v-8h0" /><rect x="296" y="150" width="28" height="60" fill="#1d2321"/>
+  </g>
+  <rect x="300" y="128" width="8" height="12" fill="#c9a23f"/><rect x="354" y="110" width="6" height="10" fill="#c9a23f"/>
+  <rect y="150" width="640" height="110" fill="url(#nebel)"/>
+</svg>

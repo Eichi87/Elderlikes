@@ -1,0 +1,145 @@
+[
+  {
+    "id": "multitool",
+    "deck": "item_common",
+    "name": "Multiwerkzeug Modell 12",
+    "flavor": "Siebzehn Funktionen, davon vier dokumentiert. Die Zange ist eigentlich ein Flaschenöffner.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_1"
+    }
+  },
+  {
+    "id": "handscanner",
+    "deck": "item_common",
+    "name": "Handscanner",
+    "flavor": "Piept bei Gefahr. Piept auch bei Kaffee. Man lernt, den Unterschied zu hören.",
+    "use": {
+      "type": "changeFace",
+      "to": "sym_b"
+    }
+  },
+  {
+    "id": "medipflaster",
+    "deck": "item_common",
+    "name": "Medipflaster",
+    "flavor": "Klebt auf Haut, Metall und Ehrgefühl. Riecht nach Pfefferminz.",
+    "use": {
+      "type": "heal",
+      "res": "res_health",
+      "amount": 2,
+      "target": "any"
+    }
+  },
+  {
+    "id": "stationskaffee",
+    "deck": "item_common",
+    "name": "Thermoskanne Stationskaffee",
+    "flavor": "Laut Etikett „stark“. Laut Kettel „korrosiv“.",
+    "use": {
+      "type": "heal",
+      "res": "res_sanity",
+      "amount": 2,
+      "target": "any"
+    }
+  },
+  {
+    "id": "plasmaschneider",
+    "deck": "item_rare",
+    "name": "Plasmaschneider",
+    "flavor": "Schneidet Stahl wie Butter. Schneidet Butter wie nichts. Bitte nicht in der Messe benutzen.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_2"
+    }
+  },
+  {
+    "id": "quantenkompass",
+    "deck": "item_rare",
+    "name": "Quantenkompass",
+    "flavor": "Zeigt immer dorthin, wo man gleich sein wird. Sehr hilfreich, sobald man es verstanden hat.",
+    "use": {
+      "type": "freeReroll"
+    }
+  },
+  {
+    "id": "sternkarte",
+    "deck": "item_rare",
+    "name": "Verbotene Sternkarte",
+    "flavor": "Zeigt Routen, die in keinem Register stehen. Am Rand hat jemand „NICHT HIER LANG“ gekritzelt.",
+    "use": {
+      "type": "gainClues",
+      "amount": 2
+    }
+  },
+  {
+    "id": "notabschaltung",
+    "deck": "spell",
+    "name": "Protokoll: Notabschaltung",
+    "flavor": "Ein roter Knopf unter einer Klappe unter einer zweiten Klappe. Man drückt ihn nur einmal.",
+    "use": {
+      "type": "defeatMonster"
+    }
+  },
+  {
+    "id": "pufferspeicher",
+    "deck": "spell",
+    "name": "Protokoll: Zwischenspeichern",
+    "flavor": "Hält den Zustand der Dinge fest, bis man bereit ist. Wie ein Lesezeichen für die Wirklichkeit.",
+    "use": {
+      "type": "hold",
+      "slots": 1
+    }
+  },
+  {
+    "id": "systemneustart",
+    "deck": "spell",
+    "name": "Protokoll: Kaltstart",
+    "flavor": "Alles aus, alles an. Hilft bei fast allem, nur nicht bei den Nerven derer, die danebenstehen.",
+    "use": {
+      "type": "removeDoom",
+      "amount": 1
+    },
+    "cost": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "bordkatze",
+    "deck": "ally",
+    "name": "Bordkatze Bolzen",
+    "flavor": "Offiziell zur Schädlingsbekämpfung an Bord. Inoffiziell die eigentliche Kommandantin.",
+    "perDay": true,
+    "use": {
+      "type": "heal",
+      "res": "res_sanity",
+      "amount": 1,
+      "target": "any"
+    }
+  },
+  {
+    "id": "schmugglerin",
+    "deck": "ally",
+    "name": "Nell Varga, Schmugglerin",
+    "flavor": "Bringt Ersatzteile, die es offiziell nicht gibt, zu Preisen, über die man nicht spricht.",
+    "passive": {
+      "type": "maxBonus",
+      "res": "res_health",
+      "amount": 1
+    }
+  },
+  {
+    "id": "funker",
+    "deck": "ally",
+    "name": "Funker Pim Adeyemi",
+    "flavor": "Hört auf drei Kanälen gleichzeitig und summt auf einem vierten. Weiß alles eine Minute früher.",
+    "perDay": true,
+    "use": {
+      "type": "freeReroll"
+    }
+  }
+]

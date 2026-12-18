@@ -1,14 +1,20 @@
 /* Die Feste am Nebelpass – nur CSS-Variablen */
 :root {
-  --bg: #1d2321;
-  --bg-elev: #28302c;
-  --card: #33403a;
-  --card-edge: #6b8f71;
+  --bg: #141b19;
+  --bg-elev: #1e2724;
+  --card: #2a3530;
+  --card-edge: #7a9a7e;
   --text: #ecefe7;
   --text-dim: #b4beb2;
-  --accent: #c9a23f;
+  --accent: #d9a83a;
   --danger: #c0563d;
   --good: #79b26b;
-  --font-head: Georgia, "Times New Roman", serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-flavor: var(--font-body);
+  /* Brettspiel-Look: dunkle Eiche, Pergament in Nebelgrün, Moosfilz */
+  --table: #1a1510;
+  --paper: #2c3630;
+  --paper-edge: #8a7a52;
+  --wood: #4a3520;
+  --felt: #20352a;
 }
