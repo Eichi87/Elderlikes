@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.31.4] – 2026-12-18
+
+Daniels Rückmeldung: „In der Ausrüstung muss ich oben meine Stats sehen“ und „beim Auswählen der Würfel darf das Panel nicht so rumjerken“.
+
+### Geändert
+- **Ausrüstungsblatt:** Oben steht ein fester Kopf mit Figur und allen Werten (Ausdauer, Verstand, Hinweise, Trophäen, ggf. Ruhm). Er bleibt beim Scrollen durch Ausrüstung und Verlauf stehen.
+- **Würfelpanel bleibt ruhig:** Würfel antippen ändert nur Texte, nie die Höhe. Der Hinweistext oben tauscht seinen Inhalt (z. B. „Behalten geht in diesem Zug nicht mehr.“) statt eine Zeile einzuschieben; die beiden Knöpfe stehen immer nebeneinander in fester Höhe. Mit einem markierten Würfel wird aus „Weiterwürfeln“ „Behalten & würfeln“. Ohne Behalten weiterwürfeln: Würfel wieder abwählen (der eigene Knopf dafür entfällt). Hilfe-Knöpfe anderer Figuren am selben Ort stehen nach dem Wurf immer da und sind ohne genau einen markierten Würfel gesperrt.
+- Hinweis-Knopf kürzer: „Alle neu werfen“ / „Auswahl neu werfen“, darunter „Hinweis · noch n“.
+- Offline-Cache `elderlikes-0.31.4`.
+
 ## [0.31.3] – 2026-12-17
 
 ### Behoben

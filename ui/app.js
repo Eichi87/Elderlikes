@@ -702,17 +702,23 @@ function blessBadge(p) {
   return '';
 }
 
+/** Werte der aktiven Figur (Leiste oben und, ab 0.31.4, Kopf des Ausrüstungsblatts). */
+function meStatsHtml(p, d = {}) {
+  const low = (v, max) => (v <= Math.max(1, Math.floor(max / 3)) ? 'low' : '');
+  const stat = (res, cls, val, max) =>
+    `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}" data-tip="${res}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
+  return `<span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span>`;
+}
+
 /** Reiter für alle Figuren (0.6.0): die aktive mit allen Werten, ein Tipp öffnet Ausrüstung und Verlauf. */
 function tabsHtml(s) {
   const low = (v, max) => (v <= Math.max(1, Math.floor(max / 3)) ? 'low' : '');
   const tabs = s.players.map((p, i) => {
     const d = (ui.deltas && ui.deltas.players[p.id]) || {};
     if (i === s.turn.index) {
-      const stat = (res, cls, val, max) =>
-        `<span class="me-st ${cls} ${max ? low(val, max) : ''}" title="${esc(term(res))}" aria-label="${esc(term(res))}" data-tip="${res}">${iconHtml(res) || `<span class="me-ico" aria-hidden="true">${ME_ICONS[res]}</span>`}<b>${Math.max(0, val)}${max ? `<small>/${max}</small>` : ''}</b>${deltaHtml(d[res])}</span>`;
       return `<button class="tab me" data-act="openSheet" aria-expanded="${ui.sheet}" aria-label="${esc(playerLabel(p))} · ${esc(t('game.items'))}">
         <span class="tab-name">${avatarHtml(p)}<span class="nm">${esc(playerLabel(p))}</span><span class="tab-bag">🎒 ${p.items.length + 1}</span>${(p.phobias || []).length ? `<span class="tab-bag phobia" title="${esc(term('phobias'))}">😱 ${p.phobias.length}</span>` : ''}${blessBadge(p)}${groupBadge(p)}</span>
-        <span class="tab-stats">${stat('res_health', 'h', p.health, p.maxHealth)}${stat('res_sanity', 's', p.sanity, p.maxSanity)}${stat('res_clue', 'c', p.clues)}${stat('res_victory', 'v', E.trophyTotal(p))}${mean() ? `<span class="me-st f" title="${esc(t('game.fame'))}">★<b>${p.fame || 0}</b></span>` : ''}</span></button>`;
+        ${meStatsHtml(p, d)}</button>`;
     }
     const loc = E.isEntranceLoc(p.location) ? locName(s, p.location) : p.location === 'boss' ? ix().bosses[s.boss.id].name : ix().adventures[E.findSlot(s, p.location)?.slot.id]?.name || '';
     return `<div class="tab other ${p.eliminated ? 'out' : ''}" title="${esc(playerLabel(p))}${loc ? ` · ${esc(loc)}` : ''}">
@@ -725,7 +731,10 @@ function tabsHtml(s) {
 function sheetHtml(s) {
   const picking = ui.mode && ['target', 'monster'].includes(ui.mode.kind);
   if (!ui.sheet && !picking) return '';
-  return `<div class="overlay sheet-overlay" data-act="closeSheet"><div class="dialog sheet" data-act="noop">${phobiasHtml(activePl())}${itemsHtml(s)}
+  const p = activePl();
+  // Ab 0.31.4: Kopf mit den eigenen Werten bleibt beim Scrollen oben stehen (Daniel: „oben meine Stats sehen“).
+  const head = `<header class="sheet-head">${avatarHtml(p)}<b class="nm">${esc(playerLabel(p))}</b>${meStatsHtml(p)}</header>`;
+  return `<div class="overlay sheet-overlay" data-act="closeSheet"><div class="dialog sheet" data-act="noop">${head}${phobiasHtml(p)}${itemsHtml(s)}
     ${picking ? '' : logHtml(s)}
     <button class="ghost" data-act="closeSheet">${t('game.close')}</button></div></div>`;
 }
@@ -1229,10 +1238,16 @@ function attemptParts(s) {
     controls = `<p class="hint">${esc(at.target === 'boss' ? t('game.fightHint') : at.unlock ? t('chamber.rollHint') : t('game.hint.roll'))}</p>${sugg}<button class="primary big" data-act="roll" ${pool.length ? '' : 'disabled'}>${t('game.roll')} (${pool.length})</button>`;
   } else {
     const r = E.activeRules(s, ix());
-    controls = `<p class="hint">${esc(t(at.target === 'boss' ? 'game.selectHintBoss' : at.unlock ? 'chamber.selectHint' : 'game.selectHint'))}</p>
+    // Ab 0.31.4 bleibt das Panel beim Antippen der Würfel gleich hoch: der Hinweistext tauscht nur seinen Inhalt,
+    // die Knöpfe stehen immer in denselben zwei Spalten, Hilfe-Knöpfe sind nach dem Wurf immer da (ggf. gesperrt).
+    const ctl = at.unlock ? { main: `<button class="warn big" data-act="endUnlock">${esc(t('chamber.giveUpBtn'))}<small>${esc(t('chamber.giveUpSmall'))}</small></button>`, note: '', helpers: '' } : continueHtml(s, at, p, pool);
+    const hint = ctl.note || t(at.target === 'boss' ? 'game.selectHintBoss' : at.unlock ? 'chamber.selectHint' : 'game.selectHint');
+    const anySel = selectedInsts('pool').length > 0;
+    controls = `<p class="hint ctl-hint" aria-live="polite">${esc(hint)}</p>
       ${sugg}
-      <div class="ctl-row">${at.unlock ? `<button class="warn big" data-act="endUnlock">${esc(t('chamber.giveUpBtn'))}<small>${esc(t('chamber.giveUpSmall'))}</small></button>` : continueHtml(s, at, p, pool)}
-      <button data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t(selectedInsts('pool').length ? 'game.reroll' : 'game.rerollAll'))} <small>${esc(t('game.rerollLeft', { n: p.clues }))}</small></button></div>`;
+      <div class="ctl-row">${ctl.main}
+      <button class="reroll" data-act="reroll" ${p.clues > 0 && !r.noClues ? '' : 'disabled'}>${esc(t(anySel ? 'game.rerollSel' : 'game.rerollAllShort'))}<small>${esc(t('game.rerollCost', { n: p.clues }))}</small></button></div>
+      ${ctl.helpers}`;
   }
   return { head, dock: `<div class="dock">${tray}<div class="controls">${controls}</div></div>` };
 }
@@ -1281,17 +1296,21 @@ function continueHtml(s, at, p, pool) {
   const sel = selectedInsts('pool');
   const last = pool.length <= 1 || (sel.length === 1 && pool.length <= 2);
   const { focus, helpers } = keepOptions(s, at, p);
-  if (pool.length <= 1) return `<button class="warn big" data-act="continueRoll">${esc(t('game.lastDie'))}</button>`;
   const lose = t('game.loseOne');
-  if (sel.length === 1 && (focus || helpers.length)) {
-    const btns = [];
-    if (focus) btns.push(`<button class="primary big" data-act="continueRoll" data-keep="self">${esc(t('game.keepRoll'))}<small>${esc(focus ? term('focus') : '')} · ${esc(lose)}</small></button>`);
-    for (const h of helpers) btns.push(`<button class="${focus ? '' : 'primary big'}" data-act="continueRoll" data-keep="${h.id}">${esc(t('game.helpRoll', { name: playerLabel(h) }))}<small>${esc(term('assist'))} · ${esc(lose)}</small></button>`);
-    btns.push(`<button class="ghost small" data-act="continueRoll" data-keep="none">${esc(t('game.rollNoKeep'))}</button>`);
-    return btns.join('');
-  }
-  const note = sel.length > 1 && (focus || helpers.length) ? `<small class="hint">${esc(t('game.keepOnlyOne'))}</small>` : sel.length === 1 ? `<small class="hint">${esc(t('game.keepNotAllowed'))}</small>` : '';
-  return `${note}<button class="primary big" data-act="continueRoll" data-keep="none">${esc(t(last ? 'game.lastDie' : 'game.continueRoll'))}<small>${esc(lose)}</small></button>`;
+  if (pool.length <= 1) return { main: `<button class="warn big" data-act="continueRoll">${esc(t('game.lastDie'))}</button>`, note: '', helpers: '' };
+  const one = sel.length === 1;
+  const main = one && focus
+    ? `<button class="primary big" data-act="continueRoll" data-keep="self">${esc(t('game.keepRoll'))}<small>${esc(lose)}</small></button>`
+    : `<button class="primary big" data-act="continueRoll" data-keep="none">${esc(t(last ? 'game.lastDie' : 'game.continueRoll'))}<small>${esc(lose)}</small></button>`;
+  let note = '';
+  if (sel.length > 1 && (focus || helpers.length)) note = t('game.keepOnlyOne');
+  else if (one && focus) note = t('game.keepDeselect');
+  else if (one && helpers.length) note = t('game.keepHelperOnly');
+  else if (one) note = t('game.keepNotAllowed');
+  const helpRow = helpers.length
+    ? `<div class="ctl-row helpers">${helpers.map((h) => `<button data-act="continueRoll" data-keep="${h.id}" ${one ? '' : 'disabled'}>${esc(t('game.helpRoll', { name: playerLabel(h) }))}<small>${esc(lose)}</small></button>`).join('')}</div>`
+    : '';
+  return { main, note, helpers: helpRow };
 }
 
 function itemsHtml(s) {
@@ -1324,7 +1343,7 @@ function itemsHtml(s) {
       .map(({ m, sl }) => `<button data-act="pickMonster" data-uid="${m.uid}">${esc(ix().monsters[m.id].name)} <small>${esc(ix().adventures[sl.id].name)}</small></button>`)
       .join('')}<button class="ghost" data-act="cancelMode">${t('game.cancel')}</button></div>`;
   }
-  return `<section class="items"><h3>${esc(playerLabel(p))} · ${t('game.items')}</h3>${picker}${abil}${items}</section>`;
+  return `<section class="items"><h3>${t('game.items')}</h3>${picker}${abil}${items}</section>`;
 }
 
 /** Verlauf im Rucksack-Blatt: nach Zügen gegliedert, neuester Zug oben, Folgen als Marken. */
