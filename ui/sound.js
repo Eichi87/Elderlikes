@@ -284,11 +284,18 @@ const MODE_KEY = 'elderlikes.soundMode';
 let mode = readMode();
 let webAudioBroken = false;
 
+// Ab 0.34.1 auf Android standardmäßig „Kompatibel“: Auf Daniels Handy (Chrome) bleibt Web Audio stumm,
+// obwohl es „läuft“ meldet; das Audio-Element (wie die Musik) ist dort hörbar.
+export function defaultMode(ua = globalThis.navigator?.userAgent || '') {
+  return /Android/.test(ua) ? 'element' : 'auto';
+}
+
 function readMode() {
   try {
-    return globalThis.localStorage?.getItem(MODE_KEY) === 'element' ? 'element' : 'auto';
+    const v = globalThis.localStorage?.getItem(MODE_KEY);
+    return v === 'element' || v === 'auto' ? v : defaultMode();
   } catch {
-    return 'auto';
+    return defaultMode();
   }
 }
 

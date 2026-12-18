@@ -754,7 +754,7 @@
   "sound.mode.element": "Kompatibel",
   "sound.mode.autoBtn": "Klangausgabe: Standard",
   "sound.mode.elementBtn": "Klangausgabe: Kompatibel",
-  "sound.tip.listen": "Jetzt kommen zwei Töne: zuerst ein kurzer Doppelton (Standard), knapp eine Sekunde später ein Akkord (Kompatibel, so wie die Musik). Hörst du nur den zweiten, stelle die Klangausgabe auf „Kompatibel“. Hörst du keinen, prüfe die Medienlautstärke des Handys.",
+  "sound.tip.listen": "Jetzt kommen zwei Töne: zuerst ein kurzer Doppelton (Standard), knapp eine Sekunde später ein Akkord (Kompatibel, so wie die Musik). Der Test spielt immer beide, egal was eingestellt ist. Hörst du nur den Akkord, stelle die Klangausgabe auf „Kompatibel“ (auf Android ist das voreingestellt). Hörst du keinen, prüfe die Medienlautstärke des Handys.",
   "sound.tip.suspended": "Der Browser hat die Klangausgabe angehalten. Die App weicht deshalb von selbst auf „Kompatibel“ aus.",
   "sound.tip.off": "Der Ton ist im Spiel ausgeschaltet. Mit dem Lautsprecher-Knopf einschalten.",
   "haptics.diag.browser": "Browser",

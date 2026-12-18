@@ -85,7 +85,8 @@ test('Klang-Ausweichweg: WAV-Kopf stimmt, Klangausgabe umschaltbar', async () =>
   assert.equal(view.getUint32(24, true), 44100);
   assert.equal(view.getUint32(40, true), 10);
   assert.equal(view.getInt16(44 + 3 * 2, true), 0x7fff);
-  assert.equal(sound.getMode(), 'auto');
+  assert.equal(sound.defaultMode('Mozilla/5.0 (Linux; Android 14) Chrome/131.0'), 'element');
+  assert.equal(sound.defaultMode('Mozilla/5.0 (Windows NT 10.0) Chrome/131.0'), 'auto');
   sound.setMode('element');
   assert.equal(sound.getMode(), 'element');
   sound.setMode('quatsch');
