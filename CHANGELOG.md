@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.34.1] – 2026-12-18
+
+### Behoben
+- **Keine Klänge auf Android:** Daniels Test mit „Ton testen“ (0.31.4) ergab: Der Doppelton über Web Audio bleibt stumm, der Akkord über das Audio-Element ist hörbar. Auf Android ist die Klangausgabe deshalb jetzt standardmäßig „Kompatibel“. Wer sie bewusst auf „Standard“ gestellt hat, behält das.
+- „Ton testen“ sagt jetzt dazu, dass der Test immer beide Töne spielt, egal was eingestellt ist.
+
+### Geändert
+- Offline-Cache `elderlikes-0.34.1`.
+
 ## [0.34.0] – 2026-12-18
 
 Daniels Wunsch: drei Settings fest in der App, Cthulhu, Fantasy und Sci-Fi, unabhängig vom Paketimport.
