@@ -198,6 +198,29 @@ function soundToggleHtml(cls = 'icon') {
   return `<button class="${cls} sound-toggle" data-act="toggleSound" aria-pressed="${on}" aria-label="${t(on ? 'sound.turnOff' : 'sound.turnOn')}" title="${t(on ? 'sound.turnOff' : 'sound.turnOn')}">${on ? '🔊' : '🔇'}${cls === 'icon' ? '' : ` ${t(on ? 'sound.on' : 'sound.off')}`}</button>`;
 }
 
+/** Ton testen und Klangausgabe (ab 0.31.3), im Haupt- und Spielmenü. */
+function soundTestHtml(cls) {
+  const d = ui.soundDiag;
+  const compat = sound.getMode() === 'element';
+  let diag = '';
+  if (d) {
+    const yes = (v) => t(v ? 'haptics.diag.yes' : 'haptics.diag.no');
+    const rows = [
+      [t('sound.diag.enabled'), yes(d.enabled)],
+      [t('sound.diag.webAudio'), d.webAudio ? t('sound.state.' + (d.state || 'none')) : t('haptics.diag.no')],
+      [t('sound.diag.mode'), t(compat ? 'sound.mode.element' : 'sound.mode.auto')],
+      [t('sound.diag.pack'), String(d.packSounds)],
+    ];
+    const tips = [];
+    if (!d.enabled) tips.push(t('sound.tip.off'));
+    tips.push(t('sound.tip.listen'));
+    if (d.state && d.state !== 'running') tips.push(t('sound.tip.suspended'));
+    diag = `<div class="haptics-diag" role="status"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${tips.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`;
+  }
+  return `<button class="${cls} small" data-act="testSound">🔊 ${esc(t('sound.test'))}</button>
+    <button class="${cls} small" data-act="toggleSoundMode" aria-pressed="${compat}">${esc(t(compat ? 'sound.mode.elementBtn' : 'sound.mode.autoBtn'))}</button>${diag}`;
+}
+
 function musicToggleHtml(cls = 'icon') {
   if (!music.hasMusic()) return '';
   const on = music.isEnabled();
@@ -245,7 +268,7 @@ function renderStart() {
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
-    ${soundToggleHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}
+    ${soundToggleHtml('ghost')}${soundTestHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}
     ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
@@ -1787,7 +1810,7 @@ function menuHtml() {
     <button data-act="showTutorial">${t('menu.tutorial')}</button>
     <button data-act="showStats">${t('menu.stats')}</button>
     <label class="save-name"><small>${esc(t('saves.name'))}</small><input type="text" maxlength="60" value="${esc(currentSaveName())}" data-change="renameCurrent" aria-label="${esc(t('saves.name'))}"></label>
-    ${hapticsToggleHtml('')}${lookToggleHtml('')}
+    ${soundTestHtml('')}${hapticsToggleHtml('')}${lookToggleHtml('')}
     <button data-act="quit">${t('menu.toMain')}</button>
     <small>${esc(t('menu.toMainHint'))}</small></div></div>`;
 }
@@ -2296,6 +2319,16 @@ const handlers = {
     music.setEnabled(!music.isEnabled());
     render();
   },
+  async testSound() {
+    ui.soundDiag = await sound.diagnose();
+    render();
+  },
+  toggleSoundMode() {
+    sound.setMode(sound.getMode() === 'element' ? 'auto' : 'element');
+    sound.play('success');
+    if (ui.soundDiag) ui.soundDiag.mode = sound.getMode();
+    render();
+  },
   toggleSound() {
     sound.setEnabled(!sound.isEnabled());
     if (sound.isEnabled()) sound.play('select');
@@ -2494,6 +2527,7 @@ const handlers = {
   closeMenu() {
     ui.menu = false;
     ui.hapticsDiag = null;
+    ui.soundDiag = null;
     render();
   },
   showTutorial() {
@@ -2812,6 +2846,12 @@ const handlers = {
     else location.reload();
   },
 };
+
+// Ton so früh wie möglich freischalten (jede Berührung, nicht nur Knöpfe) und nach dem Zurückkehren in die App.
+document.addEventListener('pointerdown', () => sound.unlock(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') sound.unlock();
+});
 
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
