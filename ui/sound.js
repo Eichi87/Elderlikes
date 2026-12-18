@@ -51,8 +51,21 @@ function audio() {
 /** Muss aus einer Nutzeraktion heraus aufgerufen werden (Browser-Autoplay-Regeln). */
 export function unlock() {
   if (!enabled) return;
+  if (ctx && ctx.state === 'closed') ctx = null;
   const c = audio();
-  if (c && c.state === 'suspended') c.resume().catch(() => {});
+  if (!c) {
+    webAudioBroken = true;
+    return;
+  }
+  if (c.state !== 'running') {
+    c.resume()
+      .then(() => {
+        webAudioBroken = c.state !== 'running';
+      })
+      .catch(() => {
+        webAudioBroken = true;
+      });
+  } else webAudioBroken = false;
 }
 
 // ---------------------------------------------------------------- Bausteine
@@ -72,8 +85,9 @@ function env(g, t, { a = 0.005, peak = 0.5, d = 0.2, sustain = 0, r = 0.05, hold
 }
 
 function tone(out, t, { freq, to, type = 'sine', slide = 0.1, ...e }) {
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
+  const c = out.context;
+  const o = c.createOscillator();
+  const g = c.createGain();
   o.type = type;
   o.frequency.setValueAtTime(freq, t);
   if (to) o.frequency.exponentialRampToValueAtTime(to, t + slide);
@@ -86,19 +100,20 @@ function tone(out, t, { freq, to, type = 'sine', slide = 0.1, ...e }) {
 
 let noiseBuf = null;
 function noise(out, t, { dur = 0.05, filter = 'bandpass', f = 2500, q = 1, to, ...e }) {
+  const c = out.context;
   if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const src = ctx.createBufferSource();
+  const src = c.createBufferSource();
   src.buffer = noiseBuf;
-  const fl = ctx.createBiquadFilter();
+  const fl = c.createBiquadFilter();
   fl.type = filter;
   fl.frequency.setValueAtTime(f, t);
   if (to) fl.frequency.exponentialRampToValueAtTime(to, t + dur);
   fl.Q.value = q;
-  const g = ctx.createGain();
+  const g = c.createGain();
   src.connect(fl);
   fl.connect(g);
   g.connect(out);
@@ -199,27 +214,155 @@ const SYNTH = {
 /** Spielt einen Klang. `delay` in Sekunden, `gain` dämpft (0–1). Ohne Ton oder ohne Web Audio: nichts. */
 export function play(cue, delay = 0, gain = 1) {
   if (!enabled || !CUES.includes(cue)) return;
-  const c = audio();
-  if (!c) return;
-  if (c.state === 'suspended') c.resume().catch(() => {});
   const ov = overrides[cue];
   if (ov && ov.off) return;
+  const vol = packVolume * (ov?.volume ?? 1) * gain;
+  // Ausweichweg (ab 0.31.3): über ein Audio-Element wie die Musik, wenn Web Audio nicht läuft
+  // oder in den Einstellungen „Kompatibel“ gewählt ist.
+  if (useElement()) return playElement(cue, delay, vol);
+  const c = audio();
+  if (!c) return playElement(cue, delay, vol);
+  if (c.state !== 'running') c.resume().catch(() => {});
   const t = c.currentTime + 0.01 + delay;
   const out = c.createGain();
-  out.gain.value = packVolume * (ov?.volume ?? 1) * gain;
+  out.gain.value = vol;
   out.connect(master);
   try {
-    if (ov && ov.buffer) {
-      const src = c.createBufferSource();
-      src.buffer = ov.buffer;
-      src.connect(out);
-      src.start(t);
-    } else {
-      SYNTH[(ov && ov.synth) || cue](out, t);
-    }
+    render(out, cue, t);
   } catch (e) {
     console.warn('Klang nicht abspielbar:', cue, e);
   }
+}
+
+function render(out, cue, t) {
+  const ov = overrides[cue];
+  if (ov && ov.buffer) {
+    const src = out.context.createBufferSource();
+    src.buffer = ov.buffer;
+    src.connect(out);
+    src.start(t);
+  } else {
+    SYNTH[(ov && ov.synth) || cue](out, t);
+  }
+}
+
+// ---------------------------------------------------------------- Ausweichweg über Audio-Elemente
+
+const MODE_KEY = 'elderlikes.soundMode';
+let mode = readMode();
+let webAudioBroken = false;
+
+function readMode() {
+  try {
+    return globalThis.localStorage?.getItem(MODE_KEY) === 'element' ? 'element' : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+/** Klangausgabe: 'auto' (Web Audio, bei Problemen Audio-Element) oder 'element' (immer Audio-Element). */
+export const getMode = () => mode;
+export function setMode(m) {
+  mode = m === 'element' ? 'element' : 'auto';
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    /* egal */
+  }
+}
+
+function useElement() {
+  return typeof Audio !== 'undefined' && (mode === 'element' || webAudioBroken);
+}
+
+const LONG = new Set(['victory', 'defeat', 'boss', 'midnight', 'key', 'event']);
+const rendered = new Map(); // cue → Promise<string[]> (Blob-URLs, für den Wurf mehrere Varianten)
+
+/** Rechnet einen Klang einmal offline in eine WAV-Datei um. */
+async function renderUrl(cue) {
+  const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+  if (!OAC) return null;
+  const ov = overrides[cue];
+  const rate = 44100;
+  const secs = ov?.buffer ? Math.min(8, ov.buffer.duration + 0.1) : LONG.has(cue) ? 3.6 : 1.4;
+  const oc = new OAC(1, Math.ceil(rate * secs), rate);
+  const g = oc.createGain();
+  g.gain.value = 0.85;
+  g.connect(oc.destination);
+  render(g, cue, 0.005);
+  const buf = await oc.startRendering();
+  return URL.createObjectURL(new Blob([wav(buf)], { type: 'audio/wav' }));
+}
+
+function urlsFor(cue) {
+  if (!rendered.has(cue)) {
+    const n = cue === 'roll' ? 3 : 1;
+    rendered.set(cue, Promise.all(Array.from({ length: n }, () => renderUrl(cue))).catch(() => []));
+  }
+  return rendered.get(cue);
+}
+
+function playElement(cue, delay, vol) {
+  if (typeof Audio === 'undefined') return;
+  urlsFor(cue).then((urls) => {
+    const list = urls.filter(Boolean);
+    if (!list.length) return;
+    const el = new Audio(list[Math.floor(Math.random() * list.length)]);
+    el.volume = Math.max(0, Math.min(1, vol));
+    const go = () => el.play().catch(() => {});
+    if (delay > 0) setTimeout(go, delay * 1000);
+    else go();
+  });
+}
+
+/** 16-Bit-PCM-WAV aus einem AudioBuffer (Mono). */
+export function wav(buf) {
+  const data = buf.getChannelData(0);
+  const n = data.length;
+  const out = new DataView(new ArrayBuffer(44 + n * 2));
+  const str = (o, x) => [...x].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF');
+  out.setUint32(4, 36 + n * 2, true);
+  str(8, 'WAVE');
+  str(12, 'fmt ');
+  out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true);
+  out.setUint16(22, 1, true);
+  out.setUint32(24, buf.sampleRate, true);
+  out.setUint32(28, buf.sampleRate * 2, true);
+  out.setUint16(32, 2, true);
+  out.setUint16(34, 16, true);
+  str(36, 'data');
+  out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+  return out.buffer;
+}
+
+/**
+ * Ton testen (ab 0.31.3): spielt erst über Web Audio, dann über ein Audio-Element und meldet den Zustand.
+ * Muss aus einer Nutzergeste heraus aufgerufen werden.
+ */
+export async function diagnose() {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  const c = audio();
+  if (c && c.state !== 'running') await Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  const info = {
+    enabled,
+    mode,
+    webAudio: !!AC,
+    state: c ? c.state : null,
+    sampleRate: c ? c.sampleRate : null,
+    element: typeof Audio !== 'undefined',
+    packSounds: Object.values(overrides).filter((o) => o.buffer).length,
+  };
+  if (c && c.state === 'running') {
+    const out = c.createGain();
+    out.gain.value = 1;
+    out.connect(master);
+    SYNTH.turn(out, c.currentTime + 0.02);
+  }
+  if (info.element) setTimeout(() => playElement('success', 0, 1), 900);
+  return info;
 }
 
 /** Mehrere Klänge nacheinander mit kleinem Abstand. */
@@ -232,8 +375,20 @@ export function playSequence(cues, gap = 0.28) {
  * `readAsset(pfad)` liefert die Datei als ArrayBuffer oder null.
  * Fehlerhafte Dateien fallen auf den eingebauten Klang zurück.
  */
+/** Dekodiert ohne den Wiedergabe-Kontext anzulegen (der entsteht erst bei der ersten Geste). */
+function decode(data) {
+  const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+  const c = OAC ? new OAC(1, 1, 44100) : audio();
+  if (!c) return Promise.reject(new Error('kein Web Audio'));
+  return new Promise((res, rej) => {
+    const p = c.decodeAudioData(data, res, rej);
+    if (p && p.then) p.then(res, rej);
+  });
+}
+
 export async function configure(def, readAsset) {
   overrides = {};
+  rendered.clear();
   packVolume = def && typeof def.volume === 'number' ? def.volume : 1;
   if (!def || !def.cues) return { loaded: 0, failed: [] };
   const failed = [];
@@ -245,9 +400,8 @@ export async function configure(def, readAsset) {
     else if (spec.file) {
       try {
         const data = await readAsset(spec.file);
-        const c = audio();
-        if (!data || !c) throw new Error('nicht gefunden');
-        const buffer = await c.decodeAudioData(data.slice(0));
+        if (!data) throw new Error('nicht gefunden');
+        const buffer = await decode(data.slice(0));
         overrides[cue] = { buffer, volume: spec.volume };
         loaded++;
       } catch (e) {
@@ -261,5 +415,6 @@ export async function configure(def, readAsset) {
 
 export function reset() {
   overrides = {};
+  rendered.clear();
   packVolume = 1;
 }
