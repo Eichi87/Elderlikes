@@ -1,12 +1,366 @@
 [
-  { "id": "nebelwolf", "name": "Nebelwolf", "flavor": "Man hört ihn erst, wenn er schon zwischen den Zinnen steht.", "trophy": 1, "task": [{ "sym": "sym_c" }] },
-  { "id": "aschekrieger", "name": "Aschekrieger", "flavor": "Eine Rüstung ohne Träger, die trotzdem marschiert.", "trophy": 2, "task": [{ "sym": "sym_c" }, { "sym": "sym_a", "n": 2 }], "lock": "die_bonus_1" },
-  { "id": "irrlicht", "name": "Irrlicht", "flavor": "Es leuchtet freundlich und führt verlässlich in den Abgrund.", "trophy": 1, "task": [{ "sym": "sym_b" }], "onDefeat": [{ "type": "gain", "res": "res_clue", "amount": 1 }], "midnight": [{ "type": "lose", "res": "res_sanity", "amount": 1 }] },
-  {"id": "flussgaenger-1", "name": "Flussgänger", "flavor": "Nass bis auf die Knochen, und es stört ihn nicht.", "trophy": 1, "task": [{"sym": "sym_c"}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_health", "amount": 1}]},
-  {"id": "flussgaenger-2", "name": "Flussgänger", "flavor": "Nass bis auf die Knochen, und es stört ihn nicht.", "trophy": 1, "task": [{"sym": "sym_a", "n": 2}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_clue", "amount": 1}]},
-  {"id": "schilfhexe", "name": "Schilfhexe", "flavor": "Sie singt die Boote ans Ufer.", "trophy": 1, "task": [{"sym": "sym_b"}], "pool": "flussvolk", "ransom": [{"type": "lose", "res": "res_sanity", "amount": 1}]},
-  {"id": "strudelwaechter", "name": "Strudelwächter", "flavor": "Wo er schwimmt, dreht sich das Wasser falsch herum.", "trophy": 2, "task": [{"sym": "sym_c"}, {"sym": "sym_d"}], "pool": "flussvolk", "ransom": [{"type": "advanceClock"}]},
-  {"id": "flussschlamm", "name": "Flussschlamm", "flavor": "Er hat mehr Arme als nötig.", "trophy": 1, "task": [{"sym": "sym_a", "n": 3}], "pool": "flussvolk"},
-  {"id": "auftrag-faehrmann", "name": "Auftrag: Der Fährmann", "flavor": "Er bringt euch über den Fluss. Bezahlt wird später.", "trophy": 0, "task": [{"sym": "sym_a", "n": 2}], "requires": {"entrance": "faehre"}, "contract": {"cost": 2, "reward": [{"type": "retreatTrack", "track": "dunkles-wasser", "n": 2}]}},
-  {"id": "auftrag-taucher", "name": "Auftrag: Der Taucher", "flavor": "Unten liegt etwas, das glänzt.", "trophy": 0, "task": [{"sym": "sym_b"}], "requires": {"entrance": "faehre"}, "contract": {"cost": 3, "reward": [{"type": "gainFragment"}]}}
+  {
+    "id": "nebelwolf",
+    "name": "Nebelwolf",
+    "flavor": "Man hört ihn erst, wenn er schon zwischen den Zinnen steht.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_c"
+      }
+    ]
+  },
+  {
+    "id": "aschekrieger",
+    "name": "Aschekrieger",
+    "flavor": "Eine Rüstung ohne Träger, die trotzdem marschiert.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "lock": "die_bonus_1"
+  },
+  {
+    "id": "irrlicht",
+    "name": "Irrlicht",
+    "flavor": "Es leuchtet freundlich und führt verlässlich in den Abgrund.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_b"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "flussgaenger-1",
+    "name": "Flussgänger",
+    "flavor": "Nass bis auf die Knochen, und es stört ihn nicht.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_c"
+      }
+    ],
+    "pool": "flussvolk",
+    "ransom": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "flussgaenger-2",
+    "name": "Flussgänger",
+    "flavor": "Nass bis auf die Knochen, und es stört ihn nicht.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "pool": "flussvolk",
+    "ransom": [
+      {
+        "type": "lose",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "schilfhexe",
+    "name": "Schilfhexe",
+    "flavor": "Sie singt die Boote ans Ufer.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_b"
+      }
+    ],
+    "pool": "flussvolk",
+    "ransom": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "strudelwaechter",
+    "name": "Strudelwächter",
+    "flavor": "Wo er schwimmt, dreht sich das Wasser falsch herum.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_d"
+      }
+    ],
+    "pool": "flussvolk",
+    "ransom": [
+      {
+        "type": "advanceClock"
+      }
+    ]
+  },
+  {
+    "id": "flussschlamm",
+    "name": "Flussschlamm",
+    "flavor": "Er hat mehr Arme als nötig.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "pool": "flussvolk"
+  },
+  {
+    "id": "auftrag-faehrmann",
+    "name": "Auftrag: Der Fährmann",
+    "flavor": "Er bringt euch über den Fluss. Bezahlt wird später.",
+    "trophy": 0,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "requires": {
+      "entrance": "faehre"
+    },
+    "contract": {
+      "cost": 2,
+      "reward": [
+        {
+          "type": "retreatTrack",
+          "track": "dunkles-wasser",
+          "n": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "auftrag-taucher",
+    "name": "Auftrag: Der Taucher",
+    "flavor": "Unten liegt etwas, das glänzt.",
+    "trophy": 0,
+    "task": [
+      {
+        "sym": "sym_b"
+      }
+    ],
+    "requires": {
+      "entrance": "faehre"
+    },
+    "contract": {
+      "cost": 3,
+      "reward": [
+        {
+          "type": "gainFragment"
+        }
+      ]
+    }
+  },
+  {
+    "id": "hoehlentroll",
+    "name": "Höhlentroll",
+    "flavor": "Riecht nach Moos und schlechter Laune. Hält Brücken für sein Eigentum.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  },
+  {
+    "id": "goblinbande",
+    "name": "Eine Goblinbande",
+    "flavor": "Sieben Goblins, drei Messer und ein Plan, den keiner von ihnen verstanden hat.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ]
+  },
+  {
+    "id": "harpyie",
+    "name": "Harpyie",
+    "flavor": "Kreischt wie ein rostiges Tor und stiehlt alles, was glänzt. Auch Zähne.",
+    "trophy": 1,
+    "task": [
+      {
+        "any": [
+          "sym_c",
+          "sym_d"
+        ]
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ]
+  },
+  {
+    "id": "nebelgeist",
+    "name": "Nebelgeist",
+    "flavor": "Ein Gesicht im Nebel, das deinen Namen kennt und ihn falsch ausspricht.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_b"
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "steinwaechter",
+    "name": "Steinwächter",
+    "flavor": "Eine Statue, die ihre Wache ernst nimmt. Sehr ernst. Seit vierhundert Jahren.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "lock": "die_bonus_1"
+  },
+  {
+    "id": "sumpfhexe",
+    "name": "Die Sumpfhexe",
+    "flavor": "Bietet jedem einen Tee an. Niemand hat je erfahren, wie er schmeckt.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_d"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "drawItem",
+        "deck": "spell"
+      }
+    ]
+  },
+  {
+    "id": "riesenspinne",
+    "name": "Riesenspinne",
+    "flavor": "Ihr Netz spannt sich über den halben Stollen. Die andere Hälfte ist ihr Abendessen.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "nebelgaenger",
+    "name": "Nebelgänger",
+    "flavor": "Morvhals Diener, gemacht aus allem, was der Nebel verschluckt hat.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "morvhal"
+  },
+  {
+    "id": "knochenreiter",
+    "name": "Knochenreiter",
+    "flavor": "Ein Ritter der Knochenkönigin. Sein Pferd ist schon länger tot als er.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "knochenkoenigin"
+  },
+  {
+    "id": "glutbrut",
+    "name": "Glutbrut",
+    "flavor": "Junge Drachen, kaum größer als Hunde, aber deutlich heißer.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "glutwurm"
+  }
 ]

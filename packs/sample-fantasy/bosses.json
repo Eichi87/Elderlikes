@@ -1,3 +1,195 @@
 [
-  {"id": "morvhal", "name": "Morvhal", "title": "Der Nebelkönig", "flavor": "Wo sein Atem den Pass berührt, vergessen Steine, dass sie Mauern waren.", "doom": 8, "keys": 8, "monsterSpaces": [3, 6], "doomSpaces": [{"at": 5, "effects": [{"type": "lose", "res": "res_health", "amount": 1, "target": "all"}]}], "fight": [{"sym": "sym_c"}, {"sym": "sym_c"}, {"sym": "sym_a", "n": 3}], "setup": [], "attack": [{"type": "lose", "res": "res_health", "amount": 1, "target": "all"}, {"type": "lose", "res": "res_sanity", "amount": 1, "target": "all"}, {"type": "addDoom", "n": 1, "noMonster": true}]}
+  {
+    "id": "morvhal",
+    "name": "Morvhal",
+    "title": "Der Nebelkönig",
+    "flavor": "Wo sein Atem den Pass berührt, vergessen Steine, dass sie Mauern waren.",
+    "doom": 9,
+    "keys": 15,
+    "monsterSpaces": [
+      3,
+      6
+    ],
+    "doomSpaces": [
+      {
+        "at": 5,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_health",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      },
+      {
+        "at": 8,
+        "effects": [
+          {
+            "type": "advanceClock"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "setup": [],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  },
+  {
+    "id": "knochenkoenigin",
+    "name": "Die Knochenkönigin",
+    "title": "Herrin der Hügelgräber",
+    "flavor": "Sie ruft ihre Toten aus jedem Grab zwischen Pass und Tal. Und das Tal hat viele Gräber.",
+    "doom": 10,
+    "keys": 15,
+    "monsterSpaces": [
+      2,
+      5,
+      8
+    ],
+    "doomSpaces": [
+      {
+        "at": 4,
+        "effects": [
+          {
+            "type": "spawnMonster"
+          }
+        ]
+      },
+      {
+        "at": 7,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_sanity",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "setup": [
+      {
+        "type": "spawnMonster"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  },
+  {
+    "id": "glutwurm",
+    "name": "Vargrim",
+    "title": "Der Glutwurm unter dem Gletscher",
+    "flavor": "Seit tausend Jahren schläft er unter dem Eis. Jetzt schmilzt das Eis, und der Pass dampft.",
+    "doom": 8,
+    "keys": 14,
+    "monsterSpaces": [
+      3,
+      6
+    ],
+    "doomSpaces": [
+      {
+        "at": 4,
+        "effects": [
+          {
+            "type": "loseItem",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "at": 7,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_health",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 4
+      }
+    ],
+    "setup": [
+      {
+        "type": "openPortal"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  }
 ]

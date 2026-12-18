@@ -5,14 +5,15 @@ import { join } from 'node:path';
 import { loadPackDir, loadSchemas, ROOT } from '../tools/lib/node-pack.mjs';
 import { validatePackData, PACK_FILES } from '../schemas/validator.js';
 import { PACK_FORMAT } from '../engine/version.js';
+import { packDir } from './helpers.mjs';
 
 const schemas = await loadSchemas();
 
 async function rawPack(id) {
   const data = {};
-  for (const f of Object.keys(PACK_FILES)) data[f] = JSON.parse(await readFile(join(ROOT, 'packs', id, f), 'utf8'));
+  for (const f of Object.keys(PACK_FILES)) data[f] = JSON.parse(await readFile(join(packDir(id), f), 'utf8'));
   // Optionale Moduldatei mitnehmen, sonst fehlen Gruppen und Begegnungen für die Querprüfung.
-  try { data['modules.json'] = JSON.parse(await readFile(join(ROOT, 'packs', id, 'modules.json'), 'utf8')); } catch { /* keine */ }
+  try { data['modules.json'] = JSON.parse(await readFile(join(packDir(id), 'modules.json'), 'utf8')); } catch { /* keine */ }
   return data;
 }
 
@@ -29,7 +30,7 @@ test('Kingsport-Paket ist gültig und hat den vereinbarten Umfang', async () => 
 });
 
 test('Testpaket ist gültig', async () => {
-  const { errors, counts } = await loadPackDir(join(ROOT, 'packs', 'sample-fantasy'));
+  const { errors, counts } = await loadPackDir(join(ROOT, 'tests', 'fixtures', 'sample-fantasy'));
   assert.deepEqual(errors, []);
   assert.equal(counts.adventures, 6);
   assert.equal(counts.characters, 2);

@@ -58,6 +58,65 @@
           ]
         }
       ]
+    },
+    {
+      "id": "angst-vor-hoehe",
+      "name": "Höhenangst",
+      "flavor": "Seit der Hängebrücke schaut er nicht mehr nach unten. Leider auch nicht mehr nach vorne.",
+      "triggers": [
+        {
+          "on": "move",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "angst-vor-stille",
+      "name": "Angst vor der Stille",
+      "flavor": "Wenn niemand redet, hört sie den Nebel atmen.",
+      "rules": {
+        "noFocus": true
+      }
+    },
+    {
+      "id": "angst-vor-spiegeln",
+      "name": "Spiegelscheu",
+      "flavor": "Im Spiegel steht jemand hinter ihm. Jedes Mal.",
+      "triggers": [
+        {
+          "on": "terror",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "angst-vor-versagen",
+      "name": "Angst zu versagen",
+      "flavor": "Jeder Fehlschlag wiegt doppelt, und sie trägt alle mit sich herum.",
+      "triggers": [
+        {
+          "on": "adventureFailed",
+          "effects": [
+            {
+              "type": "lose",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "epitaphs": [
@@ -95,6 +154,42 @@
           "res": "res_sanity",
           "amount": 1,
           "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "schwert-im-stein",
+      "name": "Ein Schwert im Stein",
+      "flavor": "Man ließ es dort stecken, wo er fiel. Wer es herauszieht, führt seinen Kampf weiter.",
+      "effects": [
+        {
+          "type": "drawItem",
+          "deck": "item_common"
+        }
+      ]
+    },
+    {
+      "id": "lied-am-feuer",
+      "name": "Ein Lied am Feuer",
+      "flavor": "Sie singen von ihr, jede Nacht. Es macht die Wache leichter.",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "letzter-brief",
+      "name": "Ein letzter Brief",
+      "flavor": "In der Satteltasche steckt eine Karte mit einem Kreuz darauf.",
+      "effects": [
+        {
+          "type": "gain",
+          "res": "res_clue",
+          "amount": 2
         }
       ]
     }
@@ -140,6 +235,60 @@
       "start": [
         {
           "type": "gain",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "pfeilhagel",
+      "name": "Pfeilhagel",
+      "flavor": "Von den Zinnen regnet es Pfeile in den Nebel. Manche treffen.",
+      "first": "players",
+      "onTurn": [
+        {
+          "type": "gain",
+          "res": "res_sanity",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "mauer-bricht",
+      "name": "Die Mauer bricht",
+      "flavor": "Ein Stück der Ostmauer stürzt ins Tal. Durch die Lücke drängt die Finsternis.",
+      "first": "boss",
+      "bossAttack": [
+        {
+          "type": "lose",
+          "res": "res_health",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "letztes-gebet",
+      "name": "Ein letztes Gebet",
+      "flavor": "In der Kapelle brennen alle Kerzen auf einmal.",
+      "start": [
+        {
+          "type": "gain",
+          "res": "res_health",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    },
+    {
+      "id": "nebelsturm",
+      "name": "Nebelsturm",
+      "flavor": "Der Nebel wird so dicht, dass man die eigene Klinge nicht sieht.",
+      "first": "boss",
+      "bossAttack": [
+        {
+          "type": "lose",
           "res": "res_sanity",
           "amount": 1,
           "target": "all"
@@ -1133,27 +1282,61 @@
   },
   "flavor": {
     "intro": [
-      "Seit Morvhal in den Bergen erwacht ist, ziehen die Krähen nicht mehr nach Süden. Die Burg schließt ihre Tore."
+      {
+        "text": "Seit Morvhal in den Bergen erwacht ist, ziehen die Krähen nicht mehr nach Süden. Die Burg schließt ihre Tore.",
+        "boss": "morvhal"
+      },
+      {
+        "text": "In den Hügelgräbern unter dem Pass sind die Steine verrückt. Nachts hört man Hufschläge, und am Morgen fehlen Pferde im Stall.",
+        "boss": "knochenkoenigin"
+      },
+      {
+        "text": "Der Gletscher über dem Pass schmilzt mitten im Winter. Aus den Spalten steigt Dampf, und das Eis glüht von innen.",
+        "boss": "glutwurm"
+      },
+      "Der Nebel liegt seit vierzig Tagen auf dem Pass. Die Feste ist das letzte Licht zwischen den Bergen und dem Tal."
     ],
     "round": [
       "Auf dem Wehrgang wechseln die Wachen. Niemand redet.",
       "Der Wind trägt den Geruch von Asche von den Gipfeln herab.",
-      "In der Schmiede glüht das Eisen, aber der Schmied ist nicht zu sehen."
+      "In der Schmiede glüht das Eisen, aber der Schmied ist nicht zu sehen.",
+      "Ein Rabe landet auf der Zinne, sieht euch an und fliegt nach Norden.",
+      "Im Burghof bellt Asko in den Nebel und hört nicht mehr auf.",
+      "Aus der Taverne klingt ein Lied, das gestern noch fröhlich war.",
+      "Kordula der Esel steht reglos am Tor und starrt den Pass hinauf.",
+      "Die Fahne über dem Bergfried hängt schlaff, obwohl der Wind pfeift."
     ],
     "midnight": [
-      "Mitternacht. Im Burghof brennen die Fackeln blau."
+      "Mitternacht. Im Burghof brennen die Fackeln blau.",
+      "Wachwechsel. Die neue Wache meldet einen Mann mehr auf der Mauer, als eingeteilt waren.",
+      "Die Glocke im Turm schlägt zwölf. Dann noch einmal, ganz leise, von unten.",
+      "Wachwechsel. Die Feuer auf der Mauer werden kleiner, ohne zu flackern."
     ],
     "awaken": [
-      "Der Berg öffnet sein Auge."
+      {
+        "text": "Der Berg öffnet sein Auge.",
+        "boss": "morvhal"
+      },
+      {
+        "text": "Aus jedem Grab im Tal steigt ein Reiter. An ihrer Spitze reitet eine Königin mit einer Krone aus Fingerknochen.",
+        "boss": "knochenkoenigin"
+      },
+      {
+        "text": "Der Gletscher bricht. Aus dem Dampf erhebt sich ein Leib aus Glut und Schuppen, so lang wie die Burgmauer.",
+        "boss": "glutwurm"
+      }
     ],
     "battle": [
-      "Nur noch ihr steht zwischen Morvhal und dem Tal."
+      "Nur noch ihr steht zwischen der Finsternis und dem Tal.",
+      "Die Hörner der Feste rufen ein letztes Mal zu den Waffen."
     ],
     "victory": [
-      "Im Tal läuten die Glocken. Morvhal schläft wieder, tiefer als zuvor."
+      "Im Tal läuten die Glocken. Die Finsternis weicht, tiefer als zuvor.",
+      "Zum ersten Mal seit vierzig Tagen sieht man von der Mauer aus die Sonne über den Gipfeln."
     ],
     "defeat": [
-      "Die Burg steht noch. Aber niemand wohnt mehr darin."
+      "Die Burg steht noch. Aber niemand wohnt mehr darin.",
+      "Im Tal erzählt man sich bald, auf dem Pass habe es nie eine Feste gegeben."
     ]
   }
 }

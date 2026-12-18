@@ -51,9 +51,9 @@ test('Ohne doomSpaces ändert sich nichts (alte Pakete)', async () => {
 
 test('Validator: Sonderfeld darf nicht auf oder hinter dem letzten Feld liegen und nicht doppelt sein', async () => {
   const data = {};
-  for (const f of Object.keys(PACK_FILES)) data[f] = JSON.parse(await readFile(join(ROOT, 'packs', 'sample-fantasy', f), 'utf8'));
+  for (const f of Object.keys(PACK_FILES)) data[f] = JSON.parse(await readFile(join(ROOT, 'tests', 'fixtures', 'sample-fantasy', f), 'utf8'));
   // Optionale Moduldatei mitnehmen, sonst fehlen Gruppen und Begegnungen für die Querprüfung.
-  try { data['modules.json'] = JSON.parse(await readFile(join(ROOT, 'packs', 'sample-fantasy', 'modules.json'), 'utf8')); } catch { /* keine */ }
+  try { data['modules.json'] = JSON.parse(await readFile(join(ROOT, 'tests', 'fixtures', 'sample-fantasy', 'modules.json'), 'utf8')); } catch { /* keine */ }
   const b = data['bosses.json'][0];
   assert.deepEqual(validatePackData(data, schemas).errors, []);
   b.doomSpaces = [{ at: b.doom, effects: [{ type: 'lose', res: 'res_health', amount: 1 }] }];

@@ -86,7 +86,7 @@ test('minEngine wird gegen die App-Version geprüft', async () => {
 test('validate-pack meldet fehlende und zu große Paketdateien', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'elderlikes-'));
   try {
-    await cp(join(ROOT, 'packs', 'sample-fantasy'), dir, { recursive: true });
+    await cp(join(ROOT, 'tests', 'fixtures', 'sample-fantasy'), dir, { recursive: true });
     await writeFile(join(dir, 'visuals.json'), JSON.stringify({ cover: 'images/fehlt.png', background: 'images/gross.png' }));
     await writeFile(join(dir, 'images', 'gross.png'), Buffer.alloc(ASSET_LIMITS.image + 1));
     const res = await loadPackDir(dir);
@@ -98,10 +98,10 @@ test('validate-pack meldet fehlende und zu große Paketdateien', async () => {
 });
 
 test('Testpaket: visuals.json gültig, Dateien vorhanden', async () => {
-  const res = await loadPackDir(join(ROOT, 'packs', 'sample-fantasy'));
+  const res = await loadPackDir(join(ROOT, 'tests', 'fixtures', 'sample-fantasy'));
   assert.deepEqual(res.errors, []);
   assert.ok(res.pack.visuals.cover);
-  for (const { path } of res.assets) await readFile(join(ROOT, 'packs', 'sample-fantasy', path));
+  for (const { path } of res.assets) await readFile(join(ROOT, 'tests', 'fixtures', 'sample-fantasy', path));
 });
 
 test('SVG aus Paketen wird bereinigt', () => {

@@ -1,0 +1,25 @@
+{
+  "volume": 0.9,
+  "music": {
+    "volume": 0.45,
+    "tracks": {
+      "setup": { "file": "music/kommandodeck.ogg" },
+      "game": { "file": "music/bordzeit.ogg" },
+      "boss": { "file": "music/rotalarm.ogg", "volume": 0.85 },
+      "victory": { "file": "music/entwarnung.ogg" },
+      "defeat": { "file": "music/funkstille.ogg" }
+    }
+  },
+  "cues": {
+    "success": { "file": "sounds/erfolg.ogg", "volume": 0.8 },
+    "failure": { "file": "sounds/fehlschlag.ogg", "volume": 0.8 },
+    "key": { "file": "sounds/sperrcode.ogg", "volume": 0.75 },
+    "monster": { "file": "sounds/eindringling.ogg", "volume": 0.8 },
+    "midnight": { "file": "sounds/schichtgong.ogg", "volume": 0.7 },
+    "event": { "file": "sounds/funkspruch.ogg", "volume": 0.75 },
+    "doom": { "file": "sounds/alarm.ogg", "volume": 0.6 },
+    "boss": { "file": "sounds/rotalarm.ogg", "volume": 0.8 },
+    "tick": { "file": "sounds/relais-tick.ogg", "volume": 0.5 },
+    "tock": { "file": "sounds/relais-tock.ogg", "volume": 0.5 }
+  }
+}

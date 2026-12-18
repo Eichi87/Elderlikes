@@ -1,11 +1,11 @@
 {
   "id": "sample-fantasy",
   "name": "Die Feste am Nebelpass",
-  "description": "Kleines Testpaket in einer generischen Fantasywelt. Es zeigt, dass sich das Setting ohne Änderung der Engine austauschen lässt.",
-  "version": "1.15.0",
+  "description": "Eine Grenzfeste hoch über dem einzigen Pass durch die Grauen Zinnen. Seit der Nebel nicht mehr weicht, regen sich in den Bergen Mächte, die das Tal längst vergessen hatte. Helden, Burgvolk und ein letztes Wachfeuer gegen die Finsternis.",
+  "version": "2.0.0",
   "packFormat": 1,
-  "minEngine": "0.26.0",
+  "minEngine": "0.30.0",
   "language": "de",
   "author": "Elderlikes-Projekt",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0 (Texte, Bilder, Klänge); Schrift „Cinzel“: SIL Open Font License 1.1"
 }

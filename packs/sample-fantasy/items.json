@@ -1,10 +1,302 @@
 [
-  { "id": "fackel", "deck": "item_common", "name": "Pechfackel", "flavor": "Brennt lange und riecht noch länger.", "use": { "type": "addDie", "die": "die_bonus_1" } },
-  { "id": "heiltrank", "deck": "item_common", "name": "Bitterer Heiltrank", "flavor": "Schmeckt nach Rinde und Reue.", "use": { "type": "heal", "res": "res_health", "amount": 2, "target": "any" } },
-  { "id": "runenklinge", "deck": "item_rare", "name": "Runenklinge", "flavor": "Die Zeichen auf der Schneide glühen, wenn Ungeheuer nahen.", "use": { "type": "addDie", "die": "die_bonus_2" } },
-  { "id": "sternenkarte", "deck": "item_rare", "name": "Sternenkarte", "flavor": "Zeigt Wege, die es bei Tag nicht gibt.", "use": { "type": "gainClues", "amount": 2 } },
-  { "id": "rune-des-haltens", "deck": "spell", "name": "Rune des Haltens", "flavor": "Ein Zeichen, das einen Augenblick festhält.", "use": { "type": "hold", "slots": 1 } },
-  { "id": "alte-brunhild", "deck": "ally", "name": "Die alte Brunhild", "flavor": "Hat drei Belagerungen überlebt und erzählt von jeder.", "perDay": true, "use": { "type": "heal", "res": "res_sanity", "amount": 1, "target": "any" } },
-  { "id": "kampferfahrung", "deck": "skill", "name": "Kampferfahrung", "flavor": "Wer drei Winter auf der Mauer stand, weiß, wohin der Hieb geht.", "perDay": true, "use": { "type": "freeReroll" } },
-  { "id": "splitter-der-krone", "deck": "relic", "name": "Splitter der Krone", "flavor": "Ein Bruchstück der alten Königskrone, noch warm.", "use": { "type": "restoreDice", "die": "die_base", "n": 2 }, "after": [{ "type": "gain", "res": "res_sanity", "amount": 1 }] }
+  {
+    "id": "fackel",
+    "deck": "item_common",
+    "name": "Pechfackel",
+    "flavor": "Brennt lange und riecht noch länger.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_1"
+    }
+  },
+  {
+    "id": "heiltrank",
+    "deck": "item_common",
+    "name": "Bitterer Heiltrank",
+    "flavor": "Schmeckt nach Rinde und Reue.",
+    "use": {
+      "type": "heal",
+      "res": "res_health",
+      "amount": 2,
+      "target": "any"
+    }
+  },
+  {
+    "id": "runenklinge",
+    "deck": "item_rare",
+    "name": "Runenklinge",
+    "flavor": "Die Zeichen auf der Schneide glühen, wenn Ungeheuer nahen.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_2"
+    }
+  },
+  {
+    "id": "sternenkarte",
+    "deck": "item_rare",
+    "name": "Sternenkarte",
+    "flavor": "Zeigt Wege, die es bei Tag nicht gibt.",
+    "use": {
+      "type": "gainClues",
+      "amount": 2
+    }
+  },
+  {
+    "id": "rune-des-haltens",
+    "deck": "spell",
+    "name": "Rune des Haltens",
+    "flavor": "Ein Zeichen, das einen Augenblick festhält.",
+    "use": {
+      "type": "hold",
+      "slots": 1
+    }
+  },
+  {
+    "id": "alte-brunhild",
+    "deck": "ally",
+    "name": "Die alte Brunhild",
+    "flavor": "Hat drei Belagerungen überlebt und erzählt von jeder.",
+    "perDay": true,
+    "use": {
+      "type": "heal",
+      "res": "res_sanity",
+      "amount": 1,
+      "target": "any"
+    }
+  },
+  {
+    "id": "kampferfahrung",
+    "deck": "skill",
+    "name": "Kampferfahrung",
+    "flavor": "Wer drei Winter auf der Mauer stand, weiß, wohin der Hieb geht.",
+    "perDay": true,
+    "use": {
+      "type": "freeReroll"
+    }
+  },
+  {
+    "id": "splitter-der-krone",
+    "deck": "relic",
+    "name": "Splitter der Krone",
+    "flavor": "Ein Bruchstück der alten Königskrone, noch warm.",
+    "use": {
+      "type": "restoreDice",
+      "die": "die_base",
+      "n": 2
+    },
+    "after": [
+      {
+        "type": "gain",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "kurzschwert",
+    "deck": "item_common",
+    "name": "Kurzschwert der Wache",
+    "flavor": "Schlicht, scharf und schon von drei Hauptleuten getragen.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_1"
+    }
+  },
+  {
+    "id": "wetzstein",
+    "deck": "item_common",
+    "name": "Wetzstein",
+    "flavor": "Zehn Striche, und jede Klinge sieht wieder aus wie neu. Fast.",
+    "use": {
+      "type": "changeFace",
+      "to": "sym_c"
+    }
+  },
+  {
+    "id": "sturmlaterne",
+    "deck": "item_common",
+    "name": "Sturmlaterne",
+    "flavor": "Brennt bei jedem Wind. Zeigt Dinge, die man bei Tag übersieht.",
+    "use": {
+      "type": "changeFace",
+      "to": "sym_b"
+    }
+  },
+  {
+    "id": "honigkuchen",
+    "deck": "item_common",
+    "name": "Honigkuchen aus dem Tal",
+    "flavor": "Hart wie ein Ziegel, süß wie der Sommer. Hilft gegen fast jeden Kummer.",
+    "use": {
+      "type": "heal",
+      "res": "res_sanity",
+      "amount": 2,
+      "target": "any"
+    }
+  },
+  {
+    "id": "elfenmantel",
+    "deck": "item_rare",
+    "name": "Elfenmantel",
+    "flavor": "Grau wie Nebel, leicht wie Laub. Wer ihn trägt, wird übersehen, auch vom eigenen Pech.",
+    "use": {
+      "type": "freeReroll"
+    }
+  },
+  {
+    "id": "zwergenaxt",
+    "deck": "item_rare",
+    "name": "Zwergenaxt",
+    "flavor": "Torvins Großvater hat sie geschmiedet. Sie ist schwer, ehrlich und sehr nachtragend.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_2"
+    }
+  },
+  {
+    "id": "phiole-des-feldschers",
+    "deck": "item_rare",
+    "name": "Phiole des Feldschers",
+    "flavor": "Ein Tropfen weckt Tote. Zwei Tropfen wecken auch die Nachbarn.",
+    "use": {
+      "type": "healFull",
+      "res": "res_health"
+    }
+  },
+  {
+    "id": "kristallkugel",
+    "deck": "item_rare",
+    "name": "Trübe Kristallkugel",
+    "flavor": "Zeigt die Zukunft. Leider immer nur die nächsten drei Herzschläge.",
+    "use": {
+      "type": "gainClues",
+      "amount": 2
+    }
+  },
+  {
+    "id": "bannwort",
+    "deck": "spell",
+    "name": "Rune: Bannwort",
+    "flavor": "Ein einziges Wort, und das Ungeheuer erinnert sich, dass es nie hätte kommen dürfen.",
+    "use": {
+      "type": "defeatMonster"
+    }
+  },
+  {
+    "id": "rune-der-ruhe",
+    "deck": "spell",
+    "name": "Rune der Ruhe",
+    "flavor": "Sie legt sich über die Feste wie eine Decke. Wer sie wirkt, zittert danach eine Stunde.",
+    "use": {
+      "type": "removeDoom",
+      "amount": 1
+    },
+    "cost": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "rune-der-staerke",
+    "deck": "spell",
+    "name": "Rune der Stärke",
+    "flavor": "Für einen Augenblick fühlt sich jeder Arm wie zwei. Der Muskelkater kommt später.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_2"
+    },
+    "cost": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "zweites-gesicht",
+    "deck": "spell",
+    "name": "Rune des Zweiten Gesichts",
+    "flavor": "Man sieht, wie es ausgehen könnte. Und dann sorgt man dafür.",
+    "use": {
+      "type": "changeFace",
+      "to": "sym_e"
+    },
+    "cost": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "rune-der-geduld",
+    "deck": "spell",
+    "name": "Rune der Geduld",
+    "flavor": "Was gut ist, soll bleiben. Der Rest darf fallen.",
+    "use": {
+      "type": "hold",
+      "slots": 1
+    }
+  },
+  {
+    "id": "wolfshund",
+    "deck": "ally",
+    "name": "Wolfshund Asko",
+    "flavor": "Riecht Ungeheuer drei Mauern weit und bellt nur, wenn es wirklich wichtig ist.",
+    "perDay": true,
+    "use": {
+      "type": "freeReroll"
+    }
+  },
+  {
+    "id": "mutter-wendelin",
+    "deck": "ally",
+    "name": "Mutter Wendelin",
+    "flavor": "Die Kräuterfrau der Feste. Ihre Salben brennen, ihre Ratschläge noch mehr.",
+    "perDay": true,
+    "use": {
+      "type": "heal",
+      "res": "res_health",
+      "amount": 1,
+      "target": "any"
+    }
+  },
+  {
+    "id": "barde-lirian",
+    "deck": "ally",
+    "name": "Barde Lirian",
+    "flavor": "Singt so falsch, dass selbst der Nebel zurückweicht. Aber er singt von Mut.",
+    "passive": {
+      "type": "maxBonus",
+      "res": "res_sanity",
+      "amount": 1
+    }
+  },
+  {
+    "id": "schmiedin-ragnhild",
+    "deck": "ally",
+    "name": "Schmiedin Ragnhild",
+    "flavor": "Flickt Rüstungen, während man sie noch trägt. Sanft ist sie dabei nicht.",
+    "passive": {
+      "type": "maxBonus",
+      "res": "res_health",
+      "amount": 1
+    }
+  },
+  {
+    "id": "kastellan-edmund",
+    "deck": "ally",
+    "name": "Kastellan Edmund",
+    "flavor": "Hat die Burgchronik geführt, seit er schreiben kann. Er weiß, wo jede Leiche liegt. Wörtlich.",
+    "perDay": true,
+    "use": {
+      "type": "gainClues",
+      "amount": 1
+    }
+  }
 ]

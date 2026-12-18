@@ -85,8 +85,8 @@ test('sounds.json: gültige und ungültige Angaben', async () => {
 });
 
 test('Testpaket: eigene Klänge sind gültig, Dateien vorhanden', async () => {
-  const res = await loadPackDir(join(ROOT, 'packs', 'sample-fantasy'));
+  const res = await loadPackDir(join(ROOT, 'tests', 'fixtures', 'sample-fantasy'));
   assert.deepEqual(res.errors, []);
   assert.ok(res.pack.sounds.cues.key.file);
-  for (const f of soundFiles(res.pack.sounds)) await readFile(join(ROOT, 'packs', 'sample-fantasy', f));
+  for (const f of soundFiles(res.pack.sounds)) await readFile(join(ROOT, 'tests', 'fixtures', 'sample-fantasy', f));
 });

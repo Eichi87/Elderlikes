@@ -3,8 +3,14 @@ import { join } from 'node:path';
 
 export { ROOT };
 
+/** Ordner eines Pakets; das Testpaket „sample-fantasy“ liegt als eingefrorene Kopie unter tests/fixtures,
+ * damit das ausgelieferte Fantasy-Paket wachsen kann, ohne die Tests zu verändern. */
+export function packDir(id) {
+  return id === 'sample-fantasy' ? join(ROOT, 'tests', 'fixtures', id) : join(ROOT, 'packs', id);
+}
+
 export async function loadBuiltin(id) {
-  const res = await loadPackDir(join(ROOT, 'packs', id));
+  const res = await loadPackDir(packDir(id));
   if (res.errors.length) throw new Error(res.errors.join('\n'));
   return res.pack;
 }

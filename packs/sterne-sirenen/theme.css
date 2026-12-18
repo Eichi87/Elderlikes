@@ -1,0 +1,27 @@
+/* Sterne & Sirenen – nur CSS-Variablen */
+:root {
+  --bg: #070b14;
+  --bg-elev: #0f1626;
+  --card: #172235;
+  --card-edge: #3fa9c4;
+  --text: #e8f1fb;
+  --text-dim: #9fb2c8;
+  --accent: #46e3f2;
+  --danger: #ff5a4f;
+  --good: #7cf59a;
+  --font-head: "Oxanium", "Eurostile", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-flavor: "elderlikes-pack-body", "Exo 2", system-ui, sans-serif;
+  --radius: 10px;
+  /* Zifferblatt als Bordzeit-Anzeige */
+  --clock-face: #0c1626;
+  --clock-rim: #46e3f2;
+  --clock-tick: #7f8d9e;
+  --clock-hand: #ffb24a;
+  /* Brettspiel-Look: Deckplatten aus Stahl, Karten aus mattem Kunststoff */
+  --table: #10151d;
+  --paper: #1b2638;
+  --paper-edge: #4a6a88;
+  --wood: #39424f;
+  --felt: #0b2a33;
+}
