@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.4] – 2026-12-19
+
+Daniels Rückmeldung: In der installierten App erscheint die Update-Meldung nicht zuverlässig, oft erst nach einem Aufruf in Chrome oder nach langem Warten.
+
+### Behoben
+- **Update-Meldung in der installierten App:** Die App wird auf Android meist nur aus dem Hintergrund zurückgeholt, dabei sucht der Browser nicht nach einer neuen Version. Die App fragt jetzt selbst nach: beim Start, bei jeder Rückkehr in die App (höchstens einmal pro Minute), wenn das Netz wiederkommt und alle 30 Minuten. Die Datei `sw.js` wird dabei nie aus dem Browser-Zwischenspeicher genommen.
+- Der neue Offline-Cache lädt alle Dateien frisch vom Server. Vorher konnte er noch bis zu 10 Minuten alte Dateien der Vorversion übernehmen.
+- Der Knopf „Update verfügbar“ steht jetzt oben im Hauptmenü statt ganz unten unter den Schaltern.
+- Offline-Cache `elderlikes-0.35.4`.
+
 ## [0.35.3] – 2026-12-19
 
 ### Behoben

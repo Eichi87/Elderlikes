@@ -295,6 +295,7 @@ function renderStart() {
     : '';
   return `<div class="screen start">
     <header class="title"><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></header>
+    ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     ${messageHtml()}
     ${save}
     <h2>${t('menu.choosePack')}</h2>
@@ -303,7 +304,6 @@ function renderStart() {
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
     ${soundToggleHtml('ghost')}${soundTestHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}
-    ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
 }
@@ -3094,23 +3094,43 @@ app.addEventListener('change', async (e) => {
 
 // ---------------------------------------------------------------- Service Worker und Start
 
+// Installierte Apps auf Android werden oft nur aus dem Hintergrund zurückgeholt statt neu
+// geladen. Dann prüft der Browser nie von selbst auf eine neue Version. Deshalb fragt die App
+// beim Start, beim Zurückkehren in die App, wenn das Netz wiederkommt und alle 30 Minuten nach.
+const SW_CHECK_MIN_GAP = 60 * 1000;
+const SW_CHECK_INTERVAL = 30 * 60 * 1000;
+
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
+  let lastCheck = 0;
+  const check = (reg, force) => {
+    if (!navigator.onLine || (!force && Date.now() - lastCheck < SW_CHECK_MIN_GAP)) return;
+    lastCheck = Date.now();
+    reg.update().catch(() => {});
+  };
   navigator.serviceWorker
-    .register('sw.js')
+    .register('sw.js', { updateViaCache: 'none' })
     .then((reg) => {
       const notify = () => {
+        if (!navigator.serviceWorker.controller || !reg.waiting) return;
+        const fresh = ui.update !== reg;
         ui.update = reg;
-        if (ui.screen === 'start') render();
+        if (fresh && ui.screen === 'start') render();
       };
-      if (reg.waiting && navigator.serviceWorker.controller) notify();
-      reg.addEventListener('updatefound', () => {
-        const w = reg.installing;
-        w &&
-          w.addEventListener('statechange', () => {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) notify();
-          });
+      const watch = (w) => {
+        if (w) w.addEventListener('statechange', () => w.state === 'installed' && notify());
+      };
+      notify();
+      watch(reg.installing);
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      check(reg, true);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        notify();
+        check(reg);
       });
+      window.addEventListener('online', () => check(reg, true));
+      setInterval(() => document.visibilityState === 'visible' && check(reg), SW_CHECK_INTERVAL);
     })
     .catch((e) => console.warn('Service Worker nicht registriert:', e));
   // Nur nach einem Update neu laden, nicht bei der allerersten Installation.
