@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.35.1] – 2026-12-19
+## [0.35.2] – 2026-12-19
 
 Daniels Rückmeldung: In der installierten App erscheint die Update-Meldung nicht zuverlässig, oft erst nach einem Aufruf in Chrome oder nach langem Warten.
 
@@ -12,6 +12,14 @@ Daniels Rückmeldung: In der installierten App erscheint die Update-Meldung nich
 - **Update-Meldung in der installierten App:** Die App wird auf Android meist nur aus dem Hintergrund zurückgeholt, dabei sucht der Browser nicht nach einer neuen Version. Die App fragt jetzt selbst nach: beim Start, bei jeder Rückkehr in die App (höchstens einmal pro Minute), wenn das Netz wiederkommt und alle 30 Minuten. Die Datei `sw.js` wird dabei nie aus dem Browser-Zwischenspeicher genommen.
 - Der neue Offline-Cache lädt alle Dateien frisch vom Server. Vorher konnte er noch bis zu 10 Minuten alte Dateien der Vorversion übernehmen.
 - Der Knopf „Update verfügbar“ steht jetzt oben im Hauptmenü statt ganz unten unter den Schaltern.
+- Offline-Cache `elderlikes-0.35.2`.
+
+## [0.35.1] – 2026-12-19
+
+### Behoben
+- **Meeresrauschen übertönte die Musik** (Daniels Rückmeldung): In allen fünf Kingsport-Stücken lag die Brandung rund 4 dB über der Musik, und weil Rauschen breitbandig ist, wirkte sie noch lauter. Jetzt liegt sie etwa 10 dB darunter und ist dunkler gefiltert, also ein leiser Hintergrund. Die Melodie im Spielstück ist etwas lauter. Gesamtlautstärke der Stücke bleibt ungefähr gleich. Kingsport 1.6.1.
+
+### Geändert
 - Offline-Cache `elderlikes-0.35.1`.
 
 ## [0.35.0] – 2026-12-19

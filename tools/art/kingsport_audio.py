@@ -80,7 +80,11 @@ def noise(n):
     return rng.standard_normal(n)
 
 def waves(n, period=7.0, amp=.25, hi=900):
-    """Brandung: gefiltertes Rauschen mit Wellen-Hüllkurve (zyklisch)."""
+    """Brandung: gefiltertes Rauschen mit Wellen-Hüllkurve (zyklisch).
+
+    Rauschen ist breitbandig und wirkt viel lauter als sein Pegel: in der Musik
+    nur als leiser, dunkler Hintergrund (amp ≤ .11, hi ≤ 650; Daniel 0.35.1:
+    „Meeresrauschen viel zu laut, Musik hört man nicht“)."""
     x = fft_filter(noise(n), lo=80, hi=hi, slope=1)
     t = t_(n)
     cycles = max(1, round(n / SR / period))
@@ -160,7 +164,7 @@ def write(name, x, loop=False, q=3):
 def m_setup():
     L = 48.0; n = int(L * SR)
     x = drone(n, [38, 45], .22, 380, .06)          # D1/A1
-    x += waves(n, 8.0, .5, 1100)
+    x += waves(n, 8.0, .11, 650)
     for i, tt in enumerate((3.0, 19.0, 35.0)):     # Boje
         place(x, bell(hz(62), 6.0, .22, .6), tt * SR)
     mel = [(6, 62), (8.5, 63), (11, 65), (14, 62), (22, 57), (24.5, 58), (27, 62), (38, 65), (40, 63), (42.5, 62)]
@@ -172,14 +176,14 @@ def m_setup():
 def m_game():
     L = 64.0; n = int(L * SR)
     x = drone(n, [38, 45, 50], .2, 420, .05)
-    x += waves(n, 8.0, .35, 900)
+    x += waves(n, 8.0, .07, 600)
     x += pad(n, [[50, 53, 57], [51, 55, 58], [49, 53, 56], [50, 53, 57, 60], [46, 50, 53], [51, 55, 58], [44, 51, 56], [49, 52, 56]], .16, 1100, 3, 4)
     x += heartbeat(n, 56, .22)
     for tt in (14.0, 46.0):
         place(x, horn(hz(33), 4.5, .35, -.03), tt * SR)
     mel = [(2, 74), (3.2, 75), (5, 72), (18, 69), (19.5, 70), (21, 67), (34, 74), (35.2, 75), (36.4, 77), (38, 75), (50, 70), (51.5, 69), (53, 63)]
     for tt, note in mel:
-        place(x, pluck(hz(note), 3.5) * .09, tt * SR)
+        place(x, pluck(hz(note), 3.5) * .13, tt * SR)
     for tt in (28.0, 60.0):
         place(x, bell(hz(57), 5.0, .14, .5), tt * SR)
     return norm(x, .8)
@@ -189,7 +193,7 @@ def m_boss():
     x = drone(n, [26, 33, 39], .26, 300, .5)       # sehr tief, mit Tritonus-Färbung
     x += heartbeat(n, 84, .55)
     x += pad(n, [[50, 51, 57], [49, 50, 56], [51, 52, 58], [48, 49, 55]], .2, 1500, 1.5, 2)
-    x += waves(n, 5.0, .3, 1400)
+    x += waves(n, 5.0, .07, 800)
     for tt in (0.0, 10.0, 20.0, 30.0):
         place(x, horn(hz(28 + (tt % 20 == 0) * 1), 5.5, .45, -.06), tt * SR)
     # Chor-artige Vokale: gefilterte Sägezähne mit Formantbändern
@@ -214,7 +218,7 @@ def m_victory():
     x = norm(x, .5)
     for i, (tt, note) in enumerate(((1.0, 74), (2.2, 78), (3.4, 81), (5.0, 86))):
         place(x, bell(hz(note), 6.0, .25, .8), tt * SR, loop=False)
-    x += waves(n, 8, .15, 1400) * np.exp(-t / 10)
+    x += waves(n, 8, .05, 800) * np.exp(-t / 10)
     return norm(x, .8)
 
 def m_defeat():
@@ -230,7 +234,7 @@ def m_defeat():
     place(x, horn(hz(26), 7.0, .7, -.1), 2.0 * SR, loop=False)
     for tt, note in ((.5, 62), (3.5, 61), (6.5, 58), (9.5, 57)):
         place(x, bell(hz(note), 5.0, .2, .5), tt * SR, loop=False)
-    x += waves(n, 6, .4, 900) * np.minimum(1, t / 8)
+    x += waves(n, 6, .1, 600) * np.minimum(1, t / 8)
     return norm(x, .8)
 
 # ---------------- Klänge ----------------
