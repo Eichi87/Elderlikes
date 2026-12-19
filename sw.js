@@ -1,6 +1,6 @@
 // Service Worker: vollständiger Offline-Betrieb mit versioniertem Cache.
 // CACHE_VERSION muss zur App-Version passen (tools/check-version.mjs prüft das).
-const CACHE_VERSION = 'elderlikes-0.35.0';
+const CACHE_VERSION = 'elderlikes-0.35.1';
 
 const APP_FILES = [
   './',
@@ -73,16 +73,20 @@ function optionalAssets(name, def) {
   return files.filter(Boolean);
 }
 
+// Am HTTP-Cache vorbei laden: Sonst kann ein neuer Offline-Cache noch Dateien der alten
+// Version enthalten (GitHub Pages erlaubt Browsern, Dateien 10 Minuten zwischenzuspeichern).
+const fresh = (url) => new Request(url, { cache: 'reload' });
+
 async function precacheOptional(cache) {
   for (const id of BUILTIN_PACKS) {
     for (const name of ['sounds.json', 'visuals.json', 'modules.json']) {
       const url = `packs/${id}/${name}`;
       try {
-        const res = await fetch(url);
+        const res = await fetch(fresh(url));
         if (!res.ok) continue;
         await cache.put(url, res.clone());
         const def = await res.json();
-        await cache.addAll([...new Set(optionalAssets(name, def))].map((f) => `packs/${id}/${f}`));
+        await cache.addAll([...new Set(optionalAssets(name, def))].map((f) => fresh(`packs/${id}/${f}`)));
       } catch (e) {
         console.warn('Optionale Paketdatei nicht gecacht:', url, e);
       }
@@ -92,7 +96,7 @@ async function precacheOptional(cache) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_VERSION).then(async (cache) => {
-    await cache.addAll(PRECACHE);
+    await cache.addAll(PRECACHE.map(fresh));
     await precacheOptional(cache);
   }));
 });
