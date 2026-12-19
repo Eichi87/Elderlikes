@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.6] – 2026-12-19
+
+Daniels Rückmeldung: Unten auf der Startseite stehen zu viele Test- und Einstellungsknöpfe.
+
+### Geändert
+- **Startseite aufgeräumt:** Ton an/aus, „Ton testen“, Klangausgabe, Vibration, „Vibration testen“ und die Darstellung stehen nicht mehr offen unten, sondern hinter einem unauffälligen Link „⚙ Einstellungen“ neben der Versionsnummer am Seitenende. Ein Tipp klappt sie auf, ein zweiter wieder zu. Im Spielmenü bleibt alles wie bisher.
+- Offline-Cache `elderlikes-0.35.6`.
+
 ## [0.35.5] – 2026-12-19
 
 Daniels Rückmeldung: Das Durchblättern der Karten wirkt nicht flüssig.
