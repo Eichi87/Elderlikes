@@ -10,7 +10,10 @@
         "amount": 1,
         "target": "all"
       }
-    ]
+    ],
+    "rules": {
+      "shopClosed": true
+    }
   },
   {
     "id": "notsignal",
@@ -23,6 +26,13 @@
       {
         "type": "addDoom",
         "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
       }
     ]
   },
@@ -105,6 +115,14 @@
         "type": "addDoom",
         "n": 1
       }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      }
     ]
   },
   {
@@ -117,6 +135,12 @@
     "nextMidnight": [
       {
         "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "immediate": [
+      {
+        "type": "advanceClock",
         "n": 1
       }
     ]
@@ -144,6 +168,13 @@
           "target": "all"
         }
       ]
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
     ]
   },
   {
@@ -158,6 +189,14 @@
       },
       {
         "type": "advanceClock"
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
       }
     ]
   },
@@ -187,6 +226,9 @@
         "type": "drawItem",
         "deck": "item_common"
       }
-    ]
+    ],
+    "rules": {
+      "noAssist": true
+    }
   }
 ]

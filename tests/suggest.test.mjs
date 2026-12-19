@@ -10,6 +10,7 @@ function at(place, character = 'ezra', items = []) {
   let s = createGame(pack, { seed: 5, characters: [character] });
   s.turn.phase = 'move';
   s.event = null;
+  s.locks = {}; // Ereignis des Aufbaus kann einen Würfel sperren (ab 0.35.0 hat jedes Ereignis einen Dauer-Teil).
   s.pending = [];
   s.board[0] = { uid: 'slotA', id: place, portal: false, monsters: [] };
   s.players[0].location = 'base';

@@ -824,6 +824,36 @@ function battleText(card) {
   return parts.join(' · ');
 }
 
+/**
+ * Die zwei Teile eines Ereignisses (Regelheft S. 15, ab 0.35.0): der Sofort-Effekt und was bis zur nächsten
+ * Mitternacht gilt (Schrecken, Sperre, Regeln) bzw. zur nächsten Mitternacht geschieht. Als beschriftete Zeilen mit Marken.
+ */
+function eventPartsHtml(ev, { now = true, flavor = false } = {}) {
+  const rows = [];
+  const row = (cls, ico, label, body) => `<div class="evpart ${cls}"><span class="evlbl"><span aria-hidden="true">${ico}</span>${esc(label)}</span><span class="chips">${body}</span></div>`;
+  const imm = ev.immediate && ev.immediate.length ? ev.immediate : null;
+  if (now && imm) rows.push(row('now', '⚡', t('ev.now'), effectChips(imm)));
+  const last = [];
+  if (ev.terror && ev.terror.length) last.push(`<span class="evterror"><small>${esc(t('ev.terror', { terror: term('terror') }))}</small>${effectChips(ev.terror)}</span>`);
+  if (ev.lock) last.push(`<span class="chip bad"><span class="fx-ico" aria-hidden="true">🔒</span><span class="fx-name">${esc(t('game.locks'))}: ${esc(term(ev.lock))}</span></span>`);
+  for (const r of Object.keys(ev.rules || {})) last.push(`<span class="chip bad"><span class="fx-ico" aria-hidden="true">⛔</span><span class="fx-name">${esc(t(`rule.${r}`))}</span></span>`);
+  if (last.length) rows.push(row('until', '⏳', t(ev.persistent ? 'ev.forever' : 'ev.until', { midnight: term('midnight') }), last.join('')));
+  if (ev.nextMidnight && ev.nextMidnight.length) rows.push(row('next', '🔔', t('ev.atNext', { midnight: term('midnight') }), effectChips(ev.nextMidnight)));
+  return `${flavor && ev.flavor ? `<span class="flavor">${esc(ev.flavor)}</span>` : ''}${rows.length ? `<div class="evparts">${rows.join('')}</div>` : ''}`;
+}
+
+/** Kurzfassung des Dauer-Teils für die Kopfleiste: „bis Mitternacht: …“. */
+function eventLastingText(ev) {
+  const last = [];
+  if (ev.terror && ev.terror.length) last.push(`${t('game.terrorOn')}: ${effectsText(ev.terror)}`);
+  if (ev.lock) last.push(`${t('game.locks')}: ${term(ev.lock)}`);
+  for (const r of Object.keys(ev.rules || {})) last.push(t(`rule.${r}`));
+  const parts = [];
+  if (last.length) parts.push(`⏳ ${t(ev.persistent ? 'ev.forever' : 'ev.untilShort', { midnight: term('midnight') })}: ${last.join(' · ')}`);
+  if (ev.nextMidnight && ev.nextMidnight.length) parts.push(`🔔 ${t('ev.atNextShort', { midnight: term('midnight') })}: ${effectsText(ev.nextMidnight)}`);
+  return parts;
+}
+
 function eventHtml(s) {
   const b = ix().bosses[s.boss.id];
   if (s.boss.awake) {
@@ -834,15 +864,13 @@ function eventHtml(s) {
   }
   if (!s.event) return '';
   const ev = ix().events[s.event.id];
-  const parts = [];
-  if (ev.terror && ev.terror.length) parts.push(`${t('game.terrorOn')}: ${effectsText(ev.terror)}`);
-  if (ev.nextMidnight && ev.nextMidnight.length) parts.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
-  if (ev.lock) parts.push(`${t('game.locks')}: ${term(ev.lock)}`);
-  for (const r of Object.keys(ev.rules || {})) parts.push(t(`rule.${r}`));
-  if (b.midnight && b.midnight.length) parts.push(`${b.name} · ${term('midnight')}: ${effectsText(b.midnight)}`);
+  const parts = eventLastingText(ev);
+  const bossMid = b.midnight && b.midnight.length ? `${b.name} · ${term('midnight')}: ${effectsText(b.midnight)}` : '';
   return `<button class="event" data-act="toggleEvent" aria-expanded="${ui.showEvent}"><b>${esc(term('event'))}: ${esc(ev.name)} <span class="more" aria-hidden="true">${ui.showEvent ? '▴' : '▾'}</span></b>
-    ${parts.length ? `<small>${esc(parts.join(' · '))}</small>` : ''}
-    ${ui.showEvent ? `${artHtml(ev.id, 'art wide', ev.name)}<span class="flavor">${esc(ev.flavor)}</span><small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
+    ${!ui.showEvent ? parts.map((x) => `<small>${esc(x)}</small>`).join('') : ''}
+    ${ui.showEvent ? `${artHtml(ev.id, 'art wide', ev.name)}${eventPartsHtml(ev, { flavor: true })}` : ''}
+    ${bossMid ? `<small>${esc(bossMid)}</small>` : ''}
+    ${ui.showEvent ? `<small>${esc(b.name)}: ${esc(effectsText(b.setup))}</small>` : ''}</button>`;
 }
 
 function monstersHtml(slot) {
@@ -1261,35 +1289,49 @@ function baseHtml(s) {
   const ab = ix().characters[p.characterId].ability;
   const discount = ab.type === 'shopDiscount' ? ab.amount || 1 : 0;
   const price = (k) => Math.max(1, E.SHOP_PRICES[k] - discount);
-  const shopItems = [
+  const shopList = [
     ['clue', t('game.buyClue')],
     ['item_common', term('item_common')],
     ['item_rare', term('item_rare')],
     ['spell', term('spell')],
     ['ally', term('ally')],
     ['key', t('game.buyKey')],
-  ]
-    .map(([k, label]) => `<button data-act="shop" data-item="${k}" ${r.shopClosed || trophies < price(k) ? 'disabled' : ''}>${esc(label)} <small>${price(k)}</small></button>`)
+  ];
+  const top = v
+    ? entranceHtml(s, v).replace(/<button class="ghost" data-act="rest"[^>]*>[^<]*<\/button>/, '')
+    : `${artHtml('base', 'art banner', term('base'))}<header><h3>${esc(term('base'))}</h3><span class="badge safe">${esc(t('base.safe'))}</span></header>${baseFlavorHtml(s)}`;
+  const res = (k) => `<span class="base-res">${iconHtml(k)}<b>${Math.max(0, k === 'res_health' ? p.health : p.sanity)}</b><small>/${k === 'res_health' ? p.maxHealth : p.maxSanity}</small></span>`;
+  // Preis als Trophäenmarke (0.35.0), damit die Knöpfe wie Kärtchen mit Preisschild aussehen.
+  const cost = (n) => `<span class="price" title="${esc(`${n} ${term('trophies')}`)}">${n}</span>`;
+  const ico = (k) => iconHtml(k) || `<span aria-hidden="true">${ME_ICONS[k] || ''}</span>`;
+  const healBtn = (opt, res, label, n, dis) =>
+    `<button class="sbtn" data-act="heal" data-option="${opt}" ${res ? `data-res="${res}"` : ''} ${dis ? 'disabled' : ''}><span class="sb-ico">${res ? ico(res) : `${ico('res_health')}${ico('res_sanity')}`}</span><span class="sb-txt">${esc(label)}</span>${n ? cost(n) : `<span class="price free">${esc(t('base.free'))}</span>`}</button>`;
+  const search = [['sym_a', `−1 ${term('res_health')}/${term('res_sanity')}`], ['sym_b', `+1 ${term('res_clue')}`], ['sym_c', term('item_common')], ['sym_d', term('spell')]]
+    .map(([sym, txt]) => `<span class="srow">${symIcon(sym)}<span>${esc(txt)}</span></span>`)
     .join('');
-  const top = v ? entranceHtml(s, v).replace(/<button class="ghost" data-act="rest"[^>]*>[^<]*<\/button>/, '') : `<div class="base-head">${artHtml('base', 'art banner', term('base'))}<h2>${esc(term('base'))}</h2>${baseFlavorHtml(s)}</div>`;
-  const res = (k) => `<span class="base-res">${iconHtml(k)}${esc(term(k))} <b>${Math.max(0, k === 'res_health' ? p.health : p.sanity)}</b>/${k === 'res_health' ? p.maxHealth : p.maxSanity}</span>`;
-  return `${top}
+  const shopIco = { clue: ico('res_clue'), key: ico('res_key'), item_common: '🎒', item_rare: '🏺', spell: '✦', ally: '🤝' };
+  const shopItems = shopList
+    .map(([k, label]) => `<button class="sbtn shopbtn" data-act="shop" data-item="${k}" ${r.shopClosed || trophies < price(k) ? 'disabled' : ''}><span class="sb-ico" aria-hidden="true">${shopIco[k]}</span><span class="sb-txt">${esc(label)}</span>${cost(price(k))}</button>`)
+    .join('');
+  const die = term(s.diceSet.find((d) => d.role === 'standard').die);
+  return `<article class="card base focus rich base-act">${top}
   <section class="base-actions station-blocks">
-    <h3><span class="st-ico heal" aria-hidden="true">✚</span>${esc(term('base_heal'))} <small class="base-now">${res('res_health')} ${res('res_sanity')}</small></h3>
+    <div class="station heal"><h3><span class="st-ico heal" aria-hidden="true">✚</span>${esc(term('base_heal'))} <small class="base-now">${res('res_health')} ${res('res_sanity')}</small></h3>
     <div class="grid2">
-      <button data-act="heal" data-option="free" data-res="res_health" ${r.noFreeHeal ? 'disabled' : ''}>${esc(t('game.healFree', { res: term('res_health') }))}</button>
-      <button data-act="heal" data-option="free" data-res="res_sanity" ${r.noFreeHeal ? 'disabled' : ''}>${esc(t('game.healFree', { res: term('res_sanity') }))}</button>
-      <button data-act="heal" data-option="full" data-res="res_health" ${trophies < E.HEAL_FULL_ONE ? 'disabled' : ''}>${esc(t('game.healFull', { res: term('res_health'), n: E.HEAL_FULL_ONE }))}</button>
-      <button data-act="heal" data-option="full" data-res="res_sanity" ${trophies < E.HEAL_FULL_ONE ? 'disabled' : ''}>${esc(t('game.healFull', { res: term('res_sanity'), n: E.HEAL_FULL_ONE }))}</button>
-      <button data-act="heal" data-option="both" ${trophies < E.HEAL_FULL_BOTH ? 'disabled' : ''}>${esc(t('game.healBoth', { n: E.HEAL_FULL_BOTH }))}</button>
-    </div>
-    <h3><span class="st-ico" aria-hidden="true">⚓</span>${esc(term('base_search'))}</h3>
-    <p><small>${esc(t('game.searchTable'))}</small></p>
-    <button data-act="search">${esc(t('game.search', { die: term(s.diceSet.find((d) => d.role === 'standard').die) }))}</button>
-    <h3><span class="st-ico shop" aria-hidden="true">⚖</span>${esc(term('base_shop'))} <small>(${trophies} ${esc(term('trophies'))})</small></h3>
-    <div class="grid3">${shopItems}</div>
-    <button class="ghost" data-act="rest">${t('game.nothingToDo')}</button>
-  </section>`;
+      ${healBtn('free', 'res_health', `+1 ${term('res_health')}`, 0, r.noFreeHeal)}
+      ${healBtn('free', 'res_sanity', `+1 ${term('res_sanity')}`, 0, r.noFreeHeal)}
+      ${healBtn('full', 'res_health', t('base.full', { res: term('res_health') }), E.HEAL_FULL_ONE, trophies < E.HEAL_FULL_ONE)}
+      ${healBtn('full', 'res_sanity', t('base.full', { res: term('res_sanity') }), E.HEAL_FULL_ONE, trophies < E.HEAL_FULL_ONE)}
+      ${healBtn('both', null, t('base.both'), E.HEAL_FULL_BOTH, trophies < E.HEAL_FULL_BOTH)}
+    </div>${r.noFreeHeal ? `<small class="hint">${esc(t('rule.noFreeHeal'))}</small>` : ''}</div>
+    <div class="station search"><h3><span class="st-ico" aria-hidden="true">⚓</span>${esc(term('base_search'))}</h3>
+    <small class="hint">${esc(t('base.searchInfo', { die }))}</small><span class="stable">${search}</span>
+    <button class="primary" data-act="search">${esc(t('game.search', { die }))}</button></div>
+    <div class="station shop"><h3><span class="st-ico shop" aria-hidden="true">⚖</span>${esc(term('base_shop'))} <small class="base-now">${esc(t('base.youHave', { n: '' }).trim())} ${cost(trophies)}</small></h3>
+    ${r.shopClosed ? `<small class="hint">${esc(t('rule.shopClosed'))}</small>` : ''}
+    <div class="grid3">${shopItems}</div></div>
+  </section>
+  <button class="ghost" data-act="rest">${t('game.nothingToDo')}</button></article>`;
 }
 
 function dieBtn(d, src, extra = '', i = 0) {
@@ -1534,17 +1576,11 @@ function newsText(e) {
 }
 
 /** Zusatzzeile mit Details, z. B. Stimmungstext eines Ereignisses. */
-function newsDetail(e, { skipImmediate = false } = {}) {
+function newsDetail(e) {
   if (e.key === 'event') {
+    // Sofort- und Dauer-Teil stehen als beschriftete Marken darunter (eventPartsHtml), hier nur der Stimmungstext.
     const ev = ix().events[e.event];
-    const fx = [];
-    // Die sofortigen Folgen stehen darunter je Figur als Marken; nur ohne solche Zeilen hier als Text.
-    if (!skipImmediate && ev.immediate && ev.immediate.length) fx.push(effectsText(ev.immediate));
-    if (ev.terror && ev.terror.length) fx.push(`${t('game.terrorOn')}: ${effectsText(ev.terror)}`);
-    if (ev.nextMidnight && ev.nextMidnight.length) fx.push(`${term('midnight')}: ${effectsText(ev.nextMidnight)}`);
-    if (ev.lock) fx.push(`${t('game.locks')}: ${term(ev.lock)}`);
-    for (const r of Object.keys(ev.rules || {})) fx.push(t(`rule.${r}`));
-    return [ev.flavor, fx.join(' · ')].filter(Boolean);
+    return [ev.flavor].filter(Boolean);
   }
   if (e.key === 'searched') return [t('game.searchTable')];
   if (e.key === 'phobiaDrawn') {
@@ -1605,8 +1641,10 @@ function sectionHeadHtml(e, tone, compact, hasRows = false) {
   if (e.key === 'clockTick') return `<div class="nhead clock"><span class="ico" aria-hidden="true">${iconHtml('clock') || '🕛'}</span><span class="ntext">${esc(logText(e))}</span></div>`;
   if (e.key === 'midnight') return `<div class="nhead midnight"><span class="ico" aria-hidden="true">${iconHtml('clock') || '🔔'}</span><span>${esc(term('midnight'))}</span></div>`;
   const ico = HEAD_ICON[e.key] || NEWS_ICON[NEWS_KIND[e.key] || 'neutral'];
-  const detail = compact ? [] : newsDetail(e, { skipImmediate: hasRows });
-  return `<div class="nhead"><span class="ico" aria-hidden="true">${ico}</span><span class="ntext">${esc(newsText(e))}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}</span></div>`;
+  const detail = compact ? [] : newsDetail(e);
+  // Ereignis: Sofort-Teil (falls keine Zeilen je Figur folgen) und Dauer-Teil als beschriftete Marken.
+  const parts = !compact && !hasRows && e.key === 'event' && ix().events[e.event] ? eventPartsHtml(ix().events[e.event]) : '';
+  return `<div class="nhead"><span class="ico" aria-hidden="true">${ico}</span><span class="ntext">${esc(newsText(e))}${detail.map((d) => `<small>${esc(d)}</small>`).join('')}${parts}</span></div>`;
 }
 
 /** Einträge als Abschnitte: Ursache oben, Folgen darunter, Ressourcen als Marken. */
@@ -1615,7 +1653,10 @@ function sectionsHtml(entries, { compact = false } = {}) {
   return `<ul class="news ${compact ? 'compact' : ''}">${secs
     .map((sec) => {
       const head = sec.head ? sectionHeadHtml(sec.head, sec.tone, compact, sec.rows.length > 0) : '';
-      const rows = rowsHtml(sec.rows, compact);
+      let rows = rowsHtml(sec.rows, compact);
+      // Beim Ereignis sind die Zeilen je Figur der Sofort-Teil (0.35.0).
+      if (rows && !compact && sec.head && sec.head.key === 'event' && ix().events[sec.head.event])
+        rows = `<div class="nrow evlbl-row"><span class="evlbl"><span aria-hidden="true">⚡</span>${esc(t('ev.now'))}</span></div>${rows}${eventPartsHtml(ix().events[sec.head.event], { now: false })}`;
       return `<li class="nsec ${sec.tone} ${head ? '' : 'nohead'}">${head}${rows ? `<div class="nrows">${rows}</div>` : ''}</li>`;
     })
     .join('')}</ul>`;

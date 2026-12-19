@@ -1346,3 +1346,49 @@ button.suggest small { display: block; opacity: .85; }
 .station-blocks h3 .st-ico { width: 28px; height: 28px; font-size: .95rem; }
 .base-now { display: inline-flex; gap: 10px; font-family: var(--font-body); font-weight: 400; color: var(--text-dim); }
 :root:not([data-look="clean"]) .station { background: color-mix(in srgb, var(--paper, var(--bg-elev)) 55%, transparent); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+
+/* 0.35.0: Flut-/Verhängnisleiste im Erklärfenster. Der Brettspiel-Block drückte die großen Felder auf 13 px,
+   dadurch liefen Nummern und Marken übereinander. Große Felder: Nummer oben, Marke darunter. */
+.doomcells.big .dc { justify-content: center; gap: 2px; padding: 3px 0; }
+:root:not([data-look="clean"]) .doomcells.big { gap: 6px; }
+:root:not([data-look="clean"]) .doomcells.big .dc { height: 44px; border-width: 2px; border-radius: 6px; }
+:root:not([data-look="clean"]) .doomcells.big .dc.last { border-radius: 6px 14px 14px 6px; }
+:root:not([data-look="clean"]) .doomcells.big .dc.mon { border-color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+.doomcells.big .dc.on small { text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+.doomcells.big .dc.on .dc-m { opacity: .85; }
+.doomcells.big .dc:not(.mon):not(.fx):not(.last) small { font-size: .9rem; }
+.doomlegend .dc { height: 34px; }
+:root:not([data-look="clean"]) .doomlegend .dc { border-radius: 6px; box-shadow: inset 0 2px 3px rgba(0,0,0,.45); }
+
+/* 0.35.0: Ereignis in zwei Teilen – Sofort und bis zur nächsten Mitternacht. */
+.evparts { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-weight: 400; }
+.evpart { display: flex; flex-direction: column; gap: 3px; padding: 5px 8px; border-radius: 6px; border-left: 3px solid var(--card-edge); background: rgba(0,0,0,.14); }
+.evpart.now { border-left-color: var(--accent); }
+.evpart.until { border-left-color: var(--danger); }
+.evpart.next { border-left-color: color-mix(in srgb, var(--danger) 50%, var(--accent)); }
+.evlbl { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-head); font-variant: small-caps; letter-spacing: .05em; font-size: .82rem; color: var(--text-dim); font-weight: 400; }
+.evpart .chips, .evterror { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.evterror small { color: var(--text-dim); font-size: .78rem; }
+.nrow.evlbl-row { padding-bottom: 0; }
+.event .evparts { align-self: stretch; }
+
+/* 0.35.0: Basis im Zug als Karte mit Stationen; Knöpfe mit Symbol und Preismarke. */
+.card.base-act { cursor: default; gap: 10px; }
+.card.base-act .base-actions { gap: 10px; }
+.card.base-act .station { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 10px; }
+.card.base-act .station h3 { margin: 0; font-size: 1.02rem; }
+.card.base-act .station .hint { margin: 0; font-size: .8rem; }
+.base-res { display: inline-flex; align-items: center; gap: 2px; }
+.base-res small { color: var(--text-dim); }
+.sbtn { display: flex; align-items: center; gap: 6px; text-align: left; padding: 8px 8px; min-height: 46px; font-size: .9rem; line-height: 1.2; }
+.sbtn .sb-ico { flex: none; display: inline-flex; gap: 1px; font-size: 1rem; }
+.sbtn .sb-ico .icon, .sbtn .sb-ico img, .sbtn .sb-ico svg { width: 18px; height: 18px; }
+.sbtn .sb-txt { flex: 1; min-width: 0; }
+.grid3 .sbtn { flex-direction: column; text-align: center; gap: 3px; padding: 6px 4px; font-size: .84rem; }
+.grid3 .sbtn .sb-txt { flex: none; }
+.price { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; font-weight: 700; font-size: .8rem; color: #1b1710; background: var(--accent); border: 1.5px solid color-mix(in srgb, var(--accent) 55%, #000); font-variant-numeric: lining-nums; font-family: var(--font-body); }
+.price.free { background: transparent; color: var(--good); border-color: var(--good); font-weight: 400; font-size: .72rem; }
+:root:not([data-look="clean"]) .price:not(.free) { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 60%, #fff), var(--accent) 45%, color-mix(in srgb, var(--accent) 70%, #000) 100%); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 40%, #000), 0 2px 3px rgba(0,0,0,.45); }
+.sbtn:disabled .price { filter: grayscale(.7); opacity: .7; }
+.card.base-act > .ghost { align-self: center; }
+.card.base-act .stable .sym { width: 20px; height: 20px; }

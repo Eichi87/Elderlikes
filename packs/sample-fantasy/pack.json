@@ -2,7 +2,7 @@
   "id": "sample-fantasy",
   "name": "Die Feste am Nebelpass",
   "description": "Eine Grenzfeste hoch über dem einzigen Pass durch die Grauen Zinnen. Seit der Nebel nicht mehr weicht, regen sich in den Bergen Mächte, die das Tal längst vergessen hatte. Helden, Burgvolk und ein letztes Wachfeuer gegen die Finsternis.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "packFormat": 1,
   "minEngine": "0.33.0",
   "language": "de",

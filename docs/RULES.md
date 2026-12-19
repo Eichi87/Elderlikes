@@ -430,6 +430,7 @@ Die Erweiterungen bringen viele kleine Regeln mit, die mehrere von ihnen teilen.
 ### 22.4 Ereignisse
 
 - `options` an einem Ereignis (Dilemma): Beim Ziehen wählt der Spieler am Zug eine der Effektlisten für die Gruppe.
+- Zwei Teile (Regelheft S. 15, ab App 0.35.0): Jedes Ereignis hat einen **Sofort-Teil** (`immediate` oder `options`), der beim Ziehen ausgeführt wird, und einen **Dauer-Teil**, der gilt, solange das Ereignis offen liegt, also bis zur nächsten Mitternacht: Terror (`terror`), Würfelsperre (`lock`), Regeln (`rules`) oder ein einmaliger Effekt zur nächsten Mitternacht (`nextMidnight`). Mit `persistent` bleibt der Dauer-Teil auch danach.
 - `expert: true`: Expertenereignis. Es kommt nur in den Stapel, wenn die Spieloption „Expertenereignisse“ an ist (Standard aus). Die Option erscheint nur bei Paketen, die solche Ereignisse haben.
 
 ## 23. Module aus „Grave Consequences“ (ab App 0.15.0)

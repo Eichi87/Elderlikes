@@ -10,6 +10,13 @@
     "amount": 1,
     "target": "all"
    }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
   ]
  },
  {
@@ -42,7 +49,10 @@
     "type": "addDoom",
     "n": 1
    }
-  ]
+  ],
+  "rules": {
+   "noFocus": true
+  }
  },
  {
   "id": "nebel",
@@ -128,6 +138,13 @@
     "amount": 1,
     "target": "all"
    }
+  ],
+  "nextMidnight": [
+   {
+    "type": "gain",
+    "res": "res_clue",
+    "amount": 1
+   }
   ]
  },
  {
@@ -207,7 +224,10 @@
     "type": "drawItem",
     "deck": "item_common"
    }
-  ]
+  ],
+  "rules": {
+   "shopClosed": true
+  }
  },
  {
   "id": "brecher",
@@ -238,6 +258,13 @@
     "type": "addDoom",
     "n": 1
    }
+  ],
+  "terror": [
+   {
+    "type": "lose",
+    "res": "res_sanity",
+    "amount": 1
+   }
   ]
  },
  {
@@ -250,7 +277,8 @@
     "res": "res_clue",
     "amount": 1
    }
-  ]
+  ],
+  "lock": "die_bonus_1"
  },
  {
   "id": "schwarzes-wasser",
@@ -284,7 +312,10 @@
     "type": "advanceClock",
     "n": 1
    }
-  ]
+  ],
+  "rules": {
+   "noFreeHeal": true
+  }
  },
  {
   "id": "springflut",
