@@ -484,8 +484,9 @@ button.primary small, .button.primary small { color: inherit; opacity: .8; }
 .ring { flex: none; width: 82px; height: 82px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; background: var(--ring); box-shadow: 0 0 0 1px var(--card-edge); }
 .ring::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; background: repeating-conic-gradient(from -1.5deg, var(--bg) 0 3deg, transparent 3deg var(--seg)); }
 .ring-in { position: relative; z-index: 1; width: 64px; height: 64px; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; text-align: center; }
-.ring-in b { font-size: 1.7rem; font-family: var(--font-head); }
-.ring-in small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .56rem; line-height: 1.1; max-width: 56px; overflow: hidden; color: var(--text-dim); }
+.ring-in b { font-size: 1.5rem; line-height: .9; font-family: var(--font-head); }
+/* Schriftgröße nach dem längsten Wort (--len), damit es auch in der unteren Zeile im Kreis bleibt. */
+.ring-in small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: min(.56rem, calc(84px / var(--len, 8))); line-height: 1.05; max-width: 48px; overflow: hidden; color: var(--text-dim); }
 .ring.soon .ring-in b { color: var(--danger); }
 .ring.flash { animation: ring-pop .9s ease-out; }
 @keyframes ring-pop { 30% { transform: scale(1.08); box-shadow: 0 0 18px var(--accent); } }

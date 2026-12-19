@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.35.3] – 2026-12-19
+## [0.35.4] – 2026-12-19
 
 Daniels Rückmeldung: In der installierten App erscheint die Update-Meldung nicht zuverlässig, oft erst nach einem Aufruf in Chrome oder nach langem Warten.
 
@@ -12,6 +12,15 @@ Daniels Rückmeldung: In der installierten App erscheint die Update-Meldung nich
 - **Update-Meldung in der installierten App:** Die App wird auf Android meist nur aus dem Hintergrund zurückgeholt, dabei sucht der Browser nicht nach einer neuen Version. Die App fragt jetzt selbst nach: beim Start, bei jeder Rückkehr in die App (höchstens einmal pro Minute), wenn das Netz wiederkommt und alle 30 Minuten. Die Datei `sw.js` wird dabei nie aus dem Browser-Zwischenspeicher genommen.
 - Der neue Offline-Cache lädt alle Dateien frisch vom Server. Vorher konnte er noch bis zu 10 Minuten alte Dateien der Vorversion übernehmen.
 - Der Knopf „Update verfügbar“ steht jetzt oben im Hauptmenü statt ganz unten unter den Schaltern.
+- Offline-Cache `elderlikes-0.35.4`.
+
+## [0.35.3] – 2026-12-19
+
+### Behoben
+- **Schichtende-Anzeige (Segmentring)** (Daniels Rückmeldung aus Sterne & Sirenen): Der Ring füllte sich mit den schon gespielten Zügen, bei „2 bis Schichtende“ waren also drei von vier Segmenten hell und das vierte rot, was wie „fast vorbei“ aussah. Jetzt leuchten genau so viele Segmente, wie Züge bis Mitternacht übrig sind: die gespielten Züge seit 12 Uhr werden dunkel, das letzte Segment vor 12 Uhr ist immer rot (der Zug, an dessen Ende es schlägt).
+- **Text im Ring**: „bis Schichtende“ ragte über den Innenkreis hinaus. Die Schriftgröße richtet sich jetzt nach dem längsten Wort, die Zahl ist etwas kleiner, und der Text bricht nach „bis“ um, sodass er im Kreis bleibt.
+
+### Geändert
 - Offline-Cache `elderlikes-0.35.3`.
 
 ## [0.35.2] – 2026-12-19
