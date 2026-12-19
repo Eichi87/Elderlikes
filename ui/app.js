@@ -536,14 +536,18 @@ function clockLine(s) {
 
 /** Uhr als Segmentring (0.6.0, per visuals.json → clockFace.style = "ring" wählbar). */
 function clockRingHtml(s, n) {
-  // Gefüllt sind die Züge seit der letzten Mitternacht, dieser mitgezählt; das letzte Stück ist Mitternacht.
+  // Leuchtend sind die verbleibenden Züge bis Mitternacht (so viele wie die Zahl in der Mitte); die schon
+  // gespielten Züge seit 12 Uhr sind dunkel. Das letzte Stück vor 12 ist rot: der Zug, an dessen Ende es schlägt.
   const steps = E.CLOCK_STEPS;
   const seg = 360 / steps;
   const mid = 360 - seg;
-  const fill = Math.min(Math.max(1, steps - n + 1) * seg, mid);
-  const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${n <= 1 ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
+  const done = (steps - Math.min(Math.max(n, 1), steps)) * seg;
+  const ring = `conic-gradient(var(--bg-elev) 0 ${done}deg, var(--accent) ${done}deg ${mid}deg, var(--danger) ${mid}deg 360deg)`;
+  // Lange Begriffe („Schichtende“, „Mitternacht“) werden kleiner gesetzt, damit sie in den Innenkreis passen.
+  const label = t('game.ringToMid', { midnight: term('midnight') });
+  const len = Math.max(...label.split(/\s+/).map((w) => w.length));
   return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
-    <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>`;
+    <span class="ring-in"><b>${n}</b><small style="--len:${len}">${esc(label)}</small></span></div>`;
 }
 
 /** Arcs im Zifferblatt (Grad im Uhrzeigersinn ab 12 Uhr). */
