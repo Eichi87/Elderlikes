@@ -152,7 +152,8 @@ function flipClass(slot, focus) {
   }
   if (focus && seen.focus !== null && seen.focus !== slot.uid) {
     seen.turn = true;
-    return 'flip-in';
+    // Beim Blättern schiebt slideRender die Karten selbst; dann keine zweite Animation.
+    return ui.sliding ? '' : 'flip-in';
   }
   return '';
 }
@@ -168,6 +169,77 @@ function rememberCards() {
   seen.slots = new Map(ui.state.board.filter(Boolean).map((sl) => [sl.uid, slotKey(sl)]));
   seen.focus = ui.map ? '#map' : focusUid(ui.state);
   seen.on = true;
+}
+
+// ---------------------------------------------------------------- Karten blättern (ab 0.35.1)
+// Beim Wechsel zum nächsten oder vorigen Ort gleitet die alte Karte zur Seite hinaus und die neue
+// schiebt sich direkt dahinter herein, in Blätterrichtung und beim Wischen ab der Fingerposition.
+const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const focusCard = () => app.querySelector('.stage > .card.focus');
+const SLIDE_EASE = 'cubic-bezier(.22,.8,.3,1)';
+const slideTilt = () => (look.getLook() === 'clean' ? 0 : 2.5);
+
+/** Aktuelle waagerechte Verschiebung eines Elements (auch mitten in einer Animation). */
+function currentShift(el) {
+  try {
+    return new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Neu zeichnen und die Karte in Richtung dir (1 = weiter, -1 = zurück, 0 = ohne Schieben) wechseln. */
+function slideRender(dir, dx = 0) {
+  const old = dir && !reduceMotion() ? focusCard() : null;
+  let from = dx;
+  if (old) {
+    from = dx || currentShift(old);
+    old.getAnimations().forEach((a) => a.cancel());
+  }
+  ui.sliding = !!old;
+  render();
+  ui.sliding = false;
+  toTop();
+  const card = focusCard();
+  if (!old || !card) return;
+  const stage = card.parentElement;
+  const w = stage.clientWidth || 360;
+  const tilt = slideTilt();
+  old.classList.remove('flip-in', 'flip-reveal');
+  old.classList.add('slide-ghost');
+  old.setAttribute('aria-hidden', 'true');
+  old.removeAttribute('data-act');
+  old.style.transform = '';
+  Object.assign(old.style, {
+    top: `${card.offsetTop}px`,
+    left: `${card.offsetLeft}px`,
+    width: `${card.offsetWidth}px`,
+    maxHeight: `${Math.max(120, stage.clientHeight - card.offsetTop)}px`,
+  });
+  stage.classList.add('sliding');
+  stage.append(old);
+  // Restweg bestimmt die Dauer: nach weitem Wischen läuft die Karte schneller aus.
+  const rest = Math.max(0.35, 1 - Math.abs(from) / w);
+  const opts = { duration: Math.round(320 * rest), easing: SLIDE_EASE };
+  const out = old.animate(
+    [{ transform: `translateX(${from}px) rotate(${(from / w) * tilt}deg)` }, { transform: `translateX(${from - dir * w}px) rotate(${-dir * tilt}deg)`, opacity: 0.55 }],
+    { ...opts, fill: 'forwards' },
+  );
+  card.animate([{ transform: `translateX(${from + dir * w}px) rotate(${dir * tilt}deg)` }, { transform: 'none' }], opts);
+  const done = () => {
+    old.remove();
+    stage.classList.remove('sliding');
+  };
+  out.finished.then(done, done);
+}
+
+/** Richtung von der gezeigten Karte zu uid entlang der Ortsreihenfolge (0 = kein Schieben). */
+function slideDirTo(s, uid) {
+  if (ui.map) return 0;
+  const order = locOrder(s);
+  const i = order.indexOf(focusUid(s));
+  const j = order.indexOf(uid);
+  return i < 0 || j < 0 || i === j ? 0 : Math.sign(j - i);
 }
 
 /** Musik-Szene passend zum Bildschirm und zur Spiellage. */
@@ -2768,20 +2840,21 @@ const handlers = {
     render();
   },
   focus(d) {
+    const dir = ui.state && ui.state.turn.phase === 'move' ? slideDirTo(ui.state, d.uid) : 0;
     ui.focus = d.uid;
     ui.map = false;
-    render();
-    toTop();
+    slideRender(dir);
   },
   focusStep(d) {
     const s = ui.state;
     if (!s || s.turn.phase !== 'move') return;
     const order = locOrder(s);
     const i = order.indexOf(focusUid(s));
-    ui.focus = order[(i + Number(d.dir) + order.length) % order.length];
+    const dir = Number(d.dir);
+    const wasMap = ui.map;
+    ui.focus = order[(i + dir + order.length) % order.length];
     ui.map = false;
-    render();
-    toTop();
+    slideRender(wasMap ? 0 : dir, Number(d.dx) || 0);
   },
   toggleMap() {
     ui.map = !ui.map;
@@ -3017,25 +3090,65 @@ setInterval(() => {
   sound.play(tickTock ? 'tick' : 'tock', 0, 0.3);
 }, 1000);
 
-// Wischen auf der Karte blättert bei der Ortswahl zum vorigen oder nächsten Ort.
+// Wischen auf der Karte blättert bei der Ortswahl zum vorigen oder nächsten Ort. Die Karte folgt dabei
+// dem Finger; reicht der Wisch nicht, federt sie zurück.
 let touchStart = null;
+function springBack(card) {
+  if (!card) return;
+  const from = card.style.transform;
+  card.style.transform = '';
+  if (from && !reduceMotion()) card.animate([{ transform: from }, { transform: 'none' }], { duration: 220, easing: SLIDE_EASE });
+}
 app.addEventListener(
   'touchstart',
   (e) => {
     const ok = ui.screen === 'game' && ui.state && !ui.state.result && ui.state.turn.phase === 'move' && !ui.map && e.target.closest('.stage');
-    touchStart = ok && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    touchStart = ok && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), axis: null, dx: 0 } : null;
   },
   { passive: true },
+);
+app.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!touchStart || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - touchStart.x;
+    const dy = e.touches[0].clientY - touchStart.y;
+    if (!touchStart.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      touchStart.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    }
+    if (touchStart.axis !== 'x') return;
+    if (e.cancelable) e.preventDefault();
+    const card = focusCard();
+    if (!card || reduceMotion()) return;
+    touchStart.dx = dx;
+    const w = card.parentElement.clientWidth || 360;
+    card.getAnimations().forEach((a) => a.cancel());
+    card.style.transform = `translateX(${dx}px) rotate(${(dx / w) * slideTilt()}deg)`;
+  },
+  { passive: false },
 );
 app.addEventListener(
   'touchend',
   (e) => {
     if (!touchStart) return;
-    const tt = e.changedTouches[0];
-    const dx = tt.clientX - touchStart.x;
-    const dy = tt.clientY - touchStart.y;
+    const st = touchStart;
     touchStart = null;
-    if (Math.abs(dx) > 60 && Math.abs(dy) < 45) handlers.focusStep({ dir: dx < 0 ? '1' : '-1' });
+    if (st.axis !== 'x') return;
+    const dx = e.changedTouches[0].clientX - st.x;
+    const card = focusCard();
+    const w = card?.parentElement.clientWidth || 360;
+    const quick = Date.now() - st.t < 260 && Math.abs(dx) > 35;
+    if (Math.abs(dx) > Math.min(90, w * 0.22) || quick) handlers.focusStep({ dir: dx < 0 ? '1' : '-1', dx: st.dx });
+    else springBack(card);
+  },
+  { passive: true },
+);
+app.addEventListener(
+  'touchcancel',
+  () => {
+    if (touchStart?.axis === 'x') springBack(focusCard());
+    touchStart = null;
   },
   { passive: true },
 );

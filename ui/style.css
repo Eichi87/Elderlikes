@@ -1267,10 +1267,10 @@ button.suggest small { display: block; opacity: .85; }
    wackeln aus, Marken fallen auf die Leiste.
    ------------------------------------------------------------------ */
 :root:not([data-look="clean"]) .stage, :root:not([data-look="clean"]) .tiles { perspective: 1100px; }
-:root:not([data-look="clean"]) .flip-in { animation: card-page .34s cubic-bezier(.25,.8,.35,1) both; transform-origin: 0 50%; }
+:root:not([data-look="clean"]) .flip-in { animation: card-page .3s cubic-bezier(.22,.8,.3,1) both; }
 :root:not([data-look="clean"]) .flip-reveal { animation: card-reveal .75s cubic-bezier(.3,.7,.3,1) both; }
 @keyframes card-page {
-  0% { transform: rotateY(28deg) translateX(14px); opacity: .25; }
+  0% { transform: translateY(10px) scale(.985); opacity: 0; }
   100% { transform: none; opacity: 1; }
 }
 /* Erst die dunkle Rückseite (gespiegelt, abgedunkelt), dann klappt die Vorderseite herum und setzt auf. */
@@ -1392,3 +1392,10 @@ button.suggest small { display: block; opacity: .85; }
 .sbtn:disabled .price { filter: grayscale(.7); opacity: .7; }
 .card.base-act > .ghost { align-self: center; }
 .card.base-act .stable .sym { width: 20px; height: 20px; }
+
+/* 0.35.1: Blättern zwischen Orten. Die alte Karte gleitet als Geist hinaus, die neue schiebt nach;
+   beim Wischen folgt die Karte dem Finger (slideRender/touchmove in app.js). */
+.stage { position: relative; }
+.stage.sliding { overflow-x: hidden; }
+.stage > .card.focus { touch-action: pan-y; transform-origin: 50% 85%; will-change: transform; }
+.stage > .slide-ghost { position: absolute; margin: 0; pointer-events: none; overflow: hidden; z-index: 0; transform-origin: 50% 85%; }

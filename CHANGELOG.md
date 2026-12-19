@@ -4,6 +4,16 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.1] – 2026-12-19
+
+Daniels Rückmeldung: Das Durchblättern der Karten wirkt nicht flüssig.
+
+### Geändert
+- **Flüssiges Blättern zwischen Orten:** Die alte Karte gleitet zur Seite hinaus, die neue schiebt sich direkt dahinter herein, in der Richtung von ‹ › bzw. dem Wisch (vorher sprang die alte Karte weg und die neue klappte immer von derselben Seite auf). Gilt auch für die Ortsleiste und im schlichten Look; im Brettspiel-Look mit leichter Neigung.
+- **Wischen folgt dem Finger:** Die Karte wandert beim Wischen mit, ein kurzer schneller Wisch reicht, ein zu kurzer federt zurück. Senkrechtes Scrollen bleibt unberührt.
+- Aus der Übersicht in eine Karte: sanftes Einblenden statt Drehung.
+- Offline-Cache `elderlikes-0.35.1`.
+
 ## [0.35.0] – 2026-12-19
 
 Daniels Rückmeldung: Flut-Leiste im Erklärfenster unleserlich, Seemannsheim beim Handeln nicht im neuen Stil, und zu Mitternacht sollte es einen Sofort- und einen Dauer-Teil bis zur nächsten Mitternacht geben.
