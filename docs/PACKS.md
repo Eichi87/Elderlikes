@@ -99,7 +99,7 @@ Nur CSS-Variablen in `:root`: `--bg`, `--bg-elev`, `--card`, `--card-edge`, `--t
 
 Pflicht: `id`, `name`, `flavor`, `trophy`, `tasks`, `reward`, `penalty`. Optional: `portal`, `ordered`, `monsterSlots` (`extra`, `replace` mit `task`, `partial` mit `task` und `covers`), `terror`, `midnight`, `lock` (Würfel-ID), ab 0.14.0 `onEnter` (wirkt beim Hinziehen).
 
-Monster optional ab 0.14.0: `midnight` (wirkt zu jeder Mitternacht, solange unbesiegt), `ordered` (die Karte muss in Reihenfolge gelöst werden). Erzfeinde optional ab 0.14.0: `midnight` (vor dem Erwachen zu jeder Mitternacht). Ereignisse optional ab 0.14.0: `options` (Dilemma, 2–3 Effektlisten zur Wahl), `expert: true` (nur mit Spieloption „Expertenereignisse“).
+Monster optional ab 0.14.0: `midnight` (wirkt zu jeder Mitternacht, solange unbesiegt), `ordered` (die Karte muss in Reihenfolge gelöst werden). Erzfeinde optional ab 0.14.0: `midnight` (vor dem Erwachen zu jeder Mitternacht). Ereignisse: Wie im Regelheft hat jedes Ereignis einen Sofort-Teil (`immediate` oder `options`) und einen Dauer-Teil bis zur nächsten Mitternacht (`terror`, `lock`, `rules`, einmalig `nextMidnight`, oder `persistent`). Die App zeigt beide Teile getrennt an; die eingebauten Pakete halten das ab 0.35.0 durchgehend ein, der Validator verlangt es nicht. Ereignisse optional ab 0.14.0: `options` (Dilemma, 2–3 Effektlisten zur Wahl), `expert: true` (nur mit Spieloption „Expertenereignisse“).
 
 ## Erzfeinde und Verhängnisleiste
 

@@ -4,6 +4,20 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.0] – 2026-12-19
+
+Daniels Rückmeldung: Flut-Leiste im Erklärfenster unleserlich, Seemannsheim beim Handeln nicht im neuen Stil, und zu Mitternacht sollte es einen Sofort- und einen Dauer-Teil bis zur nächsten Mitternacht geben.
+
+### Neu
+- **Ereignisse in zwei Teilen** (Regelheft S. 15): Jedes Ereignis wirkt sofort und gilt dann bis zur nächsten Mitternacht. Die Meldung zu Mitternacht zeigt „⚡ Sofort“ (mit den Folgen je Figur) und darunter „⏳ Bis Mitternacht“ (Schrecken bei Fehlwurf, Würfelsperre, Regeln) bzw. „🔔 Bei Mitternacht“ als beschriftete Marken. Die Kopfleiste zeigt den Dauer-Teil kurz, aufgeklappt beide Teile.
+- Inhalte: Alle Ereignisse ohne Dauer- oder Sofort-Teil haben einen bekommen. Kingsport 1.6.0 (7 Ereignisse), Nebelpass 2.1.0 (15), Sterne & Sirenen 1.1.0 (7); privat Kerker & Krempel 1.4.0 und Schuppen & Schwingen 1.3.0 (je 7). Neuer Test prüft das für die eingebauten Pakete.
+
+### Geändert
+- **Seemannsheim beim Handeln** als Karte im Brettspiel-Look: Bild, Titel mit Schild, Stimmungstext, die drei Stationen als Felder. Knöpfe mit Symbol und Preis als Trophäenmarke („frei“ beim kostenlosen Heilen), Würfeltabelle beim Treibgut mit Würfelsymbolen, eigener Trophäenstand beim Trödler.
+
+### Behoben
+- **Flut-Leiste im Erklärfenster:** Der Brettspiel-Look drückte die großen Felder auf 13 px Höhe, Nummern und Marken liefen übereinander. Jetzt 44 px hohe Felder mit Nummer oben und Marke darunter.
+- Offline-Cache `elderlikes-0.35.0`.
 ## [0.34.1] – 2026-12-18
 
 ### Behoben

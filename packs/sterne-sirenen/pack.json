@@ -2,7 +2,7 @@
   "id": "sterne-sirenen",
   "name": "Sterne & Sirenen",
   "description": "Raumstation Nadir kreist hinter dem letzten Sprungtor um den Gasriesen Tessaron. Sieben Leute Crew, zu wenig Ersatzteile und ein Alarm, der nicht mehr aufhört. Ein Paket über Teamwork, Notfallpläne und sehr starken Stationskaffee.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "packFormat": 1,
   "minEngine": "0.33.0",
   "language": "de",
