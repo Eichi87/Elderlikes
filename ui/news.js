@@ -203,3 +203,16 @@ export function handAngles(n, fromN, steps) {
   if (to <= from) to += 360;
   return { from, to, mid: from < 360 && to > 360 ? 360 : null };
 }
+
+/**
+ * Kreissegment von `from` bis `to` (Grad, 0 = oben, im Uhrzeigersinn) um die Mitte eines 100er-Zifferblatts.
+ * Spannen über 360° (Zeiger über Mitternacht hinaus) gelten als voller Kreis; sonst würde das Großbogen-Flag
+ * einen Bogen um den falschen Mittelpunkt zeichnen (0.35.2: grüner Kreis neben der Uhr).
+ */
+export function arcPath(r, from, to) {
+  const span = to - from;
+  if (span <= 0) return '';
+  const pt = (a) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)].map((v) => v.toFixed(2)).join(' ');
+  if (span >= 360) return `M50 ${(50 - r).toFixed(2)} A${r} ${r} 0 1 1 50 ${(50 + r).toFixed(2)} A${r} ${r} 0 1 1 50 ${(50 - r).toFixed(2)} Z`;
+  return `M50 50 L${pt(from)} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${pt(to)} Z`;
+}

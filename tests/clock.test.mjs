@@ -88,3 +88,17 @@ test('Normale Mitternacht und normaler Zug: kein Halt bei XII', () => {
   assert.deepEqual(handAngles(3, 4, CLOCK_STEPS), { from: 0, to: 90, mid: null });
   assert.deepEqual(handAngles(2, 3, CLOCK_STEPS), { from: 90, to: 180, mid: null });
 });
+
+// 0.35.2: Uhr über Mitternacht hinaus vorgestellt – der „vergangene“ Bogen darf nicht als Großbogen um einen
+// falschen Mittelpunkt gezeichnet werden (grüner Kreis neben der Uhr in der Mitternacht-Einblendung).
+test('Bogen der Uhr bleibt nach Mitternacht im Zifferblatt', async () => {
+  const { arcPath } = await import('../ui/news.js');
+  const { to } = handAngles(3, 1, CLOCK_STEPS);
+  assert.equal(to, 450);
+  assert.equal(arcPath(44, 0, to % 360), arcPath(44, 0, 90));
+  assert.match(arcPath(44, 0, 90), / 0 0 1 /);
+  assert.match(arcPath(44, 0, 270), / 0 1 1 /);
+  assert.equal(arcPath(44, 0, 0), '');
+  // Spannen ab 360° ergeben einen vollen Kreis um die Mitte, nie einen versetzten.
+  assert.match(arcPath(44, 0, 450), /^M50 6\.00 A44 44 0 1 1 50 94\.00/);
+});

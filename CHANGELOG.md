@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.2] – 2026-12-19
+
+### Behoben
+- **Grüner Kreis neben der Uhr** (Daniels Rückmeldung): Wurde die Uhr über Mitternacht hinaus vorgestellt (z. B. „Die Uhr wurde zusätzlich vorgestellt“), lag der Zeigerwinkel über 360°. Der getönte Bogen für die vergangene Zeit wurde dann als Großbogen um einen falschen Mittelpunkt gezeichnet und ragte als halbtransparenter Kreis oben rechts aus der Uhr. Der Bogen rechnet jetzt mit dem Winkel auf dem Zifferblatt; `arcPath` liegt in ui/news.js und hat einen Test.
+
+### Geändert
+- Offline-Cache `elderlikes-0.35.2`.
+
 ## [0.35.1] – 2026-12-19
 
 ### Behoben
