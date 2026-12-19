@@ -7,7 +7,7 @@ import * as music from './music.js';
 import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesForEntries, shakeFor, animateRolls, reducedMotion } from './fx.js';
-import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, splitAfterOutcome, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles } from './news.js';
+import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, splitAfterOutcome, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles, arcPath } from './news.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
@@ -619,12 +619,6 @@ function clockRingHtml(s, n) {
 }
 
 /** Arcs im Zifferblatt (Grad im Uhrzeigersinn ab 12 Uhr). */
-function arcPath(r, from, to) {
-  const pt = (a) => [50 + r * Math.sin((a * Math.PI) / 180), 50 - r * Math.cos((a * Math.PI) / 180)].map((v) => v.toFixed(2)).join(' ');
-  if (to - from <= 0) return '';
-  return `M50 50 L${pt(from)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${pt(to)} Z`;
-}
-
 /**
  * Uhr als Zifferblatt mit Zeiger (Standard ab 0.8.0). Ein Tag hat CLOCK_STEPS Züge; der Zeiger springt pro Zug
  * um ein Viertel weiter und erreicht oben (12 Uhr) Mitternacht. Das letzte Viertel vor 12 ist rot getönt.
@@ -645,7 +639,7 @@ function clockDialHtml(s, n, face, fromN = null) {
   const base = face
     ? `<clipPath id="dialclip"><circle cx="50" cy="50" r="46"/></clipPath><image href="${face}" x="4" y="4" width="92" height="92" clip-path="url(#dialclip)" preserveAspectRatio="xMidYMid slice"/>`
     : `<circle class="face" cx="50" cy="50" r="46"/>
-      <path class="past" d="${arcPath(44, 0, angle)}"/>
+      <path class="past" d="${arcPath(44, 0, angle % 360)}"/>
       <path class="night" d="${arcPath(44, 360 - seg, 360)}"/>${ticks}
       <path class="midmark" d="M50 5 L45.5 14 H54.5 Z"/>`;
   return `<div class="clockdial ${ui.flash.has('clock') ? 'flash' : ''} ${soon ? 'soon' : ''} ${face ? 'custom' : ''}" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">

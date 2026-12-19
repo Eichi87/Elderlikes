@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.35.1] – 2026-12-19
+## [0.35.3] – 2026-12-19
 
 Daniels Rückmeldung: Das Durchblättern der Karten wirkt nicht flüssig.
 
@@ -12,6 +12,22 @@ Daniels Rückmeldung: Das Durchblättern der Karten wirkt nicht flüssig.
 - **Flüssiges Blättern zwischen Orten:** Die alte Karte gleitet zur Seite hinaus, die neue schiebt sich direkt dahinter herein, in der Richtung von ‹ › bzw. dem Wisch (vorher sprang die alte Karte weg und die neue klappte immer von derselben Seite auf). Gilt auch für die Ortsleiste und im schlichten Look; im Brettspiel-Look mit leichter Neigung.
 - **Wischen folgt dem Finger:** Die Karte wandert beim Wischen mit, ein kurzer schneller Wisch reicht, ein zu kurzer federt zurück. Senkrechtes Scrollen bleibt unberührt.
 - Aus der Übersicht in eine Karte: sanftes Einblenden statt Drehung.
+- Offline-Cache `elderlikes-0.35.3`.
+
+## [0.35.2] – 2026-12-19
+
+### Behoben
+- **Grüner Kreis neben der Uhr** (Daniels Rückmeldung): Wurde die Uhr über Mitternacht hinaus vorgestellt (z. B. „Die Uhr wurde zusätzlich vorgestellt“), lag der Zeigerwinkel über 360°. Der getönte Bogen für die vergangene Zeit wurde dann als Großbogen um einen falschen Mittelpunkt gezeichnet und ragte als halbtransparenter Kreis oben rechts aus der Uhr. Der Bogen rechnet jetzt mit dem Winkel auf dem Zifferblatt; `arcPath` liegt in ui/news.js und hat einen Test.
+
+### Geändert
+- Offline-Cache `elderlikes-0.35.2`.
+
+## [0.35.1] – 2026-12-19
+
+### Behoben
+- **Meeresrauschen übertönte die Musik** (Daniels Rückmeldung): In allen fünf Kingsport-Stücken lag die Brandung rund 4 dB über der Musik, und weil Rauschen breitbandig ist, wirkte sie noch lauter. Jetzt liegt sie etwa 10 dB darunter und ist dunkler gefiltert, also ein leiser Hintergrund. Die Melodie im Spielstück ist etwas lauter. Gesamtlautstärke der Stücke bleibt ungefähr gleich. Kingsport 1.6.1.
+
+### Geändert
 - Offline-Cache `elderlikes-0.35.1`.
 
 ## [0.35.0] – 2026-12-19
