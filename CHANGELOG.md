@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.1] – 2026-12-19
+
+### Behoben
+- **Meeresrauschen übertönte die Musik** (Daniels Rückmeldung): In allen fünf Kingsport-Stücken lag die Brandung rund 4 dB über der Musik, und weil Rauschen breitbandig ist, wirkte sie noch lauter. Jetzt liegt sie etwa 10 dB darunter und ist dunkler gefiltert, also ein leiser Hintergrund. Die Melodie im Spielstück ist etwas lauter. Gesamtlautstärke der Stücke bleibt ungefähr gleich. Kingsport 1.6.1.
+
+### Geändert
+- Offline-Cache `elderlikes-0.35.1`.
+
 ## [0.35.0] – 2026-12-19
 
 Daniels Rückmeldung: Flut-Leiste im Erklärfenster unleserlich, Seemannsheim beim Handeln nicht im neuen Stil, und zu Mitternacht sollte es einen Sofort- und einen Dauer-Teil bis zur nächsten Mitternacht geben.
