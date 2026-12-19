@@ -18,6 +18,14 @@ Daniels Rückmeldung: Flut-Leiste im Erklärfenster unleserlich, Seemannsheim be
 ### Behoben
 - **Flut-Leiste im Erklärfenster:** Der Brettspiel-Look drückte die großen Felder auf 13 px Höhe, Nummern und Marken liefen übereinander. Jetzt 44 px hohe Felder mit Nummer oben und Marke darunter.
 - Offline-Cache `elderlikes-0.35.0`.
+## [0.34.1] – 2026-12-18
+
+### Behoben
+- **Keine Klänge auf Android:** Daniels Test mit „Ton testen“ (0.31.4) ergab: Der Doppelton über Web Audio bleibt stumm, der Akkord über das Audio-Element ist hörbar. Auf Android ist die Klangausgabe deshalb jetzt standardmäßig „Kompatibel“. Wer sie bewusst auf „Standard“ gestellt hat, behält das.
+- „Ton testen“ sagt jetzt dazu, dass der Test immer beide Töne spielt, egal was eingestellt ist.
+
+### Geändert
+- Offline-Cache `elderlikes-0.34.1`.
 
 ## [0.34.0] – 2026-12-18
 
