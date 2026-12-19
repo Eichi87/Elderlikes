@@ -375,8 +375,11 @@ function renderStart() {
     <button class="primary" data-act="newGame" ${ui.selectedPack ? '' : 'disabled'}>${t('menu.newGame')}</button>
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
-    ${soundToggleHtml('ghost')}${soundTestHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}
-    <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
+    <footer class="start-foot">
+      <span>${t('menu.version', { version: E.ENGINE_VERSION })}</span>
+      <button class="ghost link-btn" data-act="toggleStartMore" aria-expanded="${!!ui.startMore}" aria-controls="start-more">⚙ ${esc(t('menu.more'))} ${ui.startMore ? '▴' : '▾'}</button>
+    </footer>
+    ${ui.startMore ? `<div class="start-more" id="start-more">${soundToggleHtml('ghost')}${soundTestHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}</div>` : ''}
   </div>`;
 }
 
@@ -2599,6 +2602,11 @@ const handlers = {
     ui.saveDel = null;
     await refreshPacks();
     if (!ui.saves.length) ui.screen = 'start';
+    render();
+  },
+  /** Dezentes Einstellungs-/Testmenü am Ende der Startseite (ab 0.35.6). */
+  toggleStartMore() {
+    ui.startMore = !ui.startMore;
     render();
   },
   toggleLook() {

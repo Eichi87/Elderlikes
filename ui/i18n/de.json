@@ -17,6 +17,7 @@
   "menu.noSave": "Kein gespeichertes Spiel",
   "menu.saveInfo": "{name} · {pack}, Runde {round}",
   "menu.version": "Version {version}",
+  "menu.more": "Einstellungen",
   "menu.offlineReady": "Offline verfügbar",
   "menu.update": "Update verfügbar – tippen zum Neuladen",
   "menu.packChanged": "Das Paket wurde seit dem Speichern geändert ({old} → {new}). Das Spiel wird trotzdem fortgesetzt.",

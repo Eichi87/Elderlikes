@@ -47,6 +47,10 @@ legend { padding: 0 6px; color: var(--text-dim); }
 .title { text-align: center; padding: 24px 0 8px; }
 .title p { margin: 0; color: var(--text-dim); }
 footer { text-align: center; color: var(--text-dim); font-size: .85rem; margin-top: 12px; }
+/* 0.35.6: Einstellungen und Tests dezent am Ende der Startseite */
+.start-foot { display: flex; justify-content: center; align-items: center; gap: 4px 14px; flex-wrap: wrap; margin-top: 28px; opacity: .75; }
+button.link-btn { min-height: 32px; padding: 4px 6px; border: 0; background: transparent; color: var(--text-dim); font-size: .85rem; text-decoration: underline dotted; text-underline-offset: 3px; box-shadow: none; }
+.start-more { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .pack-list, .pack-rows { display: flex; flex-direction: column; gap: 8px; }
 .pack { flex-direction: column; align-items: flex-start; text-align: left; }
 .pack.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
