@@ -367,6 +367,7 @@ function renderStart() {
     : '';
   return `<div class="screen start">
     <header class="title"><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></header>
+    ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     ${messageHtml()}
     ${save}
     <h2>${t('menu.choosePack')}</h2>
@@ -375,7 +376,6 @@ function renderStart() {
     <div class="grid2"><button data-act="showTutorial">${t('menu.tutorial')}</button><button data-act="showStats">${t('menu.stats')}</button></div>
     <button data-act="showPacks">${t('menu.packs')}</button>
     ${soundToggleHtml('ghost')}${soundTestHtml('ghost')}${hapticsToggleHtml('ghost')}${lookToggleHtml('ghost')}
-    ${ui.update ? `<button class="update" data-act="applyUpdate">${t('menu.update')}</button>` : ''}
     <footer>${t('menu.version', { version: E.ENGINE_VERSION })}</footer>
   </div>`;
 }
@@ -608,14 +608,18 @@ function clockLine(s) {
 
 /** Uhr als Segmentring (0.6.0, per visuals.json → clockFace.style = "ring" wählbar). */
 function clockRingHtml(s, n) {
-  // Gefüllt sind die Züge seit der letzten Mitternacht, dieser mitgezählt; das letzte Stück ist Mitternacht.
+  // Leuchtend sind die verbleibenden Züge bis Mitternacht (so viele wie die Zahl in der Mitte); die schon
+  // gespielten Züge seit 12 Uhr sind dunkel. Das letzte Stück vor 12 ist rot: der Zug, an dessen Ende es schlägt.
   const steps = E.CLOCK_STEPS;
   const seg = 360 / steps;
   const mid = 360 - seg;
-  const fill = Math.min(Math.max(1, steps - n + 1) * seg, mid);
-  const ring = `conic-gradient(var(--accent) 0 ${fill}deg, var(--bg-elev) ${fill}deg ${mid}deg, ${n <= 1 ? 'var(--danger)' : 'color-mix(in srgb, var(--danger) 40%, var(--bg-elev))'} ${mid}deg 360deg)`;
+  const done = (steps - Math.min(Math.max(n, 1), steps)) * seg;
+  const ring = `conic-gradient(var(--bg-elev) 0 ${done}deg, var(--accent) ${done}deg ${mid}deg, var(--danger) ${mid}deg 360deg)`;
+  // Lange Begriffe („Schichtende“, „Mitternacht“) werden kleiner gesetzt, damit sie in den Innenkreis passen.
+  const label = t('game.ringToMid', { midnight: term('midnight') });
+  const len = Math.max(...label.split(/\s+/).map((w) => w.length));
   return `<div class="ring ${ui.flash.has('clock') ? 'flash' : ''} ${n === 1 ? 'soon' : ''}" style="--ring:${ring};--seg:${seg}deg" role="img" aria-label="${esc(clockLine(s))}" title="${esc(clockLine(s))}" data-tip="clock">
-    <span class="ring-in"><b>${n}</b><small>${esc(t('game.ringToMid', { midnight: term('midnight') }))}</small></span></div>`;
+    <span class="ring-in"><b>${n}</b><small style="--len:${len}">${esc(label)}</small></span></div>`;
 }
 
 /** Arcs im Zifferblatt (Grad im Uhrzeigersinn ab 12 Uhr). */
@@ -3203,23 +3207,43 @@ app.addEventListener('change', async (e) => {
 
 // ---------------------------------------------------------------- Service Worker und Start
 
+// Installierte Apps auf Android werden oft nur aus dem Hintergrund zurückgeholt statt neu
+// geladen. Dann prüft der Browser nie von selbst auf eine neue Version. Deshalb fragt die App
+// beim Start, beim Zurückkehren in die App, wenn das Netz wiederkommt und alle 30 Minuten nach.
+const SW_CHECK_MIN_GAP = 60 * 1000;
+const SW_CHECK_INTERVAL = 30 * 60 * 1000;
+
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
+  let lastCheck = 0;
+  const check = (reg, force) => {
+    if (!navigator.onLine || (!force && Date.now() - lastCheck < SW_CHECK_MIN_GAP)) return;
+    lastCheck = Date.now();
+    reg.update().catch(() => {});
+  };
   navigator.serviceWorker
-    .register('sw.js')
+    .register('sw.js', { updateViaCache: 'none' })
     .then((reg) => {
       const notify = () => {
+        if (!navigator.serviceWorker.controller || !reg.waiting) return;
+        const fresh = ui.update !== reg;
         ui.update = reg;
-        if (ui.screen === 'start') render();
+        if (fresh && ui.screen === 'start') render();
       };
-      if (reg.waiting && navigator.serviceWorker.controller) notify();
-      reg.addEventListener('updatefound', () => {
-        const w = reg.installing;
-        w &&
-          w.addEventListener('statechange', () => {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) notify();
-          });
+      const watch = (w) => {
+        if (w) w.addEventListener('statechange', () => w.state === 'installed' && notify());
+      };
+      notify();
+      watch(reg.installing);
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      check(reg, true);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        notify();
+        check(reg);
       });
+      window.addEventListener('online', () => check(reg, true));
+      setInterval(() => document.visibilityState === 'visible' && check(reg), SW_CHECK_INTERVAL);
     })
     .catch((e) => console.warn('Service Worker nicht registriert:', e));
   // Nur nach einem Update neu laden, nicht bei der allerersten Installation.

@@ -16,7 +16,7 @@ Auf allen anderen Branches laufen nur die Tests (`.github/workflows/tests.yml`).
 3. Menü **⋮ → App installieren** (bzw. **Zum Startbildschirm hinzufügen**).
 4. Die App startet danach vom Startbildschirm im Vollbild und funktioniert ohne Internet.
 
-**Updates:** Nach einem neuen Deployment lädt die App die neue Version im Hintergrund. Im Hauptmenü erscheint dann „Update verfügbar – tippen zum Neuladen“. Spielstände bleiben erhalten.
+**Updates:** Nach einem neuen Deployment lädt die App die neue Version im Hintergrund. Die installierte App sucht beim Start, bei jeder Rückkehr aus dem Hintergrund und alle 30 Minuten nach einer neuen Version. Sobald sie geladen ist, erscheint oben im Hauptmenü „Update verfügbar – tippen zum Neuladen“. Spielstände bleiben erhalten.
 
 ## Paket importieren
 
