@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.35.3] – 2026-12-19
+
+### Behoben
+- **Schichtende-Anzeige (Segmentring)** (Daniels Rückmeldung aus Sterne & Sirenen): Der Ring füllte sich mit den schon gespielten Zügen, bei „2 bis Schichtende“ waren also drei von vier Segmenten hell und das vierte rot, was wie „fast vorbei“ aussah. Jetzt leuchten genau so viele Segmente, wie Züge bis Mitternacht übrig sind: die gespielten Züge seit 12 Uhr werden dunkel, das letzte Segment vor 12 Uhr ist immer rot (der Zug, an dessen Ende es schlägt).
+- **Text im Ring**: „bis Schichtende“ ragte über den Innenkreis hinaus. Die Schriftgröße richtet sich jetzt nach dem längsten Wort, die Zahl ist etwas kleiner, und der Text bricht nach „bis“ um, sodass er im Kreis bleibt.
+
+### Geändert
+- Offline-Cache `elderlikes-0.35.3`.
+
 ## [0.35.2] – 2026-12-19
 
 ### Behoben
