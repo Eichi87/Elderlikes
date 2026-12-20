@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.36.3] – 2026-12-20
+
+Daniels Rückmeldung: Die Uhr zwischen den Zügen verschwindet zu schnell, um den Text zu lesen; Namen sollen als Figur (Spieler) erscheinen.
+
+### Geändert
+- **Uhr-Einblendung bleibt länger stehen:** Die Dauer richtet sich jetzt nach der Textlänge (Lesezeit ab dem Moment, in dem der Text erscheint), mindestens 4 s statt 2,7 s, um Mitternacht mindestens 6,6 s statt 5,6 s, mit Stimmungstext entsprechend länger, höchstens 16 s. Antippen beendet die Einblendung weiterhin sofort.
+- **Namen:** Überall steht jetzt der Figurenname vorne und der Spielername in Klammern dahinter („Ilsa Brandt (Daniel)“), auch in den Auswahlfenstern und der Statistik.
+- Offline-Cache `elderlikes-0.36.3`.
+
 ## [0.36.2] – 2026-12-20
 
 Daniels Rückmeldung zu „Funken & Fabelwesen“: Die Geisterstunde klingt nicht richtig, der Übergang der Hintergrundmusik ist hart, die Musik soll ruhiger und magischer sein.

@@ -7,7 +7,7 @@ import * as music from './music.js';
 import * as visuals from './visuals.js';
 import { artHtml, coverHtml, iconHtml, clockFace } from './visuals.js';
 import { diffState, newlySolved, cuesForEntries, shakeFor, animateRolls, reducedMotion } from './fx.js';
-import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, splitAfterOutcome, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles, arcPath } from './news.js';
+import { NEWS_SKIP, NEWS_BIG, OUTCOME, sectionize, splitAfterOutcome, rowsOf, splitAtClock, newsKind, turnsOf, turnsToMidnight as toMid, clockStep, handAngles, arcPath, clockHoldMs, figureLabel } from './news.js';
 import { t, term, setPack, loadStrings, esc, symIcon, faceHtml, faceText, condsHtml, effectsText, effectText, effectChip, effectChips, itemUseText } from './text.js';
 import { loadHistory, recordGame, clearHistory, gameRecord, summarize } from './stats.js';
 import { TUTORIAL_STEPS, tutorialSeen, markTutorialSeen } from './tutorial.js';
@@ -118,7 +118,8 @@ function saveOptions(o) {
 const ix = () => E.indexPack(ui.pack);
 const player = (pid) => ui.state.players.find((p) => p.id === pid);
 const charName = (p) => ix().characters[p.characterId]?.name || p.characterId;
-const playerLabel = (p) => (p.name ? `${p.name} (${charName(p)})` : charName(p));
+// Figur vorne, Spielername in Klammern dahinter (0.36.3, Daniels Wunsch).
+const playerLabel = (p) => figureLabel(charName(p), p.name);
 const dieColor = (dieId) => ui.pack.dice.dice[dieId]?.color || '#888';
 
 function render() {
@@ -1837,7 +1838,7 @@ function placementPreview(s, slot, card, preview, muid, i) {
 /** Auswahl aus mehreren Möglichkeiten (Erweiterungsbausteine, 0.14.0): Effekte, Figur, Monster oder Gegenstand. */
 function pickHtml(s, c) {
   const p = c.pid ? player(c.pid) : null;
-  const name = p ? p.name || t('choice.playerN', { n: s.players.indexOf(p) + 1 }) : '';
+  const name = p ? playerLabel(p) : '';
   const btn = (k, body) => `<button class="choice" data-act="pick" data-i="${k}">${body}${k === 0 ? `<span class="badge">${esc(t('choice.lossSuggested'))}</span>` : ''}</button>`;
   let title = t('choice.pickTitle', { name });
   let head = '';
@@ -1904,7 +1905,7 @@ function choiceHtml(s, c) {
   if (c.type === 'pick') return pickHtml(s, c);
   if (c.type === 'loss') {
     const p = player(c.pid);
-    const name = p.name || t('choice.playerN', { n: s.players.indexOf(p) + 1 });
+    const name = playerLabel(p);
     const opts = c.options
       .map((res) => {
         const key = res === 'res_health' ? 'Health' : 'Sanity';
@@ -2052,7 +2053,7 @@ function renderStats() {
       <section><h3>${t('stats.recent')}</h3><ul class="stat-rows recent">${st.recent
         .map(
           (r) => `<li class="${r.result}"><span><b>${r.result === 'won' ? '✦' : '☠'} ${esc(r.bossName)}</b><small>${esc(new Date(r.date).toLocaleDateString('de-DE'))} · ${esc(r.packName)}</small></span>
-          <small>${esc(t('game.round', { n: r.rounds }))} · ${esc(r.players.map((p) => p.name || p.character).join(', '))}${r.options && r.options.mean ? ' · ★' : ''}</small></li>`,
+          <small>${esc(t('game.round', { n: r.rounds }))} · ${esc(r.players.map((p) => figureLabel(p.character, p.name)).join(', '))}${r.options && r.options.mean ? ' · ★' : ''}</small></li>`,
         )
         .join('')}</ul></section>
       <button class="ghost danger-text" data-act="resetStats">${t('stats.reset')}</button>`;
@@ -2346,8 +2347,8 @@ function clockInterlude(step) {
   for (let i = 0; i < 6; i++) sound.play(i % 2 ? 'tock' : 'tick', tick0 + i * 0.2, 0.9);
   if (step.midnight) for (let i = 0; i < 3; i++) sound.play('midnight', tick0 + 1.45 + i * 1.05);
   if (step.midnight) haptics.buzz('midnight');
-  // Mit Stimmungstext etwas länger stehen lassen, damit er sich lesen lässt (Antippen beendet sofort).
-  const ms = (quick ? (step.midnight ? 2600 : 1200) : step.midnight ? (step.ahead ? 6400 : 5600) : 2700) + (step.flavor ? 2200 : 0);
+  // So lange stehen lassen, dass sich der Text lesen lässt (Antippen beendet sofort).
+  const ms = clockHoldMs({ quick, midnight: step.midnight, ahead: step.ahead, text: [line, step.midnight ? term('midnight') : '', left, step.flavor || ''].join(' ') });
   let timer = null;
   const finish = () => {
     if (!el.isConnected) return;

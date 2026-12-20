@@ -216,3 +216,20 @@ export function arcPath(r, from, to) {
   if (span >= 360) return `M50 ${(50 - r).toFixed(2)} A${r} ${r} 0 1 1 50 ${(50 + r).toFixed(2)} A${r} ${r} 0 1 1 50 ${(50 - r).toFixed(2)} Z`;
   return `M50 50 L${pt(from)} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${pt(to)} Z`;
 }
+
+/** Anzeige einer Figur: Figurenname vorne, Spielername in Klammern dahinter („Ilsa (Daniel)“). */
+export function figureLabel(character, name) {
+  return name ? `${character} (${name})` : character;
+}
+
+/**
+ * Wie lange die Uhr-Einblendung zwischen den Zügen stehen bleibt (ms). Antippen beendet sie jederzeit.
+ * Ab dem Moment, in dem der Text erscheint, bekommt man Lesezeit nach Textlänge (etwa 15 Buchstaben
+ * pro Sekunde, mindestens 2,5 s), höchstens 16 s. Um Mitternacht erscheint der Text später.
+ */
+export function clockHoldMs({ quick = false, midnight = false, ahead = false, text = '' } = {}) {
+  const shown = quick ? 0 : midnight ? (ahead ? 3200 : 2400) : 800;
+  const read = Math.max(2500, String(text).trim().length * 65);
+  const floor = quick ? (midnight ? 3000 : 2500) : midnight ? (ahead ? 7400 : 6600) : 4000;
+  return Math.min(16000, Math.max(floor, shown + 1200 + read));
+}
