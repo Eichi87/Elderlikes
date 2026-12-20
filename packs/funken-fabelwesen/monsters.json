@@ -1,0 +1,213 @@
+[
+  {
+    "id": "wolpertinger",
+    "name": "Ein Rudel Wolpertinger",
+    "flavor": "Hasenkörper, Entenflügel, Rehgeweih und die Manieren eines Marders. Haben die Speisekammer entdeckt.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_c"
+      }
+    ]
+  },
+  {
+    "id": "irrlicht",
+    "name": "Ein verirrtes Irrlicht",
+    "flavor": "Ist aus dem Moor ausgebüxt und lockt jetzt Erstklässler in Besenkammern. Es meint es nicht böse, es ist nur gelangweilt.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_b"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "elwetritsch",
+    "name": "Elwetritsche im Kräuterbeet",
+    "flavor": "Kleine Vogelwesen mit Schuppen und Geweih. Sie scharren die Alraunenbeete um und kichern dabei.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ]
+  },
+  {
+    "id": "kobold",
+    "name": "Der Kobold aus dem Vorratskeller",
+    "flavor": "Muckels Vetter dritten Grades. Er hat keinen Vertrag, aber sehr viel Hunger und sehr flinke Finger.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_a",
+        "n": 2
+      },
+      {
+        "sym": "sym_c"
+      }
+    ]
+  },
+  {
+    "id": "nachtkrapp",
+    "name": "Der Nachtkrapp",
+    "flavor": "Ein Rabe so groß wie ein Kleiderschrank, der nachts an Schlafsaalfenster klopft. Wer hinsieht, schläft eine Woche schlecht.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "tatzelwurm",
+    "name": "Ein Tatzelwurm",
+    "flavor": "Halb Katze, halb Lindwurm, ganz schlechte Laune. Faucht, wenn man ihn ansieht, und beleidigt, wenn man es nicht tut.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  },
+  {
+    "id": "funkenfalter",
+    "name": "Ein Schwarm Funkenfalter",
+    "flavor": "Schmetterlinge aus Glut. Hübsch anzusehen, schlecht für Vorhänge, sehr schlecht für die Bibliothek.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ]
+  },
+  {
+    "id": "noeck",
+    "name": "Der Nöck aus dem Mühlbach",
+    "flavor": "Ein Wassergeist mit grünen Zähnen, der auf einer Geige spielt. Wer zuhört, möchte unbedingt baden gehen. Im Herbst.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_c"
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "salamander",
+    "name": "Ein Feuersalamander im Lesesaal",
+    "flavor": "Klein, schwarz-gelb, glühend heiß. Hat sich ausgerechnet das älteste Regal als Nest ausgesucht.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "onDefeat": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "jagdhund",
+    "name": "Ein Hund der Wilden Jagd",
+    "flavor": "Schwarz wie Gewitter, Augen wie Blitze, und er riecht euch über drei Täler hinweg.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "wilde-jagd",
+    "lock": "die_bonus_1"
+  },
+  {
+    "id": "lindwurmbrut",
+    "name": "Lindwurmbrut",
+    "flavor": "Junge Lindwürmer, kaum armlang, mit Zähnen wie Nähnadeln. Sie suchen ihre Mutter. Sie kommt bald.",
+    "trophy": 1,
+    "task": [
+      {
+        "sym": "sym_d"
+      },
+      {
+        "sym": "sym_a",
+        "n": 2
+      }
+    ],
+    "boss": "lindwurm"
+  },
+  {
+    "id": "dornwichtel",
+    "name": "Die Dornwichtel",
+    "flavor": "Kleine Gestalten aus Wurzelholz und Brombeerranken. Wo sie gehen, wächst der Wald hinter ihnen her.",
+    "trophy": 2,
+    "task": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "boss": "schrat"
+  }
+]

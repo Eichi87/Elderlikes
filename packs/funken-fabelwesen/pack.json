@@ -1,0 +1,11 @@
+{
+  "id": "funken-fabelwesen",
+  "name": "Funken & Fabelwesen",
+  "description": "Die Zauberakademie Hohenquell im Wispertal hält die größte Menagerie magischer Tierwesen diesseits der Berge. In diesem Herbst werden die Tiere unruhig, die Gehege bleiben nicht zu, und hinter der Unruhe steht etwas sehr Altes.",
+  "version": "1.0.0",
+  "packFormat": 1,
+  "minEngine": "0.35.0",
+  "language": "de",
+  "author": "Elderlikes-Projekt",
+  "license": "CC BY 4.0 (Texte, Bilder, Klänge); Schriften „Berkshire Swash“ und „Alegreya“: SIL Open Font License 1.1"
+}

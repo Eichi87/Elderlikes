@@ -1,0 +1,194 @@
+[
+  {
+    "id": "wilde-jagd",
+    "name": "Die Wilde Jagd",
+    "title": "Der Sturm, der reitet",
+    "flavor": "In den Raunächten zieht sie über den Himmel: Reiter aus Wolken, Hunde aus Donner, ein Horn, das man in den Knochen hört. Diesmal ist sie früh dran, und sie jagt die Tiere der Akademie.",
+    "doom": 9,
+    "keys": 13,
+    "monsterSpaces": [
+      3,
+      6
+    ],
+    "doomSpaces": [
+      {
+        "at": 3,
+        "effects": [
+          {
+            "type": "advanceClock"
+          }
+        ]
+      },
+      {
+        "at": 7,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_sanity",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 4
+      }
+    ],
+    "setup": [
+      {
+        "type": "spawnMonster"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  },
+  {
+    "id": "lindwurm",
+    "name": "Der Lindwurm vom Silbersee",
+    "title": "Älter als die Berge",
+    "flavor": "Er schläft seit tausend Jahren auf dem Grund des Sees, eingerollt um einen Schatz, den niemand gesehen hat. Seine Brut ist geschlüpft. Er wird wach.",
+    "doom": 8,
+    "keys": 12,
+    "monsterSpaces": [
+      2,
+      5
+    ],
+    "doomSpaces": [
+      {
+        "at": 5,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_health",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_a",
+        "n": 3
+      }
+    ],
+    "setup": [
+      {
+        "type": "openPortal"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  },
+  {
+    "id": "schrat",
+    "name": "Der Uralte Schrat",
+    "title": "Der Wald, der sich erinnert",
+    "flavor": "Als die Akademie gebaut wurde, fällte man seinen Hain. Er hat dreihundert Jahre gewartet. Jetzt wachsen Wurzeln durch die Fundamente.",
+    "doom": 10,
+    "keys": 15,
+    "monsterSpaces": [
+      2,
+      5,
+      8
+    ],
+    "doomSpaces": [
+      {
+        "at": 4,
+        "effects": [
+          {
+            "type": "loseItem",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "at": 7,
+        "effects": [
+          {
+            "type": "lose",
+            "res": "res_health",
+            "amount": 1,
+            "target": "all"
+          }
+        ]
+      }
+    ],
+    "fight": [
+      {
+        "sym": "sym_c"
+      },
+      {
+        "sym": "sym_b"
+      },
+      {
+        "sym": "sym_a",
+        "n": 5
+      }
+    ],
+    "setup": [
+      {
+        "type": "spawnMonster"
+      },
+      {
+        "type": "openPortal"
+      }
+    ],
+    "attack": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2,
+        "target": "all"
+      },
+      {
+        "type": "addDoom",
+        "n": 1,
+        "noMonster": true
+      }
+    ]
+  }
+]

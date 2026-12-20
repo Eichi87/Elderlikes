@@ -7,7 +7,7 @@ import { loadPackDir, ROOT } from '../tools/lib/node-pack.mjs';
 const LASTING = ['terror', 'nextMidnight', 'lock', 'rules', 'persistent'];
 const has = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : !!v);
 
-for (const id of ['kingsport', 'sample-fantasy', 'sterne-sirenen']) {
+for (const id of ['kingsport', 'sample-fantasy', 'sterne-sirenen', 'funken-fabelwesen']) {
   test(`${id}: jedes Ereignis wirkt sofort und bis zur nächsten Mitternacht`, async () => {
     // Ausgelieferte Pakete, nicht das eingefrorene Testpaket unter tests/fixtures.
     const { pack, errors } = await loadPackDir(join(ROOT, 'packs', id));

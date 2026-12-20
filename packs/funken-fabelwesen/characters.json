@@ -1,0 +1,172 @@
+[
+  {
+    "id": "wildermuth",
+    "name": "Prof. Hedda Wildermuth",
+    "title": "Lehrstuhl für Tierwesenkunde, Hüterin der Menagerie",
+    "flavor": "Hat einem Lindwurm das Zahnweh gezogen und einem Greif das Lesen beigebracht. Mit Menschen tut sie sich schwerer.",
+    "health": 5,
+    "sanity": 6,
+    "start": [
+      {
+        "deck": "ally",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "changeFace",
+      "per": "roll",
+      "from": "sym_d",
+      "to": "sym_c",
+      "name": "Ganz ruhig, mein Schöner",
+      "text": "Einmal pro Wurf darf sie einen Würfel mit Unheil auf Gespür drehen."
+    }
+  },
+  {
+    "id": "tannenbrecht",
+    "name": "Konrad Tannenbrecht",
+    "title": "Wildhüter im Wisperwald",
+    "flavor": "Zwei Meter groß, Bart bis zum Gürtel, und er weint jedes Mal, wenn ein Tatzelwurm schlüpft.",
+    "health": 7,
+    "sanity": 4,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "freeReroll",
+      "per": "roll",
+      "n": 1,
+      "name": "Nochmal, mit Gefühl",
+      "text": "Einmal pro Wurf darf er einen Würfel kostenlos neu werfen."
+    }
+  },
+  {
+    "id": "sternwerfer",
+    "name": "Leni Sternwerfer",
+    "title": "Schülerin im dritten Jahr, schreibt alles mit",
+    "flavor": "Führt sieben Notizbücher gleichzeitig, eins davon nur über Dinge, die Lehrer falsch erklärt haben.",
+    "health": 5,
+    "sanity": 6,
+    "start": [
+      {
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "deck": "spell",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "clueBonus",
+      "amount": 1,
+      "name": "Steht alles hier drin",
+      "text": "Immer wenn sie Merkzettel erhält, bekommt sie 1 zusätzlich."
+    }
+  },
+  {
+    "id": "quast",
+    "name": "Magister Ambrosius Quast",
+    "title": "Bibliothekar, flüstert auch beim Zaubern",
+    "flavor": "Kennt jedes Buch der Akademie beim Vornamen. Drei davon beißen, und er hat ihnen das verziehen.",
+    "health": 4,
+    "sanity": 7,
+    "start": [
+      {
+        "res": "res_clue",
+        "amount": 2
+      }
+    ],
+    "ability": {
+      "type": "extraDie",
+      "per": "day",
+      "die": "die_bonus_1",
+      "name": "Siehe Band vier, Seite elf",
+      "text": "Einmal pro Tag darf er an einem Ort den Mondsteinwürfel dazunehmen, ohne etwas abzugeben."
+    }
+  },
+  {
+    "id": "holler",
+    "name": "Schwester Malwine Holler",
+    "title": "Heilkundige der Akademie",
+    "flavor": "Verbindet Schüler, Lehrer und Greife mit derselben Seelenruhe. Bei Greifen summt sie dazu.",
+    "health": 5,
+    "sanity": 6,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "healStart",
+      "per": "day",
+      "res": "res_health",
+      "amount": 1,
+      "name": "Erst mal Tee",
+      "text": "Einmal pro Tag, zu Beginn ihres Zugs, erhält ein beliebiger Magier 1 Lebenskraft zurück."
+    }
+  },
+  {
+    "id": "muckel",
+    "name": "Muckel",
+    "title": "Kobold mit Anstellungsvertrag",
+    "flavor": "Wohnt seit dreihundert Jahren im Ofen der Küche und wurde vor zehn Jahren offiziell eingestellt. Seither sind die Löffel vollzählig.",
+    "health": 7,
+    "sanity": 3,
+    "start": [
+      {
+        "deck": "item_rare",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "rerollDice",
+      "per": "day",
+      "n": 2,
+      "name": "Wer, ich?",
+      "text": "Einmal pro Tag darf er bis zu 2 Würfel kostenlos neu werfen."
+    }
+  },
+  {
+    "id": "krautwasser",
+    "name": "Ottilie Krautwasser",
+    "title": "Tränkebrauerin, Tochter der Dorfkrämerin",
+    "flavor": "Braut Tränke gegen Husten, Heimweh und schlechte Laune. Gegen Mutters Preise braut sie nichts, die verhandelt sie.",
+    "health": 6,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "ally",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "shopDiscount",
+      "amount": 1,
+      "name": "Familienrabatt",
+      "text": "Bei der Dorfkrämerin kostet sie jeder Kauf 1 Sternchen weniger (mindestens 1)."
+    }
+  },
+  {
+    "id": "federkiel",
+    "name": "Ida Federkiel",
+    "title": "Botenreiterin auf dem Greif Sturmfeder",
+    "flavor": "Trägt Briefe über drei Gebirge in einem halben Tag. Der Greif trägt sie, sie trägt den Proviant, beide finden das gerecht.",
+    "health": 6,
+    "sanity": 5,
+    "start": [
+      {
+        "deck": "item_common",
+        "n": 1
+      }
+    ],
+    "ability": {
+      "type": "focusExtra",
+      "name": "Aus der Luft gesehen",
+      "text": "Sie darf in jedem Zug zweimal durchatmen statt einmal."
+    }
+  }
+]

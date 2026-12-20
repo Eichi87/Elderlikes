@@ -1,0 +1,285 @@
+[
+  {
+    "id": "erntefest",
+    "name": "Erntefest im Dorf",
+    "flavor": "Kürbissuppe, Zwiebelkuchen und Tanz auf dem Marktplatz. Die Krämerin hat geschlossen und tanzt am längsten.",
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ],
+    "rules": {
+      "shopClosed": true
+    }
+  },
+  {
+    "id": "gehege-offen",
+    "name": "Ein Gehege steht offen",
+    "flavor": "Das Schloss ist nicht aufgebrochen. Es wurde aufgeschlossen. Von innen.",
+    "immediate": [
+      {
+        "type": "spawnMonster"
+      },
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "gewitter",
+    "name": "Gewitter über dem Tal",
+    "flavor": "Blitze schlagen in den Glockenturm, die Greife kreischen, und in der Menagerie bricht Unruhe aus.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "pruefungswoche",
+    "name": "Prüfungswoche",
+    "flavor": "Alle Lehrer prüfen, alle Schüler büffeln, und die Bibliothek ist so voll, dass man nur flüsternd atmen darf.",
+    "rules": {
+      "shopClosed": true
+    },
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "nebelbank",
+    "name": "Nebel im Wispertal",
+    "flavor": "So dicht, dass man die eigene Hand nicht sieht. Jeder findet seinen Weg allein, oder gar nicht.",
+    "rules": {
+      "noAssist": true
+    },
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "mondfinsternis",
+    "name": "Mondfinsternis",
+    "flavor": "Der Mond färbt sich kupferrot. Alle Mondsteine der Akademie werden trüb, und die Wölfe im Wald werden still.",
+    "lock": "die_bonus_1",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "feenmarkt",
+    "name": "Ein Feenmarkt am Waldrand",
+    "flavor": "Er steht nur eine Nacht. Man bezahlt mit Erinnerungen, und die Ware ist ein Weg in ein anderes Reich.",
+    "immediate": [
+      {
+        "type": "openPortal"
+      },
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "inspektion",
+    "name": "Der Schulrat kommt",
+    "flavor": "Ein Mann mit Klemmbrett und ohne jeden Humor. Alles muss ordentlich aussehen, auch die Lindwurmbrut.",
+    "rules": {
+      "noFocus": true
+    },
+    "nextMidnight": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "immediate": [
+      {
+        "type": "advanceClock"
+      }
+    ]
+  },
+  {
+    "id": "raetselei",
+    "name": "Ein Ei unbekannter Herkunft",
+    "flavor": "Größer als ein Kürbis, warm, und es klopft von innen. Ausbrüten oder in den See rollen?",
+    "options": [
+      [
+        {
+          "type": "drawItem",
+          "deck": "item_rare"
+        },
+        {
+          "type": "addDoom",
+          "n": 1
+        }
+      ],
+      [
+        {
+          "type": "lose",
+          "res": "res_sanity",
+          "amount": 1,
+          "target": "all"
+        }
+      ]
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "hagel",
+    "name": "Hagelsturm",
+    "flavor": "Hagelkörner so groß wie Walnüsse. Die Gewächshäuser klirren, und die Elwetritsche verstecken sich in den Stiefeln.",
+    "immediate": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      },
+      {
+        "type": "advanceClock"
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1,
+        "target": "all"
+      }
+    ]
+  },
+  {
+    "id": "horn-im-wind",
+    "name": "Ein Horn im Wind",
+    "flavor": "Weit weg, hinter den Bergen, bläst jemand ein Horn. Jeder Hund im Tal heult zurück.",
+    "immediate": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ],
+    "terror": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "greifenpost",
+    "name": "Greifenpost",
+    "flavor": "Sturmfeder bringt ein Paket von einer befreundeten Akademie. Darin: Ersatzteile, Kekse und ein Brief mit vielen Ausrufezeichen.",
+    "immediate": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ],
+    "rules": {
+      "noAssist": true
+    }
+  },
+  {
+    "id": "zugvoegel",
+    "name": "Die Zugvögel ziehen nicht",
+    "flavor": "Es ist Herbst, aber kein Storch, keine Gans und kein Kranich verlässt das Tal. Sie warten auf etwas.",
+    "immediate": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1,
+        "target": "all"
+      }
+    ],
+    "nextMidnight": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "erster-schnee",
+    "name": "Erster Schnee",
+    "flavor": "Über Nacht ist das Tal weiß geworden. Die Spuren im Schnee zeigen, wer nachts unterwegs war, und manche Spuren haben sechs Zehen.",
+    "immediate": [
+      {
+        "type": "choose",
+        "options": [
+          [
+            {
+              "type": "gain",
+              "res": "res_health",
+              "amount": 1
+            }
+          ],
+          [
+            {
+              "type": "gain",
+              "res": "res_sanity",
+              "amount": 1
+            }
+          ]
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  }
+]

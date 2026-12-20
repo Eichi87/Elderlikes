@@ -1,0 +1,106 @@
+{
+  "symbols": {
+    "sym_a": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M11 1.5Q12 9 18.5 10.5Q12 12 11 20.5Q10 12 3.5 10.5Q10 9 11 1.5z\" fill=\"currentColor\"/><path d=\"M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM18.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z\" fill=\"currentColor\"/></svg>"
+    },
+    "sym_b": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12 5.5C9.5 3.5 5.5 3 1.5 4v15c4-1 8-.5 10.5 1.5C14.5 18.5 18.5 18 22.5 19V4c-4-1-8-.5-10.5 1.5z\" fill=\"currentColor\"/><path d=\"M12 5.5v15\" stroke=\"#000a\" stroke-width=\"1.4\"/><path d=\"M4 8q3-.6 5.5.6M4 11q3-.6 5.5.6M14.5 8.6Q17 7.4 20 8M14.5 11.6q2.5-1.2 5.5-.6\" stroke=\"#000a\" stroke-width=\"1.1\" fill=\"none\" stroke-linecap=\"round\"/></svg>"
+    },
+    "sym_c": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12 12.5c-3.2 0-6.3 3.6-6.3 6.3 0 2 1.6 3 3.4 2.6 1.1-.3 1.9-.7 2.9-.7s1.8.4 2.9.7c1.8.4 3.4-.6 3.4-2.6 0-2.7-3.1-6.3-6.3-6.3z\" fill=\"currentColor\"/><ellipse cx=\"4.2\" cy=\"10\" rx=\"2.1\" ry=\"2.7\" transform=\"rotate(-20 4.2 10)\" fill=\"currentColor\"/><ellipse cx=\"8.6\" cy=\"5.6\" rx=\"2.2\" ry=\"2.9\" transform=\"rotate(-8 8.6 5.6)\" fill=\"currentColor\"/><ellipse cx=\"15.4\" cy=\"5.6\" rx=\"2.2\" ry=\"2.9\" transform=\"rotate(8 15.4 5.6)\" fill=\"currentColor\"/><ellipse cx=\"19.8\" cy=\"10\" rx=\"2.1\" ry=\"2.7\" transform=\"rotate(20 19.8 10)\" fill=\"currentColor\"/></svg>"
+    },
+    "sym_d": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M18.5 1.5a8 8 0 1 0 4 11 6.5 6.5 0 0 1-4-11z\" fill=\"currentColor\" opacity=\".55\"/><path d=\"M5 22.5c-1.5-3-1.2-6.5.8-8.8L5.3 9l2.6 2.2a6 6 0 0 1 3.2 0L13.7 9l-.5 4.7c2 2.3 2.3 5.8.8 8.8z\" fill=\"currentColor\"/><path d=\"M13.6 22c2.8-.2 4.6-1.9 4.2-4\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M7.6 15.2l1 .6M11.4 15.2l-1 .6\" stroke=\"#000a\" stroke-width=\"1.3\" stroke-linecap=\"round\"/></svg>"
+    },
+    "sym_e": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g fill=\"currentColor\"><path d=\"M12 11C9 11 6.2 9.8 6.2 7.2A2.8 2.8 0 0 1 12 6a2.8 2.8 0 0 1 5.8 1.2C17.8 9.8 15 11 12 11z\"/><path d=\"M12 11C9 11 6.2 12.2 6.2 14.8A2.8 2.8 0 0 0 12 16a2.8 2.8 0 0 0 5.8-1.2C17.8 12.2 15 11 12 11z\" transform=\"rotate(90 12 11)\"/><path d=\"M12 11C9 11 6.2 12.2 6.2 14.8A2.8 2.8 0 0 0 12 16a2.8 2.8 0 0 0 5.8-1.2C17.8 12.2 15 11 12 11z\"/><path d=\"M12 11C9 11 6.2 9.8 6.2 7.2A2.8 2.8 0 0 1 12 6a2.8 2.8 0 0 1 5.8 1.2C17.8 9.8 15 11 12 11z\" transform=\"rotate(90 12 11)\"/></g><path d=\"M12 11q1 6 4.5 11\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/></svg>"
+    }
+  },
+  "dice": {
+    "die_base": {
+      "role": "standard",
+      "count": 6,
+      "color": "#b08a52",
+      "faces": [
+        {
+          "sym": "sym_a",
+          "value": 1
+        },
+        {
+          "sym": "sym_a",
+          "value": 2
+        },
+        {
+          "sym": "sym_a",
+          "value": 3
+        },
+        {
+          "sym": "sym_b"
+        },
+        {
+          "sym": "sym_c"
+        },
+        {
+          "sym": "sym_d"
+        }
+      ]
+    },
+    "die_bonus_1": {
+      "role": "bonus",
+      "count": 1,
+      "color": "#aac4e8",
+      "faces": [
+        {
+          "sym": "sym_a",
+          "value": 1
+        },
+        {
+          "sym": "sym_a",
+          "value": 2
+        },
+        {
+          "sym": "sym_a",
+          "value": 3
+        },
+        {
+          "sym": "sym_a",
+          "value": 4
+        },
+        {
+          "sym": "sym_b"
+        },
+        {
+          "sym": "sym_c"
+        }
+      ]
+    },
+    "die_bonus_2": {
+      "role": "bonus",
+      "count": 1,
+      "color": "#c2402e",
+      "faces": [
+        {
+          "sym": "sym_a",
+          "value": 2
+        },
+        {
+          "sym": "sym_a",
+          "value": 3
+        },
+        {
+          "sym": "sym_a",
+          "value": 4
+        },
+        {
+          "sym": "sym_b"
+        },
+        {
+          "sym": "sym_c"
+        },
+        {
+          "sym": "sym_e"
+        }
+      ]
+    }
+  }
+}

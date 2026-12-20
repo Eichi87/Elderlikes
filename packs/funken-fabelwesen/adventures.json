@@ -1,0 +1,794 @@
+[
+  {
+    "id": "menagerie",
+    "name": "Die Menagerie",
+    "flavor": "Zweihundert Gehege, ein Schlüsselbund so schwer wie ein Hufeisen und ein Futterplan, der länger ist als die Schulordnung.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "extra"
+      }
+    ],
+    "reward": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "type": "openPortal"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "kraeutergarten",
+    "name": "Der Kräutergarten",
+    "flavor": "Salbei, Mondraute und ein Strauch, der sich jedes Mal woanders hinpflanzt, wenn keiner hinsieht.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 2
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "replace",
+        "task": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      },
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "alchemiekueche",
+    "name": "Die Alchemieküche",
+    "flavor": "Drei Kessel brodeln, einer davon ohne Feuer. Wer die Dämpfe einatmet, spricht eine Stunde lang in Reimen.",
+    "trophy": 2,
+    "ordered": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_d"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 5
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      },
+      {
+        "type": "openPortal"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "kartenturm",
+    "name": "Der Kartenturm",
+    "flavor": "Landkarten von Tälern, die noch keiner betreten hat. Eine davon malt sich jede Nacht ein Stück weiter aus, ohne dass jemand einen Pinsel hält.",
+    "trophy": 2,
+    "ordered": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_b"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "cost": "res_sanity",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "drawItem",
+        "deck": "spell"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "greifenhorst",
+    "name": "Der Greifenhorst",
+    "flavor": "Hoch oben im Westturm brüten die Greife. Sie mögen Besuch, solange der Besuch Fisch mitbringt.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "replace",
+        "task": 1
+      }
+    ],
+    "lock": "die_bonus_2",
+    "reward": [
+      {
+        "type": "drawItem",
+        "deck": "item_rare"
+      },
+      {
+        "type": "drawItem",
+        "deck": "item_common"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "glockenturm",
+    "name": "Der Glockenturm",
+    "flavor": "Die große Glocke schlägt zu jeder vollen Stunde. Seit einer Woche schlägt sie auch dazwischen, ganz leise, wie im Schlaf.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "any": [
+              "sym_b",
+              "sym_d"
+            ]
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 2
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "replace",
+        "task": 0
+      }
+    ],
+    "reward": [
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "silbersee",
+    "name": "Der Steg am Silbersee",
+    "flavor": "Im See wohnt etwas Großes, Altes, das gern Ruderboote umschubst. Heute liegt das Wasser spiegelglatt. Zu glatt.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_a",
+            "n": 3
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_d"
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "drawItem",
+        "deck": "ally"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "katakomben",
+    "name": "Die Katakomben",
+    "flavor": "Unter dem Speisesaal liegen Gänge, die älter sind als die Akademie. Und Kerzen, die brennen, obwohl sie keiner angezündet hat.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_a",
+            "n": 2
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_d"
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "advanceClock"
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "wisperwald",
+    "name": "Der Wisperwald",
+    "flavor": "Die Bäume flüstern, wenn man vorbeigeht. Meistens Klatsch über die Eichhörnchen. Manchmal Warnungen.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "partial",
+        "task": 0,
+        "covers": [
+          0
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gain",
+        "res": "res_health",
+        "amount": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "addDoom",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "id": "sternwarte",
+    "name": "Die Sternwarte",
+    "flavor": "Das große Fernrohr zeigt Monde, Kometen und seit gestern einen Stern, der zurückblinzelt.",
+    "trophy": 3,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "cost": "clock"
+          }
+        ]
+      }
+    ],
+    "midnight": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "addDoom",
+        "n": 1
+      },
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "markt",
+    "name": "Der Markt in Wispertal",
+    "flavor": "Krapfen, Kräuter, Kesselflicker. Und ein Stand mit Eiern, die verdächtig warm sind und gelegentlich husten.",
+    "trophy": 1,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          }
+        ]
+      }
+    ],
+    "monsterSlots": [
+      {
+        "type": "extra"
+      }
+    ],
+    "reward": [
+      {
+        "type": "choose",
+        "options": [
+          [
+            {
+              "type": "gain",
+              "res": "res_health",
+              "amount": 2
+            }
+          ],
+          [
+            {
+              "type": "gain",
+              "res": "res_sanity",
+              "amount": 2
+            }
+          ]
+        ]
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "irrlichtmoor",
+    "name": "Das Irrlichtmoor",
+    "flavor": "Wer den Lichtern folgt, kommt nie dort an, wo er hinwollte. Aber immer irgendwo, wo es etwas zu lernen gibt.",
+    "trophy": 2,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      }
+    ],
+    "onEnter": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "gain",
+        "res": "res_clue",
+        "amount": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "elfenhuegel",
+    "name": "Im Elfenhügel",
+    "flavor": "Drinnen ist ein Fest, das seit hundert Jahren dauert. Wer mittanzt, darf erst wieder gehen, wenn die Musik endet.",
+    "trophy": 2,
+    "portal": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_d"
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          }
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "seegrund",
+    "name": "Das Reich unter dem See",
+    "flavor": "Gläserne Hallen, Lichter aus Muscheln, und eine Königin, die nach Neuigkeiten von oben fragt und nie zufrieden ist.",
+    "trophy": 2,
+    "portal": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_d"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "removeDoom",
+        "n": 1
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "wolkenweide",
+    "name": "Die Wolkenweide",
+    "flavor": "Über den Gipfeln grasen Herden aus Nebel. Die Hirtin hat Flügel aus Reif und wenig Geduld mit Fußgängern.",
+    "trophy": 2,
+    "portal": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_c"
+          },
+          {
+            "sym": "sym_d"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 4
+          },
+          {
+            "cost": "res_health",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "terror": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 1
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 2
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_health",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "traumwald",
+    "name": "Der Traumwald",
+    "flavor": "Ein Wald, den jeder schon einmal im Schlaf besucht hat. Diesmal seid ihr wach, und die Bäume merken es.",
+    "trophy": 2,
+    "portal": true,
+    "ordered": true,
+    "tasks": [
+      {
+        "conds": [
+          {
+            "sym": "sym_b"
+          },
+          {
+            "sym": "sym_b"
+          }
+        ]
+      },
+      {
+        "conds": [
+          {
+            "sym": "sym_a",
+            "n": 3
+          },
+          {
+            "sym": "sym_c"
+          }
+        ]
+      }
+    ],
+    "reward": [
+      {
+        "type": "gainKey",
+        "n": 1
+      },
+      {
+        "type": "drawItem",
+        "deck": "spell"
+      }
+    ],
+    "penalty": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  }
+]

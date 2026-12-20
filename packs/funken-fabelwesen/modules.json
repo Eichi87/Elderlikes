@@ -1,0 +1,69 @@
+{
+  "flavor": {
+    "intro": [
+      {
+        "text": "In der Nacht haben alle Hunde im Tal geheult, und am Morgen fehlen in der Menagerie drei Gehege. Nicht die Tiere. Die Gehege.",
+        "boss": "wilde-jagd"
+      },
+      {
+        "text": "Der Silbersee ist über Nacht um eine Handbreit gesunken, und am Ufer liegen Eierschalen, so groß wie Schubkarren.",
+        "boss": "lindwurm"
+      },
+      {
+        "text": "Im Speisesaal wächst ein Baum durch den Steinboden. Gestern stand dort noch die Suppenterrine.",
+        "boss": "schrat"
+      },
+      "Akademie Hohenquell, erster Herbststurm. Die Tiere in der Menagerie wissen etwas, das ihr noch nicht wisst."
+    ],
+    "round": [
+      "Ein Wolpertinger hoppelt durch den Kreuzgang, eine gestohlene Brezel im Maul.",
+      "Die Greife auf dem Westturm drehen alle gleichzeitig den Kopf nach Norden.",
+      "In der Bibliothek klappt ein Buch von selbst zu, sehr laut.",
+      "Muckel zählt die Löffel. Zweimal. Dann ein drittes Mal, mit sehr ernstem Gesicht.",
+      "Über dem Wisperwald kreisen Krähen, die keinen Schatten werfen.",
+      "Leni schreibt etwas in ihr siebtes Notizbuch und unterstreicht es dreimal.",
+      "Im Kräutergarten haben die Alraunen aufgehört zu singen.",
+      "Der Wind trägt den Geruch von Schnee heran, obwohl es noch viel zu früh ist."
+    ],
+    "midnight": [
+      "Geisterstunde. Die Turmuhr schlägt zwölf, und die Portraits im Treppenhaus schauen alle zur Tür.",
+      "Geisterstunde. Draußen am See leuchtet etwas Grünes, dann geht es unter.",
+      "Die Kerzen im Schlafsaal flackern alle zur selben Seite, als ginge jemand vorbei.",
+      "Geisterstunde. In der Menagerie ist es so still, dass man die Tiere atmen hört."
+    ],
+    "awaken": [
+      {
+        "text": "Ein Horn zerreißt die Nacht. Über den Bergen jagen Reiter aus Sturm heran, und ihre Hunde laufen auf den Wolken.",
+        "boss": "wilde-jagd"
+      },
+      {
+        "text": "Der Silbersee kocht auf. Ein Kopf, so groß wie das Torhaus, hebt sich aus dem Wasser und öffnet die Augen.",
+        "boss": "lindwurm"
+      },
+      {
+        "text": "Die Mauern ächzen. Durch jedes Fenster greifen Äste, und im Hof steht ein Baum mit einem Gesicht aus Rinde.",
+        "boss": "schrat"
+      }
+    ],
+    "battle": [
+      "Alle Zauberstäbe hoch. Jetzt zählt jeder Funke.",
+      "Die Tiere der Menagerie stehen hinter euch. Selbst die Wolpertinger."
+    ],
+    "victory": [
+      "Die Unruhe legt sich. In der Menagerie schlafen die Tiere ein, eins nach dem anderen, und draußen fällt leiser Schnee.",
+      "Morgen wird gefeiert. Heute Nacht schläft die ganze Akademie zum ersten Mal seit Wochen durch."
+    ],
+    "defeat": [
+      "Die Gehege stehen leer, das Tor ist zugewachsen. Im Wispertal erzählt man sich bald von einer Akademie, die es einmal gab.",
+      "Die Turmuhr bleibt stehen. Niemand zieht sie mehr auf."
+    ],
+    "base": [
+      "Im Akademiehof plätschert der Brunnen. Auf dem Brunnenrand sitzt eine Elwetritsch und tut, als sei sie ein Stein.",
+      "In der Heilstube riecht es nach Kamille und Rauch. Schwester Holler verbindet gerade einen Greifenflügel.",
+      "Die Dorfkrämerin hat alles: Kerzen, Kreide, Kesselflicken und Dinge, nach denen man besser nicht fragt.",
+      "Die Bibliothek ist warm und knarzt. Irgendwo zwischen den Regalen raschelt es, obwohl niemand dort ist.",
+      "Auf dem Schwarzen Brett hängen Aushänge über Aushänge. Einer davon ist in einer Schrift, die keiner lesen kann.",
+      "Der Hofhund liegt vor dem Torhaus und knurrt den Wald an."
+    ]
+  }
+}

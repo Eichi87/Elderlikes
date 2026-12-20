@@ -1,0 +1,179 @@
+[
+  {
+    "id": "weidenstab",
+    "deck": "item_common",
+    "name": "Zauberstab aus Weidenholz",
+    "flavor": "Biegsam, zuverlässig und ein bisschen störrisch bei Regen. Wie die meisten Erstklässler.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_1"
+    }
+  },
+  {
+    "id": "lupe",
+    "deck": "item_common",
+    "name": "Lupe der Naturkunde",
+    "flavor": "Zeigt Fährten, Federn und Fingerabdrücke. Auch die von Kobolden, die eigentlich keine haben.",
+    "use": {
+      "type": "changeFace",
+      "to": "sym_b"
+    }
+  },
+  {
+    "id": "ringelsalbe",
+    "deck": "item_common",
+    "name": "Ringelblumensalbe",
+    "flavor": "Hilft gegen Kratzer, Bisse und Brandflecken. Riecht nach Sommerwiese und ein wenig nach Greif.",
+    "use": {
+      "type": "heal",
+      "res": "res_health",
+      "amount": 2,
+      "target": "any"
+    }
+  },
+  {
+    "id": "melissentee",
+    "deck": "item_common",
+    "name": "Kanne Melissentee",
+    "flavor": "Schwester Hollers Rezept gegen alles, was Angst macht. Wirkt auch kalt, aber warm ist schöner.",
+    "use": {
+      "type": "heal",
+      "res": "res_sanity",
+      "amount": 2,
+      "target": "any"
+    }
+  },
+  {
+    "id": "drachenschuppe",
+    "deck": "item_rare",
+    "name": "Schuppe eines Lindwurms",
+    "flavor": "So groß wie ein Teller und so hart wie Granit. Wenn man sie ans Ohr hält, rauscht der See.",
+    "use": {
+      "type": "addDie",
+      "die": "die_bonus_2"
+    }
+  },
+  {
+    "id": "greifenfeder",
+    "deck": "item_rare",
+    "name": "Glücksfeder eines Greifs",
+    "flavor": "Greife verschenken ihre Federn nur an Leute, die sie mögen. Wer eine hat, fällt weich.",
+    "use": {
+      "type": "freeReroll"
+    }
+  },
+  {
+    "id": "bestiarium",
+    "deck": "item_rare",
+    "name": "Ein altes Bestiarium",
+    "flavor": "Handgemalte Tafeln von Tieren, die es geben soll. Bei einigen hat jemand später ein Häkchen gemacht.",
+    "use": {
+      "type": "gainClues",
+      "amount": 2
+    }
+  },
+  {
+    "id": "spiegelglas",
+    "deck": "item_rare",
+    "name": "Spiegel aus Feenglas",
+    "flavor": "Zeigt nicht, wie man aussieht, sondern wie man sein könnte. Danach würfelt es sich leichter.",
+    "use": {
+      "type": "restoreDice",
+      "die": "die_base",
+      "n": 2
+    }
+  },
+  {
+    "id": "schlummerzauber",
+    "deck": "spell",
+    "name": "Schlummerzauber",
+    "flavor": "Drei Worte, ein Gähnen, und das Tierwesen rollt sich zusammen. Dann muss man es nur noch ins Gehege tragen.",
+    "use": {
+      "type": "defeatMonster"
+    }
+  },
+  {
+    "id": "zeitfaden",
+    "deck": "spell",
+    "name": "Zauber des Zeitfadens",
+    "flavor": "Bindet einen Augenblick an den kleinen Finger. Man darf nur nicht vergessen, woran der Knoten erinnern sollte.",
+    "use": {
+      "type": "hold",
+      "slots": 1
+    }
+  },
+  {
+    "id": "ruhezauber",
+    "deck": "spell",
+    "name": "Großer Ruhezauber",
+    "flavor": "Legt eine Stille über das ganze Tal, so tief, dass sogar der Wind innehält. Kostet den Zaubernden viel Kraft.",
+    "use": {
+      "type": "removeDoom",
+      "amount": 1
+    },
+    "cost": [
+      {
+        "type": "lose",
+        "res": "res_sanity",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "lockruf",
+    "deck": "spell",
+    "name": "Lockruf der Wildnis",
+    "flavor": "Ein Pfiff, den jedes Tier versteht. Die Tiere kommen, hören zu und tun manchmal sogar, worum man sie bittet.",
+    "use": {
+      "type": "changeFace",
+      "to": "sym_c"
+    }
+  },
+  {
+    "id": "sturmfeder",
+    "deck": "ally",
+    "name": "Sturmfeder, eine junge Greifin",
+    "flavor": "Frisst Forellen, liebt Kopfkraulen und hält jeden für ihr Küken, der ihr einmal Fisch gegeben hat.",
+    "perDay": true,
+    "use": {
+      "type": "freeReroll"
+    }
+  },
+  {
+    "id": "glimm",
+    "deck": "ally",
+    "name": "Glimm, ein zahmer Salamander",
+    "flavor": "Hält Tee warm, Füße warm und Hände warm. Nur Bücher sollte man ihm nicht leihen.",
+    "perDay": true,
+    "use": {
+      "type": "heal",
+      "res": "res_sanity",
+      "amount": 1,
+      "target": "any"
+    }
+  },
+  {
+    "id": "moosweiblein",
+    "deck": "ally",
+    "name": "Ein Moosweiblein",
+    "flavor": "Klein, grün und uralt. Sie kennt jedes Heilkraut im Wald und verrät jedes nur einmal.",
+    "passive": {
+      "type": "maxBonus",
+      "res": "res_health",
+      "amount": 1
+    }
+  },
+  {
+    "id": "distel",
+    "deck": "ally",
+    "name": "Distel, ein Einhornfohlen",
+    "flavor": "Noch keine Hand hoch, aber das Horn wächst schon. Wo sie hintritt, heilen Schrammen ein bisschen schneller.",
+    "perDay": true,
+    "use": {
+      "type": "heal",
+      "res": "res_health",
+      "amount": 1,
+      "target": "any"
+    }
+  }
+]
