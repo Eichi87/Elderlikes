@@ -42,89 +42,115 @@ def woodtick(f=1800, amp=.6):
     x = np.sin(2 * np.pi * f * t) * np.exp(-t * 90) + .5 * lp(noise(n), hi=5000, lo=1200) * np.exp(-t * 120)
     return amp * x
 
-F_DUR = [65, 67, 69, 70, 72, 74, 76, 77]
+def reverb(x, secs=3.2, wet=.38, loop=True, hi=5000, seed=7):
+    """Raumhall per Faltung mit abklingendem Rauschen. Bei Schleifen zirkulär, damit der Übergang nahtlos bleibt."""
+    r = np.random.default_rng(seed)
+    m = int(secs * SR); t = t_(m)
+    ir = r.standard_normal(m) * np.exp(-t * 6.9 / secs) * np.minimum(1, t / .02)
+    ir = lp(ir, hi=hi, lo=120)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    if loop:
+        n = len(x); h = np.zeros(n); h[:min(m, n)] = ir[:n]
+        y = np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(h), n)
+    else:
+        n = len(x) + m
+        y = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n)[:len(x)]
+    y = y / (np.std(y) + 1e-9) * np.std(x)
+    return (1 - wet) * x + wet * y * 1.4
+
+def strings(n, chords, amp=.2, hi=1100, att=3.0, rel=3.5):
+    """Weiche Streicherfläche: leicht verstimmte Sägezähne, stark gefiltert, langsamer Einsatz."""
+    return pad(n, chords, amp, hi, att, rel, 'saw')
+
+def glass(m, dur=3.0, amp=.2):
+    """Glasharfe: reiner Ton mit sanftem Einschwingen und Schweben."""
+    n = int(dur * SR); t = t_(n); f0 = hz(m)
+    x = np.sin(2 * np.pi * f0 * t) + .25 * np.sin(2 * np.pi * f0 * 2.003 * t) + .08 * np.sin(2 * np.pi * f0 * 3 * t)
+    x *= 1 + .15 * np.sin(2 * np.pi * 4.5 * t)
+    e = np.minimum(1, t / .25) * np.exp(-t * 1.1)
+    return amp * x * e
+
+def arp(x, start, notes, step, fn):
+    for i, m in enumerate(notes):
+        place(x, fn(m), (start + i * step) * SR)
+
+# F-lydisch (mit H statt B) klingt schwebend und „magisch“.
+SETUP_CH = [[41, 53, 57, 60, 64], [43, 55, 59, 62, 65], [40, 52, 55, 59, 62], [45, 52, 57, 60, 64],
+            [41, 53, 57, 60, 64], [43, 55, 59, 62, 67], [38, 50, 57, 60, 64], [43, 55, 59, 62, 65]]
 
 def m_setup():
-    """Akademiehof: Spieluhr-Walzer in F-Dur über Harfenbässen, leiser Wind."""
-    bpm = 84; beat = 60 / bpm; bar = beat * 3; L = bar * 16; n = int(L * SR)
-    x = wind(n, .05)
-    prog = [41, 46, 48, 41, 38, 46, 48, 41]          # F B C F d B C F
-    chords = {41: (0, 4, 7), 46: (0, 4, 7), 48: (0, 4, 7), 38: (0, 3, 7)}
+    """Akademiehof: ruhiger Dreiertakt in F-lydisch, Streicherfläche, Harfenwellen, Spieluhr und Glas."""
+    bpm = 60; beat = 60 / bpm; bar = beat * 3; L = bar * 16; n = int(L * SR)
+    x = wind(n, .025)
+    x += strings(n, [[c[0] + 12] + c[2:] for c in SETUP_CH] * 2, .16, 1000, 3.5, 4)
     for b in range(16):
-        r = prog[b % 8]
-        place(x, harp(r, 2.4, .28), b * bar * SR)
-        for i in (1, 2):
-            for iv in chords[r][1:]:
-                place(x, harp(r + 12 + iv, 1.0, .1), (b * bar + i * beat) * SR)
-    x += pad(n, [[53, 57, 60], [58, 62, 65], [60, 64, 67], [53, 57, 60], [50, 53, 57], [58, 62, 65], [60, 64, 67], [53, 57, 60]] * 2, .06, 900, 1.5, 2, 'tri')
-    mel = [(0, 77, 1), (1, 76, 1), (2, 77, 1), (3, 81, 2), (5, 79, 1), (6, 77, 2), (8, 74, 1), (9, 76, 3),
-           (12, 72, 1), (13, 74, 1), (14, 76, 1), (15, 77, 2), (17, 74, 1), (18, 72, 3), (21, 69, 3)]
+        c = SETUP_CH[b % 8]
+        place(x, harp(c[0], 3.5, .2), b * bar * SR)
+        arp(x, b * bar + beat * .5, [c[1] + 12, c[2] + 12, c[3] + 12, c[4] + 12, c[3] + 24], beat * .5, lambda m: harp(m, 2.6, .07))
+    mel = [(0, 81, 2), (2, 79, 1), (3, 76, 3), (6, 83, 2), (8, 81, 1), (9, 79, 3), (12, 76, 2), (14, 77, 1), (15, 79, 3),
+           (18, 81, 2), (20, 83, 1), (21, 84, 3)]
     for rep in (0, 24):
         for tt, m, d in mel:
-            place(x, celesta(m, max(1.2, d * beat * 1.4), .22), (rep + tt) * beat * SR)
-    return norm(x, .78)
+            place(x, celesta(m, 2.2, .13), (rep + tt) * beat * SR)
+            if d >= 3: place(x, glass(m + 12, 3.0, .05), (rep + tt + .02) * beat * SR)
+    return norm(reverb(x, 3.5, .42), .78)
+
+GAME_CH = [[38, 50, 57, 60, 64], [46, 53, 57, 62, 65], [43, 55, 58, 62, 65], [45, 52, 57, 61, 64],
+           [38, 50, 57, 60, 65], [46, 53, 58, 62, 69], [41, 53, 57, 60, 64], [45, 52, 55, 61, 64]]
 
 def m_game():
-    """Unterricht im Schatten: verspieltes d-Moll, Pizzicato, Flöte, Harfe."""
-    bpm = 104; beat = 60 / bpm; bar = beat * 4; L = bar * 16; n = int(L * SR)
-    x = wind(n, .035)
-    prog = [38, 38, 46, 46, 43, 43, 45, 45]           # d d B B g g A A
+    """Wispertal bei Nacht: langsame Harfenwellen in d-Moll, weiche Streicher, Holzflöte, Glasglitzern. Kein Schlagwerk."""
+    bpm = 66; beat = 60 / bpm; bar = beat * 4; L = bar * 16; n = int(L * SR)
+    x = wind(n, .02)
+    x += strings(n, [[c[0] + 12] + c[2:] for c in GAME_CH] * 2, .15, 900, 3.5, 4)
     for b in range(16):
-        r = prog[b % 8]
-        third = 4 if r in (46, 45) else 3
-        for i, iv in enumerate((0, 7, 12, 7, third + 12, 7, 12, 7)):
-            place(x, pizz(r + iv, .2 if i % 2 == 0 else .13), (b * bar + i * beat / 2) * SR)
-        place(x, drum(.12, 110, .2), b * bar * SR)
-    x += pad(n, [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]] * 4, .06, 800, 1.5, 2, 'tri')
-    mel = [(0, 74, 1), (1, 76, 1), (2, 77, 1.5), (3.5, 76, .5), (4, 74, 2), (6, 69, 2),
-           (8, 70, 1), (9, 72, 1), (10, 74, 1.5), (11.5, 72, .5), (12, 70, 2), (14, 67, 2),
-           (16, 69, 1), (17, 70, 1), (18, 72, 2), (20, 74, 1), (21, 73, 1), (22, 69, 4)]
-    for rep in (0, 32):
-        for tt, m, d in mel:
-            place(x, flute(m, d * beat * .95, .16), (rep + tt) * beat * SR)
-    for i in range(16):
-        if i % 4 == 3:
-            place(x, celesta(86 + (i % 3) * 2, 1.0, .1), (i * bar + beat * 3.5) * SR)
-    return norm(x, .78)
+        c = GAME_CH[b % 8]
+        place(x, harp(c[0], 4.0, .2), b * bar * SR)
+        up = [c[1], c[2], c[3], c[4], c[3] + 12, c[4] + 12, c[3] + 12, c[4]]
+        arp(x, b * bar, [m + 12 for m in up], beat / 2, lambda m: harp(m, 2.4, .055))
+    mel = [(0, 74, 3), (3, 72, 1), (4, 69, 4), (8, 70, 2), (10, 72, 2), (12, 74, 4),
+           (16, 77, 3), (19, 76, 1), (20, 74, 4), (24, 73, 2), (26, 76, 2), (28, 69, 4)]
+    for tt, m, d in mel:
+        place(x, glass(m + 12, max(2.4, d * beat), .045), tt * beat * SR)
+        place(x, flute(m, d * beat * .98, .055, 4.5), (32 + tt) * beat * SR)
+    for i, (b, m) in enumerate(((1, 86), (3, 88), (6, 84), (9, 89), (11, 86), (14, 81))):
+        place(x, glass(m, 3.0, .06), (b * bar + beat * 2.5) * SR)
+        place(x, celesta(m + 7, 1.6, .05), (b * bar + beat * 3) * SR)
+    return norm(reverb(x, 3.8, .45), .76)
 
 def m_boss():
-    """Urgewalt: Pauken, tiefe Hörner, drängendes Ostinato in d-Moll."""
-    bpm = 126; beat = 60 / bpm; bar = beat * 4; L = bar * 16; n = int(L * SR)
-    x = np.zeros(n)
-    Lr = n / SR
-    for m in (38, 45):
-        f = round(hz(m) * Lr) / Lr
-        x += .16 * lp(osc(f, n, 'saw', .004), hi=450)
+    """Urgewalt: tiefe Pauken und Hörner über dunkler Streicherfläche, gedämpftes Harfen-Ostinato."""
+    bpm = 100; beat = 60 / bpm; bar = beat * 4; L = bar * 16; n = int(L * SR)
+    x = strings(n, [[38, 50, 53, 57], [34, 46, 50, 53], [36, 48, 51, 55], [37, 49, 52, 57]] * 4, .2, 700, 2, 2.5)
     ost = [62, 65, 69, 65, 62, 65, 70, 65]
     for b in range(16):
         for i in range(8):
-            place(x, pizz(ost[i] - (2 if (b // 4) % 2 else 0), .16), (b * bar + i * beat / 2) * SR)
-        for i, a in ((0, .8), (1.5, .45), (2, .7), (3, .45), (3.5, .35)):
-            place(x, drum(a, 58), (b * bar + i * beat) * SR)
+            place(x, harp(ost[i] - (2 if (b // 4) % 2 else 0), 1.2, .07), (b * bar + i * beat / 2) * SR)
+        for i, a in ((0, .6), (2, .45), (2.5, .3), (3, .4)):
+            place(x, drum(a, 55), (b * bar + i * beat) * SR)
     for b in (0, 4, 8, 12):
-        place(x, horn(50 if b % 8 == 0 else 48, bar * 1.6, .32), b * bar * SR)
-        place(x, horn(57, bar * .9, .24), (b * bar + bar * 2) * SR)
-    return norm(np.tanh(x * 1.3), .82)
+        place(x, horn(50 if b % 8 == 0 else 48, bar * 1.8, .26), b * bar * SR)
+        place(x, horn(57, bar * 1.0, .18), (b * bar + bar * 2) * SR)
+    return norm(reverb(x, 2.8, .32), .8)
 
 def m_victory():
-    L = 11.0; n = int(L * SR); x = np.zeros(n)
-    for i, m in enumerate([65, 69, 72, 77]):
-        place(x, horn(m, 2.4, .3), i * .45 * SR, loop=False)
-    place(x, pad(int(8 * SR), [[53, 60, 65, 69, 72]], .4, 1500, 1, 3, 'tri'), 2.0 * SR, loop=False)
-    for i, m in enumerate([77, 81, 84, 89, 84, 89, 93]):
-        place(x, celesta(m, 1.6, .28), (3.2 + i * .22) * SR, loop=False)
-    for i, m in enumerate([53, 57, 60, 65, 69, 72, 77]):
-        place(x, harp(m, 2.5, .22), (5 + i * .12) * SR, loop=False)
-    place(x, bell(89, 4, .22), 6.4 * SR, loop=False)
-    return norm(x, .8)
+    L = 12.0; n = int(L * SR); x = np.zeros(n)
+    place(x, strings(int(10 * SR), [[53, 60, 65, 69, 72]], .3, 1400, 2, 3), .5 * SR, loop=False)
+    for i, m in enumerate([65, 69, 72, 77, 81, 84, 89]):
+        place(x, harp(m, 3, .18), (.3 + i * .16) * SR, loop=False)
+    for i, m in enumerate([84, 83, 81, 84, 89]):
+        place(x, celesta(m, 2.2, .2), (2.4 + i * .5) * SR, loop=False)
+    place(x, glass(89, 4, .1), 5.0 * SR, loop=False)
+    return norm(reverb(x, 3.5, .4, loop=False) * np.clip((L - t_(n)) / 2.5, 0, 1), .8)
 
 def m_defeat():
-    L = 11.0; n = int(L * SR); x = wind(n, .1)
+    L = 12.0; n = int(L * SR); x = wind(n, .06)
+    place(x, strings(int(9 * SR), [[50, 57, 62, 65]], .22, 800, 2, 3), 0, loop=False)
     for i, m in enumerate([77, 76, 74, 72, 69, 70, 69]):
-        place(x, celesta(m, 2.0, .3 - i * .02), (i * 1.05) * SR, loop=False)
-    place(x, harp(38, 4, .3), 7.4 * SR, loop=False)
-    place(x, bell(50, 5, .25), 7.6 * SR, loop=False)
-    x *= np.clip((L - t_(n)) / 2, 0, 1)
+        place(x, celesta(m, 2.4, .2 - i * .012), (.4 + i * 1.0) * SR, loop=False)
+    place(x, harp(38, 5, .25), 7.4 * SR, loop=False)
+    x = reverb(x, 3.5, .45, loop=False)
+    x *= np.clip((L - t_(n)) / 2.5, 0, 1)
     return norm(x, .78)
 
 def c_success():
@@ -155,8 +181,20 @@ def c_monster():
     x += lp(noise(n), hi=5000, lo=1500) * np.minimum(1, t / .08) * np.exp(-t * 3.5) * .5
     return norm(x, .82)
 
+def towerbell(m, dur=2.4, amp=1.0):
+    """Kirchturmglocke: Unterton, Prime, kleine Terz, Quinte, Oktave (Nominal) und hohe Teiltöne,
+    die oberen klingen schneller ab. Grundton in einer Lage, die auch Handylautsprecher wiedergeben."""
+    n = int(dur * SR); t = t_(n); f0 = hz(m)
+    parts = ((.5, .35, .9), (1, 1, .7), (1.2, .45, .45), (1.5, .3, .35), (2, .6, .3), (2.5, .2, .18), (3, .15, .12), (4.2, .08, .08))
+    x = sum(a * np.sin(2 * np.pi * f0 * r * t + .3 * r) * np.exp(-t / (dur * d)) for r, a, d in parts)
+    strike = lp(noise(n), hi=6000, lo=1500) * np.exp(-t * 60) * .25
+    return amp * (x + strike) * np.minimum(1, t / .003)
+
 def c_midnight():
-    x = bell(53, 2.6, 1); place(x, .3 * bell(65, 2.0, 1), 0, loop=False); return norm(x, .75)
+    """Geisterstunde: ein Schlag der Turmuhr (die App spielt ihn dreimal), mit leisem Glasschimmer."""
+    x = towerbell(64, 2.4)
+    place(x, glass(88, 1.8, .12), .05 * SR, loop=False)
+    return norm(reverb(x, 2.2, .3, loop=False), .8)
 
 def c_event():
     """Aushang: Papier und zwei Harfentöne."""

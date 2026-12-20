@@ -8,7 +8,7 @@ Die Tierwesen stammen aus Sage und Volksglauben (Wolpertinger, Tatzelwurm, Elwet
 |---|---|
 | `*.json`, `theme.css` | Paketdaten (Paketformat 1, eingebaut ab App 0.36.0) |
 | `visuals.json`, `images/` | Titelbild, Hintergrund, 54 Kartenbilder (Magier, Orte, Feenreiche, Tierwesen, Urgewalten, Aushänge, Akademiehof), Ressourcen- und Turmuhr-Symbole |
-| `sounds.json`, `music/`, `sounds/` | 5 Musikstücke (Akademiehof, Unterricht, Urgewalt, Schneefall, Leere Gehege), 10 Klänge inkl. Ticken der Turmuhr |
+| `sounds.json`, `music/`, `sounds/` | 5 Musikstücke (Akademiehof, Wispertal bei Nacht, Urgewalt, Schneefall, Leere Gehege) mit Harfe, Glasharfe, Spieluhr und Streicherfläche, ruhig und mit Raumhall; 10 Klänge inkl. Turmglocke und Ticken der Turmuhr |
 | `modules.json` | Stimmungstexte (Einleitung je Urgewalt, Runde, Geisterstunde, Erwachen, Endkampf, Sieg, Niederlage, Akademiehof) |
 | `fonts/` | „Berkshire Swash“ (Überschriften) und „Alegreya“ (Text), SIL Open Font License 1.1, siehe `fonts/OFL.txt` |
 
