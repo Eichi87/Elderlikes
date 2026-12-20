@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.36.2] – 2026-12-20
+
+Daniels Rückmeldung zu „Funken & Fabelwesen“: Die Geisterstunde klingt nicht richtig, der Übergang der Hintergrundmusik ist hart, die Musik soll ruhiger und magischer sein.
+
+### Geändert
+- **Funken & Fabelwesen 1.0.1, Geisterstunde:** neue Turmglocke mit klarem Grundton in einer Lage, die auch Handylautsprecher wiedergeben (vorher eine tiefe, dumpfe Glocke, deren Grundton auf dem Handy kaum hörbar war), dazu ein leiser Glasschimmer.
+- **Hintergrundmusik ruhiger und magischer:** Statt Pizzicato und Trommel im Spiel jetzt langsame Harfenwellen, weiche Streicherfläche, Glasharfe und eine leise Holzflöte (F-lydisch im Akademiehof, d-Moll im Spiel), ohne Schlagwerk. Alle Stücke haben Raumhall.
+- **Nahtlose Schleifen:** Der Hall läuft über das Ende ins Stück hinein, sodass beim Neustart kein harter Schnitt entsteht. Die Lautstärke bleibt über das ganze Stück gleichmäßig.
+- Der Endkampf ist weicher abgemischt (Streicher statt Sägezahn-Brummen, Hall), Sieg und Niederlage klingen mit Hall aus.
+- Offline-Cache `elderlikes-0.36.2`.
+
 ## [0.36.1] – 2026-12-20
 
 ### Behoben
