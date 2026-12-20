@@ -1,0 +1,25 @@
+{
+  "volume": 0.9,
+  "music": {
+    "volume": 0.45,
+    "tracks": {
+      "setup": { "file": "music/akademiehof.ogg" },
+      "game": { "file": "music/unterricht.ogg" },
+      "boss": { "file": "music/urgewalt.ogg", "volume": 0.85 },
+      "victory": { "file": "music/schneefall.ogg" },
+      "defeat": { "file": "music/leere-gehege.ogg" }
+    }
+  },
+  "cues": {
+    "success": { "file": "sounds/gelungen.ogg", "volume": 0.8 },
+    "failure": { "file": "sounds/misslungen.ogg", "volume": 0.8 },
+    "key": { "file": "sounds/mondsiegel.ogg", "volume": 0.75 },
+    "monster": { "file": "sounds/tierwesen.ogg", "volume": 0.8 },
+    "midnight": { "file": "sounds/turmuhr.ogg", "volume": 0.7 },
+    "event": { "file": "sounds/aushang.ogg", "volume": 0.75 },
+    "doom": { "file": "sounds/unruhe.ogg", "volume": 0.6 },
+    "boss": { "file": "sounds/erwachen.ogg", "volume": 0.8 },
+    "tick": { "file": "sounds/tick.ogg", "volume": 0.5 },
+    "tock": { "file": "sounds/tock.ogg", "volume": 0.5 }
+  }
+}

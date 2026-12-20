@@ -1,0 +1,27 @@
+/* Funken & Fabelwesen – nur CSS-Variablen */
+:root {
+  --bg: #120e16;
+  --bg-elev: #1d1722;
+  --card: #2a2130;
+  --card-edge: #c9a45c;
+  --text: #f3ead8;
+  --text-dim: #bfae95;
+  --accent: #e6b955;
+  --danger: #e0533f;
+  --good: #8fd17a;
+  --font-head: "Berkshire Swash", "Palatino Linotype", Georgia, serif;
+  --font-body: "Alegreya", Georgia, "Times New Roman", serif;
+  --font-flavor: "elderlikes-pack-body", "Alegreya", Georgia, serif;
+  --radius: 10px;
+  /* Turmuhr: dunkles Holz, Messingzeiger */
+  --clock-face: #2a1f2c;
+  --clock-rim: #c9a45c;
+  --clock-tick: #a8957a;
+  --clock-hand: #e6b955;
+  /* Brettspiel-Look: Pergamentkarten auf dunklem Eichentisch, Samt in Nachtblau */
+  --table: #1a130f;
+  --paper: #33282a;
+  --paper-edge: #8a6a3e;
+  --wood: #4a3322;
+  --felt: #1d2340;
+}

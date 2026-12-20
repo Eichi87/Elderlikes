@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
+## [0.36.0] – 2026-12-19
+
+Daniels Wunsch: ein fest eingebautes Paket in einer Zauberschul-Welt, stark geprägt von magischen Tierwesen, aber gemeinfrei und ohne Anleihen bei bekannten Büchern oder Filmen.
+
+### Hinzugefügt
+- **Viertes eingebautes Paket „Funken & Fabelwesen“ 1.0.0:** Die Zauberakademie Hohenquell im Wispertal mit ihrer Menagerie. 8 Magier (Lehrkräfte, Schülerin, Wildhüter, ein angestellter Kobold, eine Botenreiterin mit Greif), 12 Orte von der Menagerie über den Greifenhorst bis zum Irrlichtmoor, 4 Feenreiche, 12 Tierwesen aus Sage und Volksglauben (Wolpertinger, Tatzelwurm, Elwetritsch, Nachtkrapp, Nöck, Funkenfalter …), 3 Urgewalten (Die Wilde Jagd, Der Lindwurm vom Silbersee, Der Uralte Schrat), 14 Aushänge mit Sofort- und Dauer-Teil, 16 Gegenstände, darunter vier Tierwesen als Gefährten.
+- Eigene Bilder für alle Karten, Titelbild, Symbole, Würfel (Zauber-, Mondstein- und Drachenglaswürfel), Spieluhr- und Harfenmusik, Klänge, Schriften „Berkshire Swash“ und „Alegreya“ (OFL), Stimmungstexte.
+- Offline-Cache `elderlikes-0.36.0` enthält das neue Paket.
+
 ## [0.35.6] – 2026-12-19
 
 Daniels Rückmeldung: Unten auf der Startseite stehen zu viele Test- und Einstellungsknöpfe.
