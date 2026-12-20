@@ -4,7 +4,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Format nach [Keep a Changelog]
 
 ## [Unveröffentlicht]
 
-## [0.36.1] – 2026-12-20
+## [0.36.2] – 2026-12-20
 
 Daniels Rückmeldung zu „Funken & Fabelwesen“: Die Geisterstunde klingt nicht richtig, der Übergang der Hintergrundmusik ist hart, die Musik soll ruhiger und magischer sein.
 
@@ -13,6 +13,12 @@ Daniels Rückmeldung zu „Funken & Fabelwesen“: Die Geisterstunde klingt nich
 - **Hintergrundmusik ruhiger und magischer:** Statt Pizzicato und Trommel im Spiel jetzt langsame Harfenwellen, weiche Streicherfläche, Glasharfe und eine leise Holzflöte (F-lydisch im Akademiehof, d-Moll im Spiel), ohne Schlagwerk. Alle Stücke haben Raumhall.
 - **Nahtlose Schleifen:** Der Hall läuft über das Ende ins Stück hinein, sodass beim Neustart kein harter Schnitt entsteht. Die Lautstärke bleibt über das ganze Stück gleichmäßig.
 - Der Endkampf ist weicher abgemischt (Streicher statt Sägezahn-Brummen, Hall), Sieg und Niederlage klingen mit Hall aus.
+- Offline-Cache `elderlikes-0.36.2`.
+
+## [0.36.1] – 2026-12-20
+
+### Behoben
+- **Lange Belohnungen liefen über den Kartenrand:** Marken wie „Wähle: +2 Lebenskraft oder +2 Fassung“ waren auf der Ortskarte abgeschnitten (gemeldet von Daniel am Handy, Funken & Fabelwesen). Marken sind jetzt nie breiter als die Karte, lange Texte brechen um.
 - Offline-Cache `elderlikes-0.36.1`.
 
 ## [0.36.0] – 2026-12-19
